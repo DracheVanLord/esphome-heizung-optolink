@@ -16,7 +16,7 @@ input,button,select{font:inherit;border:1px solid #65828a;border-radius:8px;padd
 select{max-width:100%;background:#10181d;color:#fff}input[type=checkbox]{width:auto}input{background:#10181d;color:#fff;width:8em}button{background:#6de3c3;color:#10181d;cursor:pointer}
 form{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 #chart-wrap{position:relative;margin-top:8px}#chart{touch-action:pan-y;cursor:crosshair}
-#chart-guide{position:absolute;top:12px;bottom:26px;width:1px;background:#adc2c5;pointer-events:none}
+#chart-guide{position:absolute;top:27px;bottom:26px;width:1px;background:#adc2c5;pointer-events:none}
 #chart-tip{position:absolute;z-index:1;top:8px;max-width:min(270px,100%);background:#10181d;border:1px solid #65828a;border-radius:8px;padding:8px 10px;font-size:13px;pointer-events:none}
 #chart-tip div+div{margin-top:4px}
 </style>
@@ -48,10 +48,10 @@ form{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 <option value="2592000">Letzter Monat · 30 Tage</option><option value="31536000">Letztes Jahr · 365 Tage</option>
 </select>
 <details id="series-picker"><summary>Kurven auswählen</summary><div id="series" class="legend"></div></details>
-<div id="chart-wrap">
+<div style="overflow-x:auto"><div id="chart-wrap">
 <canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas>
 <div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div>
-</div>
+</div></div>
 <ul id="chart-legend"></ul>
 <small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
 <section><h2>Datenpunkte der KW2</h2>
@@ -176,15 +176,54 @@ function draw() {
     li.textContent = info;
     legend.append(li);
   }
-  const canvas = el('chart'), w = canvas.clientWidth, h = canvas.clientHeight;
+  const canvas = el('chart');
+  const visible = traces.filter(trace => trace.points.length);
+  const axes = new Map();
+  for (const trace of visible) {
+    const key = trace.kind === 'binary' ? 'Status' : trace.unit || 'Wert';
+    if (!axes.has(key)) axes.set(key, {key, min: Infinity, max: -Infinity});
+    const axis = axes.get(key);
+    for (const [, value] of trace.points) {
+      axis.min = Math.min(axis.min, value);
+      axis.max = Math.max(axis.max, value);
+    }
+    trace.scale = axis;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.font = '12px system-ui';
+  let left = 8;
+  for (const axis of axes.values()) {
+    if (axis.key === 'Status') {
+      Object.assign(axis, {min: 0, max: 1, labels: ['Aus', '', '', '', 'Ein']});
+    } else {
+      if (axis.key === '%') {
+        Object.assign(axis, {min: 0, max: 100});
+      } else {
+        const span = Math.max(axis.max - axis.min, axis.key === 'Starts' ? 4 : 1);
+        const magnitude = 10 ** Math.floor(Math.log10(span / 4));
+        for (const factor of [1, 2, 2.5, 5, 10, 20]) {
+          const step = Math.max(axis.key === 'Starts' ? 1 : 0, factor * magnitude);
+          const min = Math.floor(axis.min / step) * step;
+          if (min + 4 * step >= axis.max && (axis.key !== 'Starts' || Number.isInteger(step))) {
+            Object.assign(axis, {min, max: min + 4 * step});
+            break;
+          }
+        }
+      }
+      axis.labels = Array.from({length: 5}, (_, i) =>
+        (axis.min + (axis.max - axis.min) * i / 4).toLocaleString('de-DE', {maximumFractionDigits: 3}));
+    }
+    axis.right = left + Math.ceil(Math.max(...[axis.key, ...axis.labels].map(text => ctx.measureText(text).width))) + 12;
+    left = axis.right + 4;
+  }
+  el('chart-wrap').style.minWidth = axes.size ? (left + 180) + 'px' : '';
+  const w = canvas.clientWidth, h = canvas.clientHeight;
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
-  const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
   ctx.font = '12px system-ui';
   ctx.fillStyle = '#adc2c5';
-  const visible = traces.filter(trace => trace.points.length);
   if (!visible.length) {
     chartState = undefined;
     hideInspection();
@@ -194,40 +233,24 @@ function draw() {
   const first = Math.min(...visible.map(trace => trace.points[0][0]));
   const chartStart = Math.min(first, end - 60);
   const bottom = h - 26;
-  const x = t => 48 + (t - chartStart) / (end - chartStart) * (w - 64);
-  const scales = new Map();
-  for (const trace of visible) {
-    const key = trace.kind === 'binary' ? 'Status' : trace.unit || 'Wert';
-    const scale = scales.get(key) || {min: Infinity, max: -Infinity};
-    for (const [, value] of trace.points) {
-      scale.min = Math.min(scale.min, value);
-      scale.max = Math.max(scale.max, value);
-    }
-    scales.set(key, scale);
-    trace.scale = scale;
-  }
-  for (const [key, scale] of scales) {
-    if (key === 'Status') Object.assign(scale, {min: 0, max: 1});
-    else {
-      const pad = Math.max((scale.max - scale.min) * 0.08, 0.1);
-      scale.min -= pad;
-      scale.max += pad;
-    }
+  const top = 27, right = w - 16;
+  const x = t => left + (t - chartStart) / (end - chartStart) * (right - left);
+  ctx.strokeStyle = '#344951';
+  ctx.textAlign = 'right';
+  for (const axis of axes.values()) {
+    ctx.fillText(axis.key, axis.right - 4, 12);
+    ctx.beginPath();
+    ctx.moveTo(axis.right, top);
+    ctx.lineTo(axis.right, bottom);
+    ctx.stroke();
   }
   for (let i = 0; i <= 4; i++) {
-    const y = bottom - i / 4 * (bottom - 12);
-    ctx.strokeStyle = '#344951';
+    const y = bottom - i / 4 * (bottom - top);
     ctx.beginPath();
-    ctx.moveTo(48, y);
-    ctx.lineTo(w - 16, y);
+    ctx.moveTo(left, y);
+    ctx.lineTo(right, y);
     ctx.stroke();
-    if (scales.size === 1) {
-      const [key, scale] = scales.entries().next().value;
-      const value = scale.min + (scale.max - scale.min) * i / 4;
-      const text = key === 'Status' ? (i === 0 ? 'Aus' : i === 4 ? 'Ein' : '') :
-        value.toLocaleString('de-DE', {notation:'compact', maximumFractionDigits:1});
-      ctx.fillText(text, 1, y + 4);
-    }
+    for (const axis of axes.values()) ctx.fillText(axis.labels[i], axis.right - 4, y + 4);
   }
   const tickCount = w > 650 ? 4 : 1;
   for (let i = 0; i <= tickCount; i++) {
@@ -237,7 +260,7 @@ function draw() {
   }
   for (const trace of visible) {
     const {min, max} = trace.scale;
-    const y = value => bottom - (value - min) / (max - min) * (bottom - 12);
+    const y = value => bottom - (value - min) / (max - min) * (bottom - top);
     ctx.strokeStyle = ctx.fillStyle = trace.color;
     ctx.lineWidth = 2;
     ctx.setLineDash(trace.isDemo ? [5, 4] : []);
@@ -267,11 +290,11 @@ function draw() {
   const notes = ['Berlin · ' + stamp(first) + ' bis ' + stamp(end)];
   if (first > start + 600) notes.push('Nur der verfügbare Teil des Zeitraums ist dargestellt');
   if (shiftDemo) notes.push('Demo-Zeitachse für den Vergleich an die letzte Raumprobe angelegt');
-  if (scales.size > 1) notes.push('Jede Einheit hat ihre eigene Höhenskala');
+  if (axes.size > 1) notes.push('Jede Einheit hat ihre eigene Höhenskala');
   notes.push('Gestrichelt: Demo · durchgezogen: live · Lücke: keine Messpunkte');
   el('chartHint').textContent = notes.join(' · ');
   chartState = {
-    visible, x, w, chartStart, end,
+    visible, x, w, left, right, chartStart, end,
     times: [...new Set(visible.flatMap(trace => trace.points.map(point => point[0])))].sort((a,b) => a-b)
   };
   if (inspectedTime != null) {
@@ -325,9 +348,9 @@ function inspect(target) {
 }
 function inspectPointer(event) {
   if (!chartState) return;
-  const {w, chartStart, end} = chartState;
+  const {left, right, chartStart, end} = chartState;
   const offset = event.clientX - el('chart').getBoundingClientRect().left;
-  const fraction = Math.max(0, Math.min(1, (offset - 48) / (w - 64)));
+  const fraction = Math.max(0, Math.min(1, (offset - left) / (right - left)));
   inspect(chartStart + fraction * (end - chartStart));
 }
 const plot = el('chart');
