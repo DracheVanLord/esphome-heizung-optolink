@@ -48,7 +48,7 @@ Der ESP32 verfolgt ab Start das erste passende Gerät. Bei mehreren Geräten kan
 
 ## Verlauf und Vergleich
 
-Der ESP32 sammelt echte Raumtemperatur und Luftfeuchtigkeit ab dem Start mit höchstens einem neuen Bluetooth-Messpunkt pro Minute. Der RAM-Puffer hält maximal 2.880 Punkte und wird bei einem Neustart geleert. Woche, Monat und Jahr zeigen die für den gewählten Zeitraum vorhandenen Punkte. Das Heizungsarchiv enthält 48 Stunden Demo-Daten im Flash.
+Der ESP32 sammelt echte Raumtemperatur und Luftfeuchtigkeit ab dem Start mit höchstens einem neuen Bluetooth-Messpunkt pro Minute. Der ESP32 speichert die Raumwerte im internen Flash (LittleFS). Zwei rotierende Dateien halten 1.440 bis 2.880 Punkte, bei minütlichen Messungen etwa 24 bis 48 Stunden. Die Werte überstehen einen normalen Neustart. Für neue Zeitstempel synchronisiert sich der ESP32 über NTP mit pool.ntp.org oder time.cloudflare.com. Live-Werte sind schon vor der Zeitsynchronisierung sichtbar. Woche, Monat und Jahr zeigen die für den gewählten Zeitraum vorhandenen Punkte. Das Heizungsarchiv enthält 48 Stunden Demo-Daten im Flash.
 
 Temperaturen teilen sich eine Grad-Celsius-Skala. Bei mehreren Einheiten wird pro Einheit eine eigene Höhenskala verwendet. Mittelwerte sind arithmetische Mittel der vorhandenen Punkte. Binäre Zustände und Startzähler werden ohne Mittelwert dargestellt. Für den Vergleich mit Raumwerten wird die gestrichelte Demo-Zeitachse an den letzten echten Raumwert angelegt.
 

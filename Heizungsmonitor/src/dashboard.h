@@ -53,7 +53,7 @@ form{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 <div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div>
 </div>
 <ul id="chart-legend"></ul>
-<small id="chartHint"></small></section>
+<small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
 <section><h2>Datenpunkte der KW2</h2>
 <p id="period" class="muted"></p>
 <div id="points" class="grid"></div>
@@ -349,8 +349,10 @@ async function refreshRoomHistory() {
     const response = await fetch('/api/room/history', {cache:'no-store', signal:AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error();
     const data = await response.json();
-    const boot = Math.floor(Date.now() / 1000) - data.uptime;
-    roomRows = data.rows.map(([t, temperature, humidity]) => [boot + t, temperature / 100, humidity / 100]);
+    roomRows = data.rows.map(([t, temperature, humidity]) => [t, temperature / 100, humidity / 100]);
+    el('room-storage').textContent = !data.storageReady ? 'Flash-Speicher nicht verfügbar. Neue Raumwerte bleiben im RAM.'
+      : !data.clockReady ? 'Warte auf die Uhrzeit aus dem Netzwerk, bevor neue Raumwerte gespeichert werden.'
+      : 'Raumverlauf im ESP32 gespeichert · etwa 24–48 Stunden bei minütlichen Messungen';
     draw();
   } catch {
     // Keep the last successfully downloaded history during a transient disconnect.

@@ -2,6 +2,9 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <esp_timer.h>
+#include <LittleFS.h>
+#include <esp_partition.h>
+#include <time.h>
 #include "history.h"
 #include "dashboard.h"
 
@@ -38,22 +41,111 @@ constexpr size_t roomCapacity = 2880;
 RoomPoint roomHistory[roomCapacity];
 size_t roomNext = 0, roomCount = 0;
 int64_t lastStoredPacket = 0;
+constexpr uint32_t earliestValidTime = 1704067200;
+constexpr size_t segmentCapacity = roomCapacity / 2;
+const char* const segments[] = {"/room-a.bin", "/room-b.bin"};
+size_t segmentCounts[2]{};
+int activeSegment = 0;
+bool storageReady = false;
+
+void addRoomPoint(const RoomPoint& point) {
+    roomHistory[roomNext] = point;
+    roomNext = (roomNext + 1) % roomCapacity;
+    if (roomCount < roomCapacity) ++roomCount;
+}
+
+uint32_t latestRoomTime() {
+    return roomCount ? roomHistory[(roomNext + roomCapacity - 1) % roomCapacity].seconds : 0;
+}
+
+void loadRoomHistory() {
+    storageReady = LittleFS.begin();
+    if (!storageReady) {
+        const auto* partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA,
+                                                        ESP_PARTITION_SUBTYPE_DATA_SPIFFS, "spiffs");
+        // Only initialize an unused partition. Leave existing files intact on mount errors.
+        bool blank = partition != nullptr;
+        uint8_t block[256];
+        for (size_t offset = 0; blank && offset < partition->size; offset += sizeof(block)) {
+            blank = esp_partition_read(partition, offset, block, sizeof(block)) == ESP_OK;
+            for (const auto byte : block) blank = blank && byte == 0xff;
+        }
+        if (blank && LittleFS.format()) storageReady = LittleFS.begin();
+    }
+    if (!storageReady) {
+        Serial.println("Raumverlauf: LittleFS konnte nicht gestartet werden.");
+        return;
+    }
+    RoomPoint first[2]{};
+    for (int i = 0; i < 2; ++i) {
+        auto file = LittleFS.open(segments[i], FILE_READ);
+        if (file) file.read(reinterpret_cast<uint8_t*>(&first[i]), sizeof(RoomPoint));
+    }
+    const int oldest = first[0].seconds <= first[1].seconds ? 0 : 1;
+    for (int i : {oldest, 1 - oldest}) {
+        auto file = LittleFS.open(segments[i], FILE_READ);
+        if (!file) continue;
+        RoomPoint point;
+        while (segmentCounts[i] < segmentCapacity &&
+               file.read(reinterpret_cast<uint8_t*>(&point), sizeof(point)) == sizeof(point)) {
+            ++segmentCounts[i];
+            if (point.seconds >= earliestValidTime && point.seconds > latestRoomTime()) {
+                addRoomPoint(point);
+                activeSegment = i;
+            }
+        }
+    }
+}
+
+bool persistRoomPoint(const RoomPoint& point) {
+    if (!storageReady) return false;
+    const int previous = activeSegment;
+    const bool rotate = segmentCounts[previous] >= segmentCapacity;
+    const int target = rotate ? 1 - previous : previous;
+    auto file = LittleFS.open(segments[target], rotate ? FILE_WRITE : FILE_APPEND);
+    if (!file || file.write(reinterpret_cast<const uint8_t*>(&point), sizeof(point)) != sizeof(point)) {
+        return false;
+    }
+    file.close();
+    activeSegment = target;
+    if (rotate) segmentCounts[target] = 0;
+    ++segmentCounts[target];
+    return true;
+}
+
+#if __has_include("room_import.local.h")
+#include "room_import.local.h"
+#endif
+
+void importRoomHistory() {
+#ifdef ROOM_IMPORT_AVAILABLE
+    if (!storageReady) return;
+    for (const auto& point : importedRoomPoints) {
+        if (point.seconds <= latestRoomTime()) continue;
+        if (!persistRoomPoint(point)) break;
+        addRoomPoint(point);
+    }
+#endif
+}
 
 void recordRoom() {
     const auto room = govee.latest();
     if (!room.received || room.received == lastStoredPacket) return;
-    const auto seconds = static_cast<uint32_t>(room.received / 1000000);
-    if (roomCount && seconds - roomHistory[(roomNext + roomCapacity - 1) % roomCapacity].seconds < 60) return;
-    roomHistory[roomNext] = {seconds, static_cast<int16_t>(room.temperature), static_cast<uint16_t>(room.humidity)};
-    roomNext = (roomNext + 1) % roomCapacity;
-    if (roomCount < roomCapacity) ++roomCount;
+    const time_t now = time(nullptr);
+    if (now < earliestValidTime) return;
+    const auto seconds = static_cast<uint32_t>(now - (esp_timer_get_time() - room.received) / 1000000);
+    if (seconds < earliestValidTime || seconds < latestRoomTime() + 60) return;
+    const RoomPoint point{seconds, static_cast<int16_t>(room.temperature), static_cast<uint16_t>(room.humidity)};
+    if (!persistRoomPoint(point)) Serial.println("Raumverlauf: Messpunkt nur im RAM gespeichert.");
+    addRoomPoint(point);
     lastStoredPacket = room.received;
 }
 
 void sendRoomHistory() {
     char part[768];
-    size_t used = snprintf(part, sizeof(part), "{\"uptime\":%llu,\"rows\":[",
-                           static_cast<unsigned long long>(esp_timer_get_time() / 1000000));
+    size_t used = snprintf(part, sizeof(part), "{\"clockReady\":%s,\"storageReady\":%s,\"rows\":[",
+                           time(nullptr) >= earliestValidTime ? "true" : "false",
+                           storageReady ? "true" : "false");
     server.sendHeader("Cache-Control", "no-store");
     server.setContentLength(CONTENT_LENGTH_UNKNOWN);
     server.send(200, "application/json", "");
@@ -111,6 +203,9 @@ void setup() {
     WiFi.setHostname("heizungsmonitor");
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     lastAttempt = millis();
+    configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
+    loadRoomHistory();
+    importRoomHistory();
     Serial.println("WLAN-Verbindung gestartet.");
     Serial.println(govee.begin() ? "Bluetooth-Scan gestartet." : "Bluetooth-Scan fehlgeschlagen.");
 }
