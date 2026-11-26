@@ -6,12 +6,12 @@ const char DASHBOARD[] PROGMEM = R"HTML(<!doctype html>
 <style>
 :root{color-scheme:dark;--bg:#0c1419;--panel:#142128;--card:#1a2a32;--line:#2b404a;--text:#edf5f4;--muted:#a2b8bd;--mint:#84e4cb;--amber:#ffc688;--red:#ffada7}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0,#17352f 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1240px;margin:auto;padding:32px 28px 48px}h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.045em;line-height:1.12}h2{font-size:20px;letter-spacing:-.025em}h3{font-size:14px}a{color:var(--mint);text-underline-offset:4px}button,a,input,select,summary{ -webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
-header{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:24px}.eyebrow{color:var(--mint);font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;margin-bottom:9px}.brand{display:flex;align-items:center;gap:16px}.brand-mark{display:grid;place-items:center;width:52px;height:52px;flex-shrink:0;border-radius:16px;background:var(--mint);color:#132a28;font-size:29px;font-weight:300}.connection{text-align:right;font-size:12px}.connection p{max-width:360px;margin-top:8px;color:var(--muted)}.badge{display:inline-flex;align-items:center;gap:7px;border:1px solid #42685e;background:#203c34;color:var(--mint);border-radius:30px;padding:5px 10px;font-size:10px;letter-spacing:.07em;font-weight:800;white-space:nowrap}.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}.badge.demo{color:var(--amber);background:#382d22;border-color:#64503b}.badge.offline{color:var(--amber);border-color:#64503b;background:#382d22}.muted,small{color:var(--muted)}small{font-size:12px}section{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;margin-top:18px;min-width:0}.section-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}.section-head .eyebrow{margin-bottom:3px}.section-info{font-size:12px;color:var(--muted);margin:14px 0 0}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card{background:var(--card);border:1px solid #2d424b;border-radius:15px;padding:17px 18px;min-width:0}.card>small:first-child{display:block;min-height:36px;font-size:12px;font-weight:600;line-height:1.4;color:#bacbd0}.card strong{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-size:clamp(22px,2.5vw,32px);line-height:1.3;font-weight:650;letter-spacing:-.045em;margin:8px 0}.card strong.is-empty{color:#6e8993;font-weight:400}.card .unit{font-size:.48em;font-weight:500;letter-spacing:0;color:var(--muted);white-space:nowrap}.value-note{display:block;font-size:11px;min-height:16px;color:var(--muted)}.room-grid .card{background:linear-gradient(145deg,#213c3c,var(--card));border-color:#375650}.room-grid .card strong{font-size:clamp(30px,4vw,48px);color:var(--mint)}.room-grid .card>small:first-child{min-height:0}.flow{color:var(--amber)}.ret{color:var(--mint)}.out{color:#a4c3ff}
+header{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:24px}.eyebrow{color:var(--mint);font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;margin-bottom:9px}.brand{display:flex;align-items:center;gap:16px}.brand-mark{display:grid;place-items:center;width:52px;height:52px;flex-shrink:0;border-radius:16px;background:var(--mint);color:#132a28;font-size:29px;font-weight:300}.connection{text-align:right;font-size:12px}.connection p{max-width:360px;margin-top:8px;color:var(--muted)}.badge{display:inline-flex;align-items:center;gap:7px;border:1px solid #42685e;background:#203c34;color:var(--mint);border-radius:30px;padding:5px 10px;font-size:10px;letter-spacing:.07em;font-weight:800;white-space:nowrap}.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}.badge.offline{color:var(--amber);border-color:#64503b;background:#382d22}.muted,small{color:var(--muted)}small{font-size:12px}section{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;margin-top:18px;min-width:0}.section-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}.section-head .eyebrow{margin-bottom:3px}.section-info{font-size:12px;color:var(--muted);margin:14px 0 0}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card{background:var(--card);border:1px solid #2d424b;border-radius:15px;padding:17px 18px;min-width:0}.card>small:first-child{display:block;min-height:36px;font-size:12px;font-weight:600;line-height:1.4;color:#bacbd0}.card strong{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-size:clamp(22px,2.5vw,32px);line-height:1.3;font-weight:650;letter-spacing:-.045em;margin:8px 0}.card strong.is-empty{color:#6e8993;font-weight:400}.card .unit{font-size:.48em;font-weight:500;letter-spacing:0;color:var(--muted);white-space:nowrap}.value-note{display:block;font-size:11px;min-height:16px;color:var(--muted)}.room-grid .card{background:linear-gradient(145deg,#213c3c,var(--card));border-color:#375650}.room-grid .card strong{font-size:clamp(30px,4vw,48px);color:var(--mint)}.room-grid .card>small:first-child{min-height:0}.flow{color:var(--amber)}.ret{color:var(--mint)}.out{color:#a4c3ff}
 .health{padding:17px 22px;border-left:3px solid var(--mint)}.health summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none}.health summary::-webkit-details-marker{display:none}.health summary::after{content:'Details +';color:var(--muted);white-space:nowrap;font-size:12px}.health details[open] summary::after{content:'Details −'}.health strong{font-size:14px;font-weight:600}.health h2{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);margin-bottom:5px}summary{cursor:pointer;font-weight:600}#checks-list{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#checks-list li{border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:#111e25;font-size:12px}#checks-list li strong{display:block;font-size:12px;margin-bottom:5px}#checks-list li span{display:block;color:#b5c7cb;font-size:11px}#checks-updated{margin-top:12px;font-size:11px}.check-error{color:var(--red)}.check-warning{color:var(--amber)}.check-ok{color:var(--mint)}.check-pending,.check-skipped{color:var(--muted)}
 input,button,select{font:inherit;border:1px solid #49636d;border-radius:10px;padding:10px 13px}input,select{background:#101c23;color:var(--text);max-width:100%}input{width:8em}input[type=date]{width:auto}button,.button-link{background:var(--mint);color:#102624;font-weight:750;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;text-decoration:none;font-size:12px;min-height:40px}.button-link{border-radius:10px;padding:10px 15px}.button-link[hidden]{display:none}button:hover,.button-link:hover{filter:brightness(1.1)}button:disabled{cursor:wait;opacity:.5}form,.export-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px}label{font-size:12px;color:#c2d1d5}.period-control{display:flex;align-items:center;gap:10px}.period-control select{font-size:12px}.chart-panel{padding-bottom:18px}.chart-tools{border-top:1px solid var(--line);padding-top:17px}#series-picker>summary{font-size:12px;color:var(--mint);list-style:none;display:flex;align-items:center;gap:8px}#series-picker>summary::before{content:'+';font-size:19px;font-weight:400}#series-picker[open]>summary::before{content:'−'}#series-count{color:var(--muted);font-size:11px;font-weight:400;margin-left:auto}.series-group-title{font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}.series-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.series-option{display:flex;align-items:center;gap:9px;min-height:46px;padding:9px 11px;background:#101c23;border:1px solid var(--line);border-radius:10px;cursor:pointer;position:relative;color:#b7c8ce;line-height:1.3;font-size:11px}.series-option:has(input:checked){border-color:var(--series-color);background:#20343b;color:#fff}.series-option input{appearance:none;-webkit-appearance:none;width:16px;height:16px;padding:0;margin:0;flex-shrink:0;border:1px solid #5c7580;border-radius:5px;background:#0d171d;cursor:pointer}.series-option input:checked{background:var(--series-color);border-color:var(--series-color)}.series-option input:checked::after{content:'✓';display:block;text-align:center;font-size:12px;font-weight:900;line-height:14px;color:#102127}.series-option .series-name{overflow-wrap:anywhere}.series-option .series-unit{color:var(--muted);font-size:10px;margin-left:auto;white-space:nowrap}#chart-wrap{position:relative;margin-top:22px}canvas{display:block;width:100%;height:310px}#chart{touch-action:pan-y;cursor:crosshair}#chart-guide{position:absolute;top:27px;bottom:26px;width:1px;background:#b7d9d3;pointer-events:none}#chart-tip{position:absolute;z-index:1;top:8px;max-width:min(320px,100%);background:#0b161df2;box-shadow:0 12px 30px #0005;border:1px solid #567780;border-radius:12px;padding:12px 14px;font-size:12px;pointer-events:none}#chart-tip div+div{margin-top:7px}#chart-legend{list-style:none;padding:0;display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 12px}#chart-legend li{font-size:11px;background:#101c23;border:1px solid var(--line);border-radius:20px;padding:6px 10px}#chart-legend li::before{content:'●';margin-right:6px}#chartHint{display:block;font-size:11px;line-height:1.6}#room-storage{margin-top:10px;font-size:11px}.empty-chart{display:grid;place-items:center;position:absolute;inset:27px 16px 26px 8px;text-align:center;pointer-events:none}.empty-chart[hidden]{display:none}.empty-chart b{display:block;font-size:16px;font-weight:500;margin-bottom:5px}.empty-chart p{color:var(--muted);font-size:12px;max-width:320px}
-#hardware-points{margin-top:18px;grid-template-columns:repeat(3,minmax(0,1fr))}#hardware-points .card strong,#points .card strong{font-size:25px}.section-caption{color:var(--muted);font-size:12px;margin-top:5px}.bottom-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}.bottom-grid section{margin-top:18px}.storage-status{font-size:12px;color:var(--muted);margin:0 0 18px}.export-tools label{width:100%;font-size:11px}.danger-zone{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.danger-zone p{font-size:11px;line-height:1.6;color:var(--muted);margin:7px 0 13px}.danger{background:#382529;color:#ffb6ae;border:1px solid #794c4e}.format-status{font-size:12px;margin-top:12px;min-height:18px}.format-status[data-state=error]{color:var(--red)}.format-status[data-state=success]{color:var(--mint)}#settings label{width:100%}#saved{font-size:12px;margin:14px 0 12px}footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#8099a3;font-size:11px;padding:24px 2px 0}.archive{border-style:dashed}.archive summary{font-size:13px;color:var(--amber)}.archive .grid{margin-top:15px}
+#hardware-points{margin-top:18px;grid-template-columns:repeat(3,minmax(0,1fr))}#hardware-points .card strong{font-size:25px}.section-caption{color:var(--muted);font-size:12px;margin-top:5px}.bottom-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}.bottom-grid section{margin-top:18px}.storage-status{font-size:12px;color:var(--muted);margin:0 0 18px}.export-tools label{width:100%;font-size:11px}.danger-zone{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.danger-zone p{font-size:11px;line-height:1.6;color:var(--muted);margin:7px 0 13px}.danger{background:#382529;color:#ffb6ae;border:1px solid #794c4e}.format-status{font-size:12px;margin-top:12px;min-height:18px}.format-status[data-state=error]{color:var(--red)}.format-status[data-state=success]{color:var(--mint)}#settings label{width:100%}#saved{font-size:12px;margin:14px 0 12px}footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#8099a3;font-size:11px;padding:24px 2px 0}
 @media(max-width:900px){.series-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bottom-grid{grid-template-columns:1fr}#hardware-points{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:580px){main{padding:22px 14px 30px}header{align-items:flex-start;flex-direction:column;gap:16px}.connection{text-align:left;width:100%;display:flex;align-items:center;gap:12px}.connection p{font-size:10px;margin:0}.brand-mark{width:44px;height:44px;border-radius:13px}.eyebrow{font-size:9px}section{padding:18px 14px;border-radius:17px}.section-head{gap:12px}h2{font-size:18px}.room-grid{grid-template-columns:1fr 1fr}.room-grid .card:first-child{grid-column:1/-1}.room-grid .card:first-child strong{font-size:52px}.room-grid .card strong{font-size:32px}.card{padding:14px 12px}.card strong{font-size:27px}.card>small:first-child{font-size:11px}.value-note{font-size:10px}.series-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.series-option{font-size:10px;padding:9px 8px;gap:7px}.series-option .series-unit{display:none}#checks-list{grid-template-columns:1fr}.health{padding:14px}.health strong{font-size:12px}.health summary::after{font-size:10px}.period-control{width:100%;justify-content:space-between}.period-control select{flex:1;max-width:240px}canvas{height:270px}#hardware-points .card strong,#points .card strong{font-size:22px}#points{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){main{padding:22px 14px 30px}header{align-items:flex-start;flex-direction:column;gap:16px}.connection{text-align:left;width:100%;display:flex;align-items:center;gap:12px}.connection p{font-size:10px;margin:0}.brand-mark{width:44px;height:44px;border-radius:13px}.eyebrow{font-size:9px}section{padding:18px 14px;border-radius:17px}.section-head{gap:12px}h2{font-size:18px}.room-grid{grid-template-columns:1fr 1fr}.room-grid .card:first-child{grid-column:1/-1}.room-grid .card:first-child strong{font-size:52px}.room-grid .card strong{font-size:32px}.card{padding:14px 12px}.card strong{font-size:27px}.card>small:first-child{font-size:11px}.value-note{font-size:10px}.series-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.series-option{font-size:10px;padding:9px 8px;gap:7px}.series-option .series-unit{display:none}#checks-list{grid-template-columns:1fr}.health{padding:14px}.health strong{font-size:12px}.health summary::after{font-size:10px}.period-control{width:100%;justify-content:space-between}.period-control select{flex:1;max-width:240px}canvas{height:270px}#hardware-points .card strong{font-size:22px}}
 @media(prefers-reduced-motion:no-preference){button,.button-link,.series-option{transition:background .18s,border-color .18s,filter .18s}}
 </style>
 <main>
@@ -33,12 +33,11 @@ input,button,select{font:inherit;border:1px solid #49636d;border-radius:10px;pad
 <div class="card"><small>Öl geschätzt seit Erfassung</small><strong id="oil">—</strong></div>
 </div><p id="hardware-status" class="section-info" role="status">Optolink und Temperaturfühler werden geprüft …</p></section>
 <section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">Aktuell · 15 Minuten</option><option value="3600">Letzte Stunde</option><option value="86400" selected>Letzter Tag</option><option value="604800">Letzte Woche</option><option value="2592000">Letzter Monat · 30 Tage</option><option value="31536000">Letztes Jahr · 365 Tage</option></select></div></div>
-<div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><p class="series-group-title">Live · Raum &amp; Anlage</p><div id="series-live" class="series-grid"></div><p class="series-group-title">Demo-Archiv · Simulation</p><div id="series-demo" class="series-grid"></div></div></details></div>
-<div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve mit Messpunkten oder sieh dir das Demo-Archiv an.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
+<div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><p class="series-group-title">Live · Raum &amp; Anlage</p><div id="series-live" class="series-grid"></div></div></details></div>
+<div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve aus. Sobald echte Messpunkte vorliegen, erscheinen sie hier.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
 <section><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
 <div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></section>
 <section><div class="section-head"><div><p class="eyebrow">Konfiguration</p><h2>Öl-Schätzung</h2></div></div><form id="settings"><label for="rate">Durchsatz bei laufendem Brenner (l/h)</label><input id="rate" type="number" min="0.01" max="100" step="0.01" required value="2.50"><button>Speichern</button></form><p id="saved" class="muted" role="status">Annahme 2,50 l/h. Die Einstellung gilt für diesen Browser.</p><small>Aufgezeichnete Brennerlaufzeit × Durchsatz. Der Verbrauch ist eine Schätzung. Ein geänderter Durchsatz berechnet den erfassten Zeitraum neu.</small></section></div>
-<section class="archive"><details><summary>Demo-Archiv ansehen · SIMULATION</summary><p id="period" class="section-info"></p><div id="points" class="grid"></div><p class="section-info"><a href="/api/history" download="kw2-demo-48h.json">Demo-Verlauf als JSON herunterladen ↓</a></p><small>Letzter simulierter Wert je Datenpunkt. Demo-Kurven sind im Diagramm gestrichelt.</small></details></section>
 <footer><span>Heizungsmonitor · ESP32</span><span>Lokal im WLAN · Messwerte bleiben bei dir</span></footer>
 </main>
 <script>
@@ -50,7 +49,6 @@ const fmt = (value, digits) => value.toLocaleString('de-DE', {
 const duration = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
   .map(value => String(value).padStart(2, '0')).join(':');
 let rate = 2.5;
-let last;
 let liveBurnerRuntime = null;
 try {
   const stored = Number(localStorage.getItem('heizungsmonitor.oilRate'));
@@ -113,6 +111,10 @@ let inspectedTime;
 const preferencesKey = 'heizungsmonitor.chart.v1';
 let preferences = {};
 try { preferences = JSON.parse(localStorage.getItem(preferencesKey)) || {}; } catch {}
+if (Array.isArray(preferences.series)) {
+  const live = preferences.series.filter(key => typeof key === 'string' && key.startsWith('live:'));
+  preferences.series = preferences.series.length && !live.length ? undefined : live;
+}
 const periodSelect = el('period-select');
 if (Array.from(periodSelect.options).some(option => option.value === preferences.period)) {
   periodSelect.value = preferences.period;
@@ -129,10 +131,10 @@ function saveChartPreferences() {
   } catch {}
 }
 picker.addEventListener('toggle', () => { if (series.length) saveChartPreferences(); });
-function addSeries(name, unit, kind, isDemo, getPoints, selected = false) {
+function addSeries(name, unit, kind, getPoints, selected = false) {
   const input = document.createElement('input');
   input.type = 'checkbox';
-  const key = (isDemo ? 'demo:' : 'live:') + name;
+  const key = 'live:' + name;
   input.checked = Array.isArray(preferences.series) ? preferences.series.includes(key) : selected;
   input.addEventListener('change', () => {
     saveChartPreferences();
@@ -145,30 +147,24 @@ function addSeries(name, unit, kind, isDemo, getPoints, selected = false) {
   const title = document.createElement('span'); title.className = 'series-name'; title.textContent = name;
   const suffix = document.createElement('span'); suffix.className = 'series-unit'; suffix.textContent = unit;
   label.append(input, title, suffix);
-  el(isDemo ? 'series-demo' : 'series-live').append(label);
-  series.push({key, name, unit, kind, isDemo, getPoints, input, color});
+  el('series-live').append(label);
+  series.push({key, name, unit, kind, getPoints, input, color});
 }
 function draw() {
-  if (!last) return;
   const selected = series.filter(item => item.input.checked);
   el('series-count').textContent = selected.length + ' ausgewählt';
-  const liveEnd = selected.some(item => !item.isDemo) ? Math.floor(Date.now() / 1000) : null;
-  const demoEnd = last.rows.at(-1)[0];
-  const liveSelected = selected.some(item => !item.isDemo);
-  const shiftDemo = liveSelected && liveEnd != null && selected.some(item => item.isDemo);
-  const end = liveSelected && liveEnd != null ? Math.max(liveEnd, Math.floor(Date.now() / 1000)) : demoEnd;
+  const end = Math.floor(Date.now() / 1000);
   const start = end - Number(el('period-select').value);
   const traces = selected.map((item, index) => {
-    const shift = item.isDemo && shiftDemo ? liveEnd - demoEnd : 0;
-    const points = item.getPoints().map(([t, v]) => [t + shift, v]).filter(([t]) => t >= start && t <= end);
-    return {...item, points, shift, index};
+    const points = item.getPoints().filter(([t]) => t >= start && t <= end);
+    return {...item, points, index};
   });
   const legend = el('chart-legend');
   legend.replaceChildren();
   for (const trace of traces) {
     const li = document.createElement('li');
     li.style.color = trace.color;
-    let info = trace.name + (trace.isDemo ? ' · Demo' : ' · Live');
+    let info = trace.name;
     if (!trace.points.length) info += ' · keine Daten';
     else if (trace.kind === 'numeric') {
       const average = trace.points.reduce((total, point) => total + point[1], 0) / trace.points.length;
@@ -265,11 +261,11 @@ function draw() {
     const y = value => bottom - (value - min) / (max - min) * (bottom - top);
     ctx.strokeStyle = ctx.fillStyle = trace.color;
     ctx.lineWidth = 2;
-    ctx.setLineDash(trace.isDemo ? [5, 4] : []);
+    ctx.setLineDash([]);
     ctx.beginPath();
     trace.points.forEach(([t, value], i) => {
       const previous = trace.points[i - 1];
-      if (!previous || t - previous[0] > (trace.isDemo ? 600 : 180)) {
+      if (!previous || t - previous[0] > 180) {
         ctx.moveTo(x(t), y(value));
       } else {
         if (trace.kind === 'binary') ctx.lineTo(x(t), y(previous[1]));
@@ -280,7 +276,7 @@ function draw() {
     ctx.setLineDash([]);
     for (let i = 0; i < trace.points.length; i++) {
       const [t, value] = trace.points[i];
-      const maxGap = trace.isDemo ? 600 : 180;
+      const maxGap = 180;
       if ((!i || t - trace.points[i-1][0] > maxGap) &&
           (i === trace.points.length-1 || trace.points[i+1][0] - t > maxGap)) {
         ctx.beginPath();
@@ -291,9 +287,8 @@ function draw() {
   }
   const notes = ['Berlin · ' + stamp(first) + ' bis ' + stamp(end)];
   if (first > start + 600) notes.push('Nur der verfügbare Teil des Zeitraums ist dargestellt');
-  if (shiftDemo) notes.push('Demo-Zeitachse für den Vergleich an die aktuelle Uhrzeit angelegt');
   if (axes.size > 1) notes.push('Jede Einheit hat ihre eigene Höhenskala');
-  notes.push('Gestrichelt: Demo · durchgezogen: live · Lücke: keine Messpunkte');
+  notes.push('Lücken kennzeichnen fehlende Messpunkte');
   el('chartHint').textContent = notes.join(' · ');
   chartState = {
     visible, x, w, left, right, chartStart, end,
@@ -334,13 +329,12 @@ function inspect(target) {
   tip.replaceChildren(title);
   for (const trace of visible) {
     const [t, value] = trace.points[nearestIndex(trace.points, time, point => point[0])];
-    if (Math.abs(t - time) > (trace.isDemo ? 300 : 90)) continue;
+    if (Math.abs(t - time) > 90) continue;
     const row = document.createElement('div');
     row.style.color = trace.color;
     const shown = display(trace.kind === 'binary' ? Boolean(value) : value, trace.unit);
-    const original = t - trace.shift;
-    row.textContent = trace.name + (trace.isDemo ? ' · Demo' : '') + ' · ' + shown
-      + (original !== time ? ' (' + stamp(original) + ')' : '');
+    row.textContent = trace.name + ' · ' + shown
+      + (t !== time ? ' (' + stamp(t) + ')' : '');
     tip.append(row);
   }
   tip.hidden = false;
@@ -404,40 +398,13 @@ async function updateStatus() {
     setTimeout(updateStatus, 10000);
   }
 }
-async function loadHistory() {
-  try {
-    const response = await fetch('/api/history');
-    if (!response.ok) throw new Error();
-    last = await response.json();
-    const newest = last.rows[last.rows.length - 1];
-    el('period').textContent = stamp(last.rows[0][0]) + ' – ' + stamp(newest[0]) + ' · ' + last.rows.length + ' gespeicherte Demo-Zeitpunkte';
-    last.fields.forEach(([name, address, unit], index) => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      const label = document.createElement('small');
-      label.textContent = name + ' · ' + address;
-      const value = document.createElement('strong');
-      card.append(label, value);
-      setValue(value, newest[index + 1], unit);
-      if (name === 'WLAN-Signal') value.id = 'live-rssi';
-      if (name === 'Laufzeit') value.id = 'live-uptime';
-      el('points').append(card);
-      const type = typeof newest[index + 1];
-      if (type === 'boolean' || type === 'number') {
-        addSeries(name, unit, type === 'boolean' ? 'binary' : unit === 'Starts' ? 'counter' : 'numeric', true,
-          () => last.rows.filter(row => row[index + 1] != null).map(row => [row[0], Number(row[index + 1])]),
-          false);
-      }
-    });
-    addSeries('Raumtemperatur', '°C', 'numeric', false, () => roomRows.map(row => [row[0], row[1]]), true);
-    addSeries('Raumluftfeuchtigkeit', '%', 'numeric', false, () => roomRows.map(row => [row[0], row[2]]));
-    draw();
-    refreshRoomHistory();
-    updateStatus();
-    refreshHardware();
-  } catch {
-    el('status').textContent = 'Archiv konnte nicht geladen werden. Seite erneut laden.';
-  }
+function startLiveData() {
+  addSeries('Raumtemperatur', '°C', 'numeric', () => roomRows.map(row => [row[0], row[1]]), true);
+  addSeries('Raumluftfeuchtigkeit', '%', 'numeric', () => roomRows.map(row => [row[0], row[2]]));
+  draw();
+  refreshRoomHistory();
+  updateStatus();
+  refreshHardware();
 }
 function renderHardware(state) {
     hardwareState = state;
@@ -466,7 +433,7 @@ function renderHardware(state) {
       card.append(age);
       cards.append(card);
       if (!hardwareFieldsAdded && field.address !== '0x00F8') {
-        addSeries(field.name, field.unit, field.binary ? 'binary' : field.unit === 'Starts' ? 'counter' : 'numeric', false,
+        addSeries(field.name, field.unit, field.binary ? 'binary' : field.unit === 'Starts' ? 'counter' : 'numeric',
           () => hardwareRows.filter(row => row[1] === field.id).map(row => [row[0], row[2]]),
           field.address === '0x080C' || field.address === 'GPIO4');
       }
@@ -515,7 +482,7 @@ periodSelect.addEventListener('change', () => {
   hideInspection();
   draw();
 });
-window.addEventListener('resize', () => { if (last) draw(); });
+window.addEventListener('resize', draw);
 function renderRoom(room) {
     if (room.address) {
       setValue(el('room-temp'), Number(room.temperature.toFixed(1)), '°C');
@@ -682,7 +649,7 @@ async function refreshSdStatus(preserveMessage = false) {
 connectRealtime();
 refreshSdStatus();
 
-loadHistory();
+startLiveData();
 refreshRoom();
 refreshDiagnostics();
 

@@ -44,7 +44,7 @@ Eine FAT32-formatierte Karte vor dem ESP32-Start einsetzen. Das Dashboard zeigt,
 
 Tagesdateien liegen unter `/logs/JJJJ-MM-TT.csv`. Sie enthalten UTC-Zeitstempel, Quelle, Datenpunkt, Wert und Einheit. Die Website bietet einen Download für den ausgewählten UTC-Tag. Optolink-Werte werden bei jeder neuen gültigen Antwort protokolliert, DS18B20- und Govee-Werte ungefähr einmal pro Minute. Neue CSV-Zeilen benötigen eine per NTP synchronisierte Uhr. Die SD-Karte wird nicht automatisch formatiert.
 
-Der kombinierte Hardwaregraph zeigt die letzten 512 erfassten Messpunkte seit Start. Die vollständigen Tagesdateien bleiben auf microSD für den Export verfügbar. Der Govee-Verlauf wird zusätzlich wie bisher im internen Flash gehalten. Demo-Daten sind als solche auswählbar.
+Der kombinierte Hardwaregraph zeigt die letzten 512 erfassten Messpunkte seit Start. Die vollständigen Tagesdateien bleiben auf microSD für den Export verfügbar. Der Govee-Verlauf wird zusätzlich wie bisher im internen Flash gehalten.
 
 ## Prüfstand
 
@@ -84,6 +84,6 @@ Das Badge **LIVE · WEBSOCKET** zeigt eine aktive Verbindung. Nach Unterbrechung
 
 ## Oberfläche und Prüfungen dieser Erweiterung
 
-Die Messwertkarten halten Zahl und Einheit zusammen. Fehlende Messwerte erscheinen als Strich mit einer kleinen Statuszeile. Die farbigen Kurvenfelder sind nach Live und Demo gruppiert, die Farben bleiben auch beim Abwählen anderer Kurven stabil. Zeitraum, Auswahl, Öl-Durchsatz und geöffnete Status-/Hardwarebereiche werden lokal im Browser behalten. Demo-Verläufe bleiben ausdrücklich als Simulation gekennzeichnet.
+Die Messwertkarten halten Zahl und Einheit zusammen. Fehlende Messwerte erscheinen als Strich mit einer kleinen Statuszeile. Die farbigen Kurvenfelder zeigen die echten Datenpunkte. Die Farben bleiben auch beim Abwählen anderer Kurven stabil. Zeitraum, Auswahl, Öl-Durchsatz und geöffnete Status-/Hardwarebereiche werden lokal im Browser behalten. Die Website und Firmware enthalten ausschließlich echte Messdaten. Bei fehlenden Messungen bleibt der Verlauf leer.
 
 CI prüft die JavaScript-Syntax, Abbruch in jeder der zwei Rückfragen, deren Reihenfolge, Anfragefehler und den Bestätigungsschutz einschließlich Ablauf und Wiederverwendung. Der Firmware-Build prüft die Einbindung beider Bibliotheken. Eine Formatierung auf einer echten Karte und Tests mit angeschlossener Heizung müssen separat durchgeführt werden. Die Prüfungen am Entwicklungsgerät löschen keine SD-Daten.

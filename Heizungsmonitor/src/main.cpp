@@ -5,7 +5,6 @@
 #include <LittleFS.h>
 #include <esp_partition.h>
 #include <time.h>
-#include "history.h"
 #include "dashboard.h"
 
 #if __has_include("wifi_secrets.h")
@@ -205,9 +204,6 @@ void setup() {
     server.on("/api/hardware/history", HTTP_GET, [] { sendHardwareHistory(server); });
     server.on("/api/export", HTTP_GET, [] { exportCsv(server); });
     registerSdFormatRoutes(server);
-    server.on("/api/history", HTTP_GET, [] {
-        server.send_P(200, PSTR("application/json; charset=utf-8"), HISTORY);
-    });
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(false);
