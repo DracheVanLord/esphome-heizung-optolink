@@ -15,6 +15,7 @@
 #endif
 
 #include "govee.h"
+#include "hardware.h"
 
 WebServer server(80);
 GoveeReceiver govee;
@@ -135,6 +136,8 @@ void recordRoom() {
     if (now < earliestValidTime) return;
     const auto seconds = static_cast<uint32_t>(now - (esp_timer_get_time() - room.received) / 1000000);
     if (seconds < earliestValidTime || seconds < latestRoomTime() + 60) return;
+    logCsv(seconds, "govee", "room_temperature", room.temperature / 100.0, "degC");
+    logCsv(seconds, "govee", "room_humidity", room.humidity / 100.0, "pct");
     const RoomPoint point{seconds, static_cast<int16_t>(room.temperature), static_cast<uint16_t>(room.humidity)};
     if (!persistRoomPoint(point)) Serial.println("Raumverlauf: Messpunkt nur im RAM gespeichert.");
     addRoomPoint(point);
@@ -183,7 +186,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | SIMULATION");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.0");
     if (!WIFI_SSID[0]) {
         Serial.println("WLAN fehlt: include/wifi_secrets.h erstellen und neu flashen.");
         return;
@@ -194,6 +197,9 @@ void setup() {
     server.on("/api/status", HTTP_GET, sendState);
     server.on("/api/room", HTTP_GET, sendRoom);
     server.on("/api/room/history", HTTP_GET, sendRoomHistory);
+    server.on("/api/hardware", HTTP_GET, [] { sendHardware(server); });
+    server.on("/api/hardware/history", HTTP_GET, [] { sendHardwareHistory(server); });
+    server.on("/api/export", HTTP_GET, [] { exportCsv(server); });
     server.on("/api/history", HTTP_GET, [] {
         server.send_P(200, PSTR("application/json; charset=utf-8"), HISTORY);
     });
@@ -204,6 +210,7 @@ void setup() {
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     lastAttempt = millis();
     configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
+    initializeHardware();
     loadRoomHistory();
     importRoomHistory();
     Serial.println("WLAN-Verbindung gestartet.");
@@ -212,7 +219,14 @@ void setup() {
 
 void loop() {
     govee.tick();
-    recordRoom();
+    heating.tick();
+    if (!heating.busy()) {
+        probe1.tick();
+        probe2.tick();
+        recordRoom();
+        collectHardwareHistory();
+        logHardware();
+    }
     if (WIFI_SSID[0]) {
         const bool connected = WiFi.status() == WL_CONNECTED;
         if (connected && !online) {

@@ -1,5 +1,7 @@
 # Heizungsmonitor für ESP32 · Windows-Start
 
+Die Hardware-Firmware 2.0 aktiviert Optolink, DS18B20 an GPIO4 und GPIO27 sowie die optionale microSD-Protokollierung. Die aktuelle Anschluss- und Flash-Anleitung steht in [INBETRIEBNAHME.md](INBETRIEBNAHME.md). Die folgenden Abschnitte dokumentieren auch den vorherigen Demo-Einstieg.
+
 Das Projekt ist für ein AZDelivery ESP32-WROOM-32 Dev Kit mit 38 Pins und USB-Seriell-Brücke CP2102 vorgesehen. PlatformIO verwendet das Profil `esp32dev` für den klassischen ESP32. Das Dashboard und seine Daten laufen im privaten WLAN direkt auf dem Board. In dieser Version ist alles mit **DEMO · SIMULATION** gekennzeichnet.
 
 ## 1. Vor dem Anschließen

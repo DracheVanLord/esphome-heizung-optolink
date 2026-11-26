@@ -1,0 +1,53 @@
+# Hardware-Firmware 2.0 in Betrieb nehmen
+
+Diese Fassung ergänzt die vorhandene Dashboard-Firmware um Optolink KW/VS1, zwei separat angeschlossene DS18B20 und einen optionalen microSD-Kartenleser.
+
+## Anschlüsse
+
+| Funktion | ESP32-Anschluss |
+| --- | --- |
+| Optolink-Empfänger | GPIO16 / RX2 |
+| Optolink-Sender | GPIO17 / TX2 |
+| DS18B20 Fühler 1, DQ | GPIO4 |
+| DS18B20 Fühler 2, DQ | GPIO27 |
+| microSD SCK / CLK | GPIO18 |
+| microSD MISO / DO | GPIO19 |
+| microSD MOSI / DI | GPIO23 |
+| microSD CS / SS | GPIO13 |
+
+Beide DS18B20 erhalten VDD an 3V3 und GND an GND. Jede der beiden Datenleitungen erhält ihren eigenen 4,7-kΩ-Widerstand nach 3V3. Pro Datenleitung ist genau ein DS18B20 vorgesehen. Fühler 1 und 2 werden zunächst mit ihrer GPIO-Nummer beschriftet, bis ihr Einbauort feststeht.
+
+Beim SFH 309 liegt der Kollektor an GPIO16 und über 10 kΩ an 3V3. Der Emitter liegt an GND. Die IR-LED erhält ihre Anode über 220 Ω an 3V3 und ihre Kathode an GPIO17. Schaltplan und Bauteilmarkierungen vor dem Einschalten prüfen. Die Versorgung des SD-Moduls richtet sich nach dessen Ausführung. Seine Signalpegel müssen zum 3,3-V-ESP32 passen.
+
+## Flashen unter Windows
+
+1. Öffne das lokale Projekt unter `%LOCALAPPDATA%\ESP32-Starter\Heizungsmonitor` in VS Code. Die lokale Datei `include/wifi_secrets.h` enthält die bereits eingetragenen WLAN-Daten.
+2. Schließe den ESP32 per USB-Datenkabel an. Klicke in PlatformIO auf **Build** und warte auf **SUCCESS**. Klicke anschließend auf **Upload**.
+3. Öffne den seriellen Monitor mit **115200 Baud** und drücke bei Bedarf kurz EN/RST. Dort steht die aktuelle Dashboard-IP. Ein vollständiges Löschen des Flashs ist für dieses Update nicht nötig.
+4. Für Änderungen an der Verkabelung USB und alle weiteren Spannungsversorgungen trennen. Danach die Platine anschließen und den ESP32 wieder per USB versorgen.
+
+Für den ersten Test der Temperaturfühler reicht der ESP32 mit USB-Strom. Die Heizung kann dabei noch ausgeschaltet bleiben. Nach ungefähr einer Sekunde sollte die Website je GPIO einen Sensor melden und einen plausiblen Wert anzeigen.
+
+## Test an der Heizung
+
+1. Den Lesekopf am Optolink-Fenster positionieren. Die Regelung muss eingeschaltet sein.
+2. Auf der Website unter **Heizung und Fühler · Live** den Optolink-Status beobachten. Gültige Antworten werden mitgezählt. Die erste vollständige Abfrage aller Datenpunkte kann mehrere Minuten dauern.
+3. Kessel-, Außen- und Warmwassertemperatur mit der Anzeige der Regelung vergleichen. Noch nicht empfangene und veraltete Werte werden als fehlend angezeigt.
+4. Bei fehlenden Synchronisationsbytes Sitz, Ausrichtung und Verdrahtung des Lesekopfs prüfen. Bei wiederholten Zeitüberschreitungen den seriellen Monitor für die betroffenen Adressen ansehen.
+5. Ein Heizzyklus bestätigt anschließend, ob Brennerfreigabe, Pumpenzustände und Zähler plausibel reagieren. Die Freigabe zeigt die Anforderung der Regelung. Der tatsächliche Brennerbetrieb lässt sich am Laufzeitzähler abgleichen.
+
+Die Firmware sendet ausschließlich KW-Leseanfragen. Adressen und Formate stammen aus der KW2-Konfiguration des Referenzprojekts. Jede Antwort wird auf Länge und Wertebereich geprüft. Die tatsächliche Zuordnung zur eigenen Regelung muss bei der Inbetriebnahme bestätigt werden.
+
+## microSD und Verlauf
+
+Eine FAT32-formatierte Karte vor dem ESP32-Start einsetzen. Das Dashboard zeigt, ob das Modul erreichbar ist. Bei fehlender Karte funktionieren Optolink, Temperaturfühler und Govee weiter.
+
+Tagesdateien liegen unter `/logs/JJJJ-MM-TT.csv`. Sie enthalten UTC-Zeitstempel, Quelle, Datenpunkt, Wert und Einheit. Die Website bietet einen Download für den ausgewählten UTC-Tag. Optolink-Werte werden bei jeder neuen gültigen Antwort protokolliert, DS18B20- und Govee-Werte ungefähr einmal pro Minute. Neue CSV-Zeilen benötigen eine per NTP synchronisierte Uhr. Die SD-Karte wird nicht automatisch formatiert.
+
+Der kombinierte Hardwaregraph zeigt die letzten 2.048 erfassten Messpunkte seit Start. Die vollständigen Tagesdateien bleiben auf microSD für den Export verfügbar. Der Govee-Verlauf wird zusätzlich wie bisher im internen Flash gehalten. Demo-Daten sind als solche auswählbar.
+
+## Prüfstand
+
+Die Firmware lässt sich für `esp32dev` kompilieren. Der CI-Test prüft KW-Leseanfragen, negative Temperaturen, unzulässige Sync-Bytes, überlange Antworten und Zeitüberschreitungen. Eine erfolgreiche Kompilierung ersetzt den Vergleich mit den beiden angeschlossenen Fühlern und der echten KW2-Regelung nicht.
+
+Referenzen sind die [KW2-Konfiguration](https://github.com/Sparxx947/esphome-heizung-optolink/blob/main/firmware/heizung-optolink.yaml) und die [KW/VS1-Protokollimplementierung in VitoWiFi](https://github.com/bertmelis/VitoWiFi/tree/edc059a7c3df3de0a5de089ebc1bdbfc19ca6faa/src/VS1).

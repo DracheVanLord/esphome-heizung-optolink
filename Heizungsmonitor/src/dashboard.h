@@ -21,8 +21,8 @@ form{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 #chart-tip div+div{margin-top:4px}
 </style>
 <main>
-<header><h1>Heizungsmonitor</h1><span class="badge">DEMO · SIMULATION</span></header>
-<p id="status" class="muted" role="status">Warte auf Simulationsdaten …</p>
+<header><h1>Heizungsmonitor</h1><span class="badge">LIVE · HARDWARE</span></header>
+<p id="status" class="muted" role="status">Verbinde mit dem ESP32 …</p>
 <section><h2>Raumklima · Govee H5179</h2>
 <p class="muted" id="room-status" role="status">Warte auf Bluetooth-Daten …</p>
 <div class="grid">
@@ -30,16 +30,23 @@ form{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 <div class="card"><small>Luftfeuchtigkeit</small><strong id="room-humidity">–</strong></div>
 <div class="card"><small>Batterie</small><strong id="room-battery">–</strong></div>
 </div></section>
-<h2 style="margin-top:24px">Heizung · Demo-Archiv</h2>
+<section><h2>Heizung und Fühler · Live</h2>
+<p id="hardware-status" class="muted" role="status">Optolink und Temperaturfühler werden geprüft …</p>
 <div class="grid">
 <div class="card"><small>Vorlauf</small><strong id="flow">–</strong></div>
-<div class="card"><small>Zirkulationsrücklauf</small><strong id="returnTemp">–</strong></div>
+<div class="card"><small>Fühler 1 · GPIO4</small><strong id="returnTemp">–</strong></div>
+<div class="card"><small>Fühler 2 · GPIO27</small><strong id="probe2">–</strong></div>
 <div class="card"><small>Außen</small><strong id="outside">–</strong></div>
 <div class="card"><small>Brennerfreigabe</small><strong id="burner">–</strong></div>
-<div class="card"><small>Starts in 48 Stunden</small><strong id="starts">–</strong></div>
-<div class="card"><small>Brennerlaufzeit in 48 Stunden</small><strong id="runtime">–</strong></div>
-<div class="card"><small>Öl geschätzt für 48 Stunden</small><strong id="oil">–</strong></div>
-</div>
+<div class="card"><small>Brennerstarts gesamt</small><strong id="starts">–</strong></div>
+<div class="card"><small>Brennerstunden gesamt</small><strong id="runtime">–</strong></div>
+<div class="card"><small>Öl geschätzt seit Erfassung</small><strong id="oil">–</strong></div>
+</div></section>
+<section><h2>Hardware-Datenpunkte</h2><div id="hardware-points" class="grid"></div>
+<p id="sd-status" class="muted"></p>
+<label for="export-date">CSV-Export · UTC-Tag</label>
+<input type="date" id="export-date"><a id="export-link" style="color:#9cbfff;margin-left:12px">Herunterladen</a>
+</section>
 <section><h2>Verlauf und Vergleich</h2>
 <label for="period-select">Zeitraum</label>
 <select id="period-select">
@@ -54,18 +61,18 @@ form{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 </div></div>
 <ul id="chart-legend"></ul>
 <small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
-<section><h2>Datenpunkte der KW2</h2>
+<section><details><summary>Demo-Archiv · SIMULATION</summary>
 <p id="period" class="muted"></p>
 <div id="points" class="grid"></div>
 <p><a style="color:#9cbfff" href="/api/history" download="kw2-demo-48h.json">Demo-Verlauf als JSON herunterladen</a></p>
-<small>Letzter archivierter Wert je Datenpunkt. WLAN und ESP32-Laufzeit zeigen den aktuellen Gerätestatus.</small>
-</section>
+<small>Letzter simulierter Wert je Datenpunkt. Live-Werte stehen unter Hardware-Datenpunkte.</small>
+</details></section>
 <section><h2>Öl-Schätzung</h2><form id="settings">
 <label for="rate">Durchsatz bei laufendem Brenner (l/h)</label>
 <input id="rate" type="number" min="0.01" max="100" step="0.01" required value="2.50">
 <button>Speichern</button></form>
-<p id="saved" class="muted" role="status">Demo-Annahme 2,50 l/h. Die Einstellung gilt für diesen Browser.</p>
-<small>Brennerlaufzeit in Stunden × Durchsatz. Ein geänderter Durchsatz berechnet die gesamte Brennerlaufzeit in 48 Stunden neu.</small>
+<p id="saved" class="muted" role="status">Annahme 2,50 l/h. Die Einstellung gilt für diesen Browser.</p>
+<small>Brennerlaufzeit in Stunden × Durchsatz. Ein geänderter Durchsatz berechnet die gesamte Brennerstunden gesamt neu.</small>
 </section>
 </main>
 <script>
@@ -78,13 +85,14 @@ const duration = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60
   .map(value => String(value).padStart(2, '0')).join(':');
 let rate = 2.5;
 let last;
+let liveBurnerRuntime = null;
 try {
   const stored = Number(localStorage.getItem('heizungsmonitor.oilRate'));
   if (stored >= 0.01 && stored <= 100) rate = stored;
 } catch {}
 el('rate').value = rate;
 function showOil() {
-  if (last) el('oil').textContent = fmt(last.runtime * rate / 3600, 3) + ' l';
+  el('oil').textContent = liveBurnerRuntime === null ? '–' : fmt(liveBurnerRuntime * rate, 3) + ' l';
 }
 el('settings').addEventListener('submit', event => {
   event.preventDefault();
@@ -103,7 +111,7 @@ const time = new Intl.DateTimeFormat('de-DE', {
 });
 const stamp = seconds => time.format(seconds * 1000);
 const display = (value, unit) => {
-  if (value === null) return unit === 'Nur Anzeige' ? 'Schreibfunktion im Repo' : 'Kein Demo-Wert';
+  if (value === null) return unit === 'Nur Anzeige' ? 'Referenzparameter' : 'Noch kein Messwert';
   if (typeof value === 'boolean') return value ? 'Ein' : 'Aus';
   if (typeof value === 'number') {
     return value.toLocaleString('de-DE', {maximumFractionDigits: 3}) + (unit ? ' ' + unit : '');
@@ -113,6 +121,8 @@ const display = (value, unit) => {
 const palette = ['#ffbd74','#6de3c3','#9cbfff','#f5a8dc','#f3e279','#c5b0ff','#8fe6f7','#ffa6a0'];
 const series = [];
 let roomRows = [];
+let hardwareRows = [];
+let hardwareFieldsAdded = false;
 let chartState;
 let inspectedTime;
 const preferencesKey = 'heizungsmonitor.chart.v1';
@@ -151,7 +161,7 @@ function addSeries(name, unit, kind, isDemo, getPoints, selected = false) {
 function draw() {
   if (!last) return;
   const selected = series.filter(item => item.input.checked);
-  const liveEnd = roomRows.at(-1)?.[0];
+  const liveEnd = selected.some(item => !item.isDemo) ? Math.floor(Date.now() / 1000) : null;
   const demoEnd = last.rows.at(-1)[0];
   const liveSelected = selected.some(item => !item.isDemo);
   const shiftDemo = liveSelected && liveEnd != null && selected.some(item => item.isDemo);
@@ -289,7 +299,7 @@ function draw() {
   }
   const notes = ['Berlin · ' + stamp(first) + ' bis ' + stamp(end)];
   if (first > start + 600) notes.push('Nur der verfügbare Teil des Zeitraums ist dargestellt');
-  if (shiftDemo) notes.push('Demo-Zeitachse für den Vergleich an die letzte Raumprobe angelegt');
+  if (shiftDemo) notes.push('Demo-Zeitachse für den Vergleich an die aktuelle Uhrzeit angelegt');
   if (axes.size > 1) notes.push('Jede Einheit hat ihre eigene Höhenskala');
   notes.push('Gestrichelt: Demo · durchgezogen: live · Lücke: keine Messpunkte');
   el('chartHint').textContent = notes.join(' · ');
@@ -389,12 +399,10 @@ async function updateStatus() {
     if (!response.ok) throw new Error();
     const data = await response.json();
     el('status').textContent = 'ESP32 verbunden · WLAN ' + data.rssi + ' dBm · Laufzeit ' + duration(data.uptime);
-    el('live-rssi').textContent = data.rssi + ' dBm';
-    el('live-uptime').textContent = duration(data.uptime);
+
   } catch {
-    el('status').textContent = 'ESP32 gerade nicht erreichbar · archivierte Demo-Daten bleiben sichtbar';
-    el('live-rssi').textContent = 'Offline';
-    el('live-uptime').textContent = 'Offline';
+    el('status').textContent = 'ESP32 gerade nicht erreichbar · angezeigte Werte können veraltet sein';
+
   } finally {
     setTimeout(updateStatus, 10000);
   }
@@ -406,12 +414,6 @@ async function loadHistory() {
     last = await response.json();
     const newest = last.rows[last.rows.length - 1];
     el('period').textContent = stamp(last.rows[0][0]) + ' – ' + stamp(newest[0]) + ' · ' + last.rows.length + ' gespeicherte Demo-Zeitpunkte';
-    for (const [id, index] of [['flow', 6], ['returnTemp', 8], ['outside', 1], ['burner', 10]]) {
-      el(id).textContent = display(newest[index], index === 10 ? '' : '°C');
-    }
-    el('starts').textContent = last.starts;
-    el('runtime').textContent = duration(last.runtime);
-    showOil();
     last.fields.forEach(([name, address, unit], index) => {
       const card = document.createElement('div');
       card.className = 'card';
@@ -427,7 +429,7 @@ async function loadHistory() {
       if (type === 'boolean' || type === 'number') {
         addSeries(name, unit, type === 'boolean' ? 'binary' : unit === 'Starts' ? 'counter' : 'numeric', true,
           () => last.rows.filter(row => row[index + 1] != null).map(row => [row[0], Number(row[index + 1])]),
-          address === '0x080C');
+          false);
       }
     });
     addSeries('Raumtemperatur', '°C', 'numeric', false, () => roomRows.map(row => [row[0], row[1]]), true);
@@ -435,10 +437,75 @@ async function loadHistory() {
     draw();
     refreshRoomHistory();
     updateStatus();
+    refreshHardware();
   } catch {
-    el('status').textContent = 'Demo-Archiv konnte nicht geladen werden. Seite erneut laden.';
+    el('status').textContent = 'Archiv konnte nicht geladen werden. Seite erneut laden.';
   }
 }
+async function refreshHardware() {
+  try {
+    const [stateResponse, historyResponse] = await Promise.all([
+      fetch('/api/hardware', {cache:'no-store', signal:AbortSignal.timeout(8000)}),
+      fetch('/api/hardware/history', {cache:'no-store', signal:AbortSignal.timeout(8000)})
+    ]);
+    if (!stateResponse.ok || !historyResponse.ok) throw new Error();
+    const state = await stateResponse.json();
+    hardwareRows = (await historyResponse.json()).rows;
+    const h = state.optolink;
+    el('hardware-status').textContent = h.responses
+      ? 'Optolink · ' + h.responses + ' gültige Antworten · ' + h.timeouts + ' Zeitüberschreitungen'
+      : h.syncs ? 'Optolink-Synchronisierung erkannt · warte auf gültige Daten'
+      : 'Warte auf Optolink · Lesekopf und eingeschaltete Regelung prüfen';
+    el('sd-status').textContent = state.sd.ready
+      ? 'microSD bereit · Tagesdateien in UTC · Schreibfehler ' + state.sd.errors
+      : 'microSD nicht verfügbar · Karte, Versorgung und Verdrahtung prüfen. Nach Einsetzen ESP32 neu starten.';
+    el('export-link').hidden = !state.sd.ready;
+    const cards = el('hardware-points');
+    cards.replaceChildren();
+    for (const field of state.fields) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const label = document.createElement('small');
+      label.textContent = field.name + ' · ' + field.address;
+      const value = document.createElement('strong');
+      value.textContent = display(field.binary && field.value !== null ? Boolean(field.value) : field.value, field.unit);
+      const age = document.createElement('small');
+      age.textContent = field.devices != null ? field.devices + ' Sensor(en) erkannt'
+        : field.age >= 0 ? 'Letzte gültige Antwort vor ' + duration(field.age) : 'Warte auf Messwert';
+      card.append(label, value, age);
+      cards.append(card);
+      if (!hardwareFieldsAdded && field.address !== '0x00F8') {
+        addSeries(field.name, field.unit, field.binary ? 'binary' : field.unit === 'Starts' ? 'counter' : 'numeric', false,
+          () => hardwareRows.filter(row => row[1] === field.id).map(row => [row[0], row[2]]),
+          field.address === '0x080C' || field.address === 'GPIO4');
+      }
+    }
+    hardwareFieldsAdded = true;
+    const byAddress = address => state.fields.find(field => field.address === address);
+    for (const [id, address] of [['flow','0x080C'], ['outside','0x0800'],
+        ['returnTemp','GPIO4'], ['probe2','GPIO27'], ['starts','0x088A'], ['runtime','0x08A7']]) {
+      const field = byAddress(address);
+      el(id).textContent = display(field.value, field.unit);
+    }
+    const burner = byAddress('0x0842');
+    el('burner').textContent = burner.value === null ? '–' : burner.value ? 'Ein' : 'Aus';
+    const hours = hardwareRows.filter(row => row[1] === byAddress('0x08A7').id);
+    liveBurnerRuntime = hours.length >= 2 && hours.at(-1)[2] >= hours[0][2] ? hours.at(-1)[2] - hours[0][2] : null;
+    showOil();
+    draw();
+  } catch {
+    el('hardware-status').textContent = 'Hardwarestatus gerade nicht abrufbar · angezeigte Werte können veraltet sein';
+  } finally {
+    setTimeout(refreshHardware, 10000);
+  }
+}
+const exportDate = el('export-date');
+exportDate.value = new Date().toISOString().slice(0,10);
+function updateExportLink() {
+  el('export-link').href = '/api/export?date=' + encodeURIComponent(exportDate.value);
+}
+exportDate.addEventListener('change', updateExportLink);
+updateExportLink();
 periodSelect.addEventListener('change', () => {
   saveChartPreferences();
   hideInspection();
