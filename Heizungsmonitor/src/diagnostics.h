@@ -11,7 +11,10 @@ Diagnostic checkProbe(const TemperatureProbe& probe, const char* name, bool expe
     if (!expected) return {name, "skipped", "In der Hardware-Konfiguration abgewählt."};
     if (probe.count == 0) return {name, "error", "Kein DS18B20 gefunden. GPIO, 3V3, GND und 4,7-kΩ-Pull-up prüfen."};
     if (probe.count != 1) return {name, "error", "An dieser Datenleitung wird genau ein Fühler erwartet."};
-    if (!probe.readAttempts) return {name, "pending", "Fühler erkannt. Erste Temperaturwandlung läuft."};
+    if (!probe.readAttempts) {
+        if (millis() < 10000) return {name, "pending", "Fühler erkannt. Erste Temperaturwandlung läuft."};
+        return {name, "error", "Gerät erkannt, aber keine erste Temperatur erhalten. DS18B20-Typ und Datenleitung prüfen."};
+    }
     if (!probe.valid) return {name, "error", "Temperatur konnte nicht gültig gelesen werden. Kontakt, Leitung oder Fühler prüfen."};
     if (millis() - probe.receivedAt > 35000) return {name, "error", "Seit mehr als 35 Sekunden kein neuer gültiger Wert."};
     if (probe.value == 85.0f) return {name, "warning", "Genau 85 °C kann der Einschaltwert des DS18B20 sein. Messung gegenprüfen."};
