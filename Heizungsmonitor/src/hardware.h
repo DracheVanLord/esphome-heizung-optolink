@@ -31,6 +31,7 @@ public:
         const uint32_t now = millis();
         if (converting && now - requestedAt >= 800) {
             const float measured = sensor.getTempC(address);
+            ++readAttempts;
             valid = measured != DEVICE_DISCONNECTED_C && measured >= -55 && measured <= 125;
             if (valid) {
                 value = measured;
@@ -52,6 +53,7 @@ public:
     bool valid = false;
     float value = NAN;
     uint32_t receivedAt = 0;
+    uint32_t readAttempts = 0;
 
 private:
     OneWire bus;
@@ -67,13 +69,15 @@ struct HardwarePoint {
     uint16_t metric;
 };
 
-constexpr size_t hardwareHistoryCapacity = 2048;
+constexpr size_t hardwareHistoryCapacity = 512;
 HardwarePoint hardwareHistory[hardwareHistoryCapacity];
 size_t hardwareHistoryCount = 0, hardwareHistoryNext = 0;
 uint32_t hardwareRecorded[heatingMetricCount + 2]{};
 uint32_t hardwareLogged[heatingMetricCount + 2]{};
 bool sdReady = false;
 uint32_t sdErrors = 0, lastSdFailure = 0;
+uint32_t lastSdSuccess = 0;
+bool sdStartupTestPassed = false;
 
 HeatingReader heating;
 TemperatureProbe probe1(temperaturePin1), probe2(temperaturePin2);
@@ -91,6 +95,20 @@ void initializeHardware() {
     SPI.begin(sdClockPin, sdMisoPin, sdMosiPin, sdCsPin);
     sdReady = SD.begin(sdCsPin, SPI, 4000000) && SD.cardType() != CARD_NONE;
     if (sdReady && !SD.exists("/logs")) sdReady = SD.mkdir("/logs");
+    if (sdReady) {
+        const char* path = "/logs/.startup-test.tmp";
+        const char marker[] = "ESP32-SD-CHECK";
+        char readback[sizeof(marker)]{};
+        auto test = SD.open(path, FILE_WRITE);
+        const bool written = test && test.write(reinterpret_cast<const uint8_t*>(marker), sizeof(marker)) == sizeof(marker);
+        test.close();
+        test = SD.open(path, FILE_READ);
+        sdStartupTestPassed = written && test &&
+            test.read(reinterpret_cast<uint8_t*>(readback), sizeof(readback)) == sizeof(readback) &&
+            memcmp(marker, readback, sizeof(marker)) == 0;
+        test.close();
+        if (!SD.remove(path)) sdStartupTestPassed = false;
+    }
     Serial.println(sdReady ? "microSD: bereit." : "microSD: nicht verfügbar. Karte und Verdrahtung prüfen.");
 }
 
@@ -137,6 +155,8 @@ bool logCsv(uint32_t timestamp, const char* source, const char* metric, float va
         lastSdFailure = millis();
         ++sdErrors;
         Serial.println("microSD: Schreibfehler. Erneuter Versuch in 30 Sekunden.");
+    } else {
+        lastSdSuccess = millis();
     }
     return ok;
 }

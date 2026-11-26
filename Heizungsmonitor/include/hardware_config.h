@@ -8,3 +8,10 @@ constexpr int sdClockPin = 18;
 constexpr int sdMisoPin = 19;
 constexpr int sdMosiPin = 23;
 constexpr int sdCsPin = 13;
+
+// Expected components for the completed board. Missing components appear in the start test.
+constexpr bool expectProbe1 = true;
+constexpr bool expectProbe2 = true;
+constexpr bool expectOptolink = true;
+constexpr bool expectGovee = true;
+constexpr bool expectSdCard = true;

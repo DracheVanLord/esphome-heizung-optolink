@@ -44,10 +44,20 @@ Eine FAT32-formatierte Karte vor dem ESP32-Start einsetzen. Das Dashboard zeigt,
 
 Tagesdateien liegen unter `/logs/JJJJ-MM-TT.csv`. Sie enthalten UTC-Zeitstempel, Quelle, Datenpunkt, Wert und Einheit. Die Website bietet einen Download für den ausgewählten UTC-Tag. Optolink-Werte werden bei jeder neuen gültigen Antwort protokolliert, DS18B20- und Govee-Werte ungefähr einmal pro Minute. Neue CSV-Zeilen benötigen eine per NTP synchronisierte Uhr. Die SD-Karte wird nicht automatisch formatiert.
 
-Der kombinierte Hardwaregraph zeigt die letzten 2.048 erfassten Messpunkte seit Start. Die vollständigen Tagesdateien bleiben auf microSD für den Export verfügbar. Der Govee-Verlauf wird zusätzlich wie bisher im internen Flash gehalten. Demo-Daten sind als solche auswählbar.
+Der kombinierte Hardwaregraph zeigt die letzten 512 erfassten Messpunkte seit Start. Die vollständigen Tagesdateien bleiben auf microSD für den Export verfügbar. Der Govee-Verlauf wird zusätzlich wie bisher im internen Flash gehalten. Demo-Daten sind als solche auswählbar.
 
 ## Prüfstand
 
 Die Firmware lässt sich für `esp32dev` kompilieren. Der CI-Test prüft KW-Leseanfragen, negative Temperaturen, unzulässige Sync-Bytes, überlange Antworten und Zeitüberschreitungen. Eine erfolgreiche Kompilierung ersetzt den Vergleich mit den beiden angeschlossenen Fühlern und der echten KW2-Regelung nicht.
 
 Referenzen sind die [KW2-Konfiguration](https://github.com/Sparxx947/esphome-heizung-optolink/blob/main/firmware/heizung-optolink.yaml) und die [KW/VS1-Protokollimplementierung in VitoWiFi](https://github.com/bertmelis/VitoWiFi/tree/edc059a7c3df3de0a5de089ebc1bdbfc19ca6faa/src/VS1).
+
+## Automatischer Starttest
+
+Oben auf der Website steht der Starttest. Standardmäßig werden beide DS18B20, Optolink, das Govee H5179 und die microSD erwartet. Die Erwartungen stehen als \`expect...\` in \`include/hardware_config.h\` und können vor einem Build angepasst werden.
+
+Beim Start werden die Fühler gesucht und eine erste Temperaturwandlung ausgelöst. Genau 85 °C erscheint als Hinweis auf einen möglichen Einschaltwert. Nicht lesbare Fühler, Werte außerhalb des Sensorbereichs und veraltete Werte werden gemeldet. Optolink prüft Antwortlänge, Sync-Bytes und Wertebereiche. Das Govee prüft Temperatur, Feuchte, Batteriestand und Alter des letzten Pakets.
+
+Das Govee erhält 90 Sekunden für ein erstes gültiges Paket. Optolink erhält bis zu drei Minuten für Außen-, Kessel-, Speicher- und Vorlauftemperatur. Bei vorhandener SD-Karte wird eine kleine Testdatei geschrieben, zurückgelesen und entfernt. Zusätzlich werden NTP-Uhrzeit, das interne Dateisystem und freier RAM geprüft.
+
+Der Endpunkt \`/api/diagnostics\` liefert die Ergebnisse. Die Website aktualisiert sie alle zwei Sekunden. Nach Abschluss der Startphase läuft die Überwachung weiter, sodass auch spätere Verbindungs- und Schreibfehler sichtbar werden. An einem ESP32 ohne angeschlossene Platine sind Meldungen für die fehlenden Fühler, die SD-Karte und anschließend Optolink zu erwarten.

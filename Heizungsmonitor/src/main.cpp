@@ -16,6 +16,7 @@
 
 #include "govee.h"
 #include "hardware.h"
+#include "diagnostics.h"
 
 WebServer server(80);
 GoveeReceiver govee;
@@ -24,10 +25,10 @@ bool online = false;
 uint32_t lastAttempt = 0;
 
 void sendState() {
-    char status[96];
-    snprintf(status, sizeof(status), "{\"uptime\":%llu,\"rssi\":%ld}",
+    char status[160];
+    snprintf(status, sizeof(status), "{\"uptime\":%llu,\"rssi\":%ld,\"heap\":%u,\"minHeap\":%u}",
              static_cast<unsigned long long>(esp_timer_get_time() / 1000000ULL),
-             static_cast<long>(WiFi.RSSI()));
+             static_cast<long>(WiFi.RSSI()), ESP.getFreeHeap(), ESP.getMinFreeHeap());
     server.sendHeader("Cache-Control", "no-store");
     server.send(200, "application/json", status);
 }
@@ -198,6 +199,7 @@ void setup() {
     server.on("/api/room", HTTP_GET, sendRoom);
     server.on("/api/room/history", HTTP_GET, sendRoomHistory);
     server.on("/api/hardware", HTTP_GET, [] { sendHardware(server); });
+    server.on("/api/diagnostics", HTTP_GET, [] { sendDiagnostics(server, govee, storageReady); });
     server.on("/api/hardware/history", HTTP_GET, [] { sendHardwareHistory(server); });
     server.on("/api/export", HTTP_GET, [] { exportCsv(server); });
     server.on("/api/history", HTTP_GET, [] {
@@ -205,7 +207,6 @@ void setup() {
     });
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
-    WiFi.setSleep(false);
     WiFi.setAutoReconnect(false);
     WiFi.setHostname("heizungsmonitor");
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -216,6 +217,7 @@ void setup() {
     importRoomHistory();
     Serial.println("WLAN-Verbindung gestartet.");
     Serial.println(govee.begin() ? "Bluetooth-Scan gestartet." : "Bluetooth-Scan fehlgeschlagen.");
+    Serial.printf("Freier Heap nach Hardware-Start: %u Bytes\n", ESP.getFreeHeap());
 }
 
 void loop() {

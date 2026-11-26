@@ -51,6 +51,7 @@ int main() {
     auto binary = request(8);
     receive(binary, {0x05});
     assert(binary.rejected == 1 && isnan(heatingMetrics[8].value));
+    assert(binary.lastRejectedMetric == 8 && binary.lastRejectedAt == fakeMillis);
 
     auto overflow = request(8);
     receive(overflow, {1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5});

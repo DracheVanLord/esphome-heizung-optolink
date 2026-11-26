@@ -19,10 +19,17 @@ form{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 #chart-guide{position:absolute;top:27px;bottom:26px;width:1px;background:#adc2c5;pointer-events:none}
 #chart-tip{position:absolute;z-index:1;top:8px;max-width:min(270px,100%);background:#10181d;border:1px solid #65828a;border-radius:8px;padding:8px 10px;font-size:13px;pointer-events:none}
 #chart-tip div+div{margin-top:4px}
+#checks-summary{font-size:20px;margin:0 0 10px}
+#checks-list{padding-left:20px;margin-bottom:0}#checks-list li{margin:8px 0}
+.check-error{color:#ffaaa0}.check-warning{color:#ffce77}.check-ok{color:#6de3c3}.check-pending,.check-skipped{color:#adc2c5}
 </style>
 <main>
 <header><h1>Heizungsmonitor</h1><span class="badge">LIVE · HARDWARE</span></header>
 <p id="status" class="muted" role="status">Verbinde mit dem ESP32 …</p>
+<section><h2>Starttest und Gerätestatus</h2>
+<strong id="checks-summary" class="check-pending" role="alert">Starttest wird abgefragt …</strong>
+<ul id="checks-list"></ul><p id="checks-updated" class="muted"></p>
+</section>
 <section><h2>Raumklima · Govee H5179</h2>
 <p class="muted" id="room-status" role="status">Warte auf Bluetooth-Daten …</p>
 <div class="grid">
@@ -533,6 +540,37 @@ async function refreshRoom() {
     setTimeout(refreshRoom, 10000);
   }
 }
+async function refreshDiagnostics() {
+  const summary = el('checks-summary');
+  try {
+    const response = await fetch('/api/diagnostics', {cache:'no-store', signal:AbortSignal.timeout(5000)});
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    const phase = data.startupComplete ? 'Gerätestatus' : 'Starttest';
+    summary.textContent = data.errors ? phase + ' · ' + data.errors + ' Fehler'
+      : data.warnings ? phase + ' · ' + data.warnings + ' Hinweise'
+      : data.pending ? 'Starttest läuft · warte auf ' + data.pending + ' Prüfungen' : 'Alle erwarteten Komponenten bereit';
+    summary.className = data.errors ? 'check-error' : data.warnings ? 'check-warning' : data.pending ? 'check-pending' : 'check-ok';
+    const labels = {ok:'OK', error:'Fehler', warning:'Hinweis', pending:'Warte', skipped:'Abgewählt'};
+    const list = el('checks-list');
+    list.replaceChildren();
+    for (const check of data.checks) {
+      const row = document.createElement('li');
+      row.className = 'check-' + check.state;
+      row.textContent = labels[check.state] + ' · ' + check.name + ' — ' + check.message;
+      list.append(row);
+    }
+    el('checks-updated').textContent = 'Zuletzt geprüft ' + new Date().toLocaleTimeString('de-DE');
+  } catch {
+    summary.textContent = 'Gerätestatus nicht erreichbar · Prüfung wiederholt sich automatisch';
+    summary.className = 'check-error';
+    el('checks-updated').textContent = 'Die angezeigten Prüfergebnisse können veraltet sein.';
+  } finally {
+    setTimeout(refreshDiagnostics, 2000);
+  }
+}
 loadHistory();
 refreshRoom();
+refreshDiagnostics();
+
 </script></html>)HTML";

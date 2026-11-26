@@ -1,5 +1,6 @@
 #pragma once
 #include <BLEDevice.h>
+#include <esp_bt.h>
 #include <esp_timer.h>
 #include <cstring>
 #include <atomic>
@@ -13,6 +14,13 @@ struct RoomReading {
 class GoveeReceiver : public BLEAdvertisedDeviceCallbacks {
 public:
     bool begin() {
+        if (esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_IDLE) {
+            esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT);
+            esp_bt_controller_config_t config = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
+            config.mode = ESP_BT_MODE_BLE;
+            if (esp_bt_controller_init(&config) != ESP_OK ||
+                esp_bt_controller_enable(ESP_BT_MODE_BLE) != ESP_OK) return false;
+        }
         BLEDevice::init("");
         scan = BLEDevice::getScan();
         scan->setActiveScan(true);
@@ -20,7 +28,8 @@ public:
         scan->setWindow(85);
         scan->setAdvertisedDeviceCallbacks(this, true, false);
         tick();
-        return scanRunning.load();
+        initialized = scanRunning.load();
+        return initialized;
     }
 
     void tick() {
@@ -42,6 +51,9 @@ public:
         return readingCount.load();
     }
 
+    uint32_t invalidAt() const { return rejectedAt.load(); }
+    bool started() const { return initialized; }
+
     RoomReading latest() {
         portENTER_CRITICAL(&lock);
         const auto snapshot = reading;
@@ -57,6 +69,8 @@ private:
     std::atomic<unsigned> packetCount{0}, readingCount{0};
     uint32_t lastAttempt = 0;
     bool hasAttempted = false;
+    bool initialized = false;
+    std::atomic<uint32_t> rejectedAt{0};
     std::string classicAddress, compactAddress;
 
     void onResult(BLEAdvertisedDevice device) override {
@@ -101,14 +115,20 @@ private:
         } else if (compact && address == compactAddress) {
             const int raw = (compact[4] << 16) | (compact[5] << 8) | compact[6];
             const int magnitude = raw & 0x7fffff;
-            if (compact[7] & 0x80) return;
+            if (compact[7] & 0x80) {
+                rejectedAt.store(millis());
+                return;
+            }
             temperature = (magnitude / 1000) * ((raw & 0x800000) ? -10 : 10);
             humidity = (magnitude % 1000) * 10;
             battery = compact[7] & 0x7f;
         } else {
             return;
         }
-        if (temperature < -5000 || temperature > 8000 || humidity > 10000 || battery > 100) return;
+        if (temperature < -5000 || temperature > 8000 || humidity > 10000 || battery > 100) {
+            rejectedAt.store(millis());
+            return;
+        }
         RoomReading sample{temperature, humidity, battery, device.getRSSI(), esp_timer_get_time(), {}};
         memcpy(sample.address, address.c_str(), sizeof(sample.address));
         portENTER_CRITICAL(&lock);

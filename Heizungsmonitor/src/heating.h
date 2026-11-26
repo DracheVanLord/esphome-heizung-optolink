@@ -103,6 +103,8 @@ public:
     bool busy() const { return pending >= 0; }
     uint32_t responses = 0, rejected = 0, timeouts = 0, syncs = 0;
     uint32_t lastResponse = 0;
+    uint32_t lastRejectedAt = 0;
+    int lastRejectedMetric = -1;
 
 private:
     int pending = -1;
@@ -116,6 +118,8 @@ private:
         if (malformed || used != metric.bytes ||
             (metric.bytes == 1 && reply[0] == 0x05)) {
             ++rejected;
+            lastRejectedAt = now;
+            lastRejectedMetric = pending;
             return;
         }
         uint32_t raw = 0;
@@ -131,6 +135,8 @@ private:
         const float value = decoded / metric.divisor;
         if ((allOnes && !metric.signedValue) || value < metric.minimum || value > metric.maximum) {
             ++rejected;
+            lastRejectedAt = now;
+            lastRejectedMetric = pending;
             return;
         }
         metric.value = value;
