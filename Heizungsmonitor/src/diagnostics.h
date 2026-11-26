@@ -69,6 +69,7 @@ Diagnostic checkGovee(GoveeReceiver& receiver) {
 Diagnostic checkSdCard() {
     const char* name = "microSD · Lesen und Schreiben";
     if (!expectSdCard) return {name, "skipped", "In der Hardware-Konfiguration abgewählt."};
+    if (sdMaintenance) return {name, "pending", "SD-Wartung läuft. Protokollierung pausiert bis zum erneuten Kartentest."};
     if (!sdReady) return {name, "error", "Karte nicht eingebunden. FAT32, Versorgung und SPI-Anschlüsse prüfen."};
     if (!sdStartupTestPassed) return {name, "error", "Testdatei konnte nicht korrekt geschrieben, zurückgelesen und entfernt werden."};
     if (lastSdFailure && lastSdFailure >= lastSdSuccess) {
@@ -79,7 +80,7 @@ Diagnostic checkSdCard() {
 
 bool startupFinished = false;
 
-void sendDiagnostics(WebServer& web, GoveeReceiver& receiver, bool flashReady) {
+String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
     const bool clockReady = time(nullptr) >= 1704067200;
     const Diagnostic checks[] = {
         checkProbe(probe1, "DS18B20 · GPIO4", expectProbe1),
@@ -97,8 +98,7 @@ void sendDiagnostics(WebServer& web, GoveeReceiver& receiver, bool flashReady) {
     unsigned errors = 0, warnings = 0, pending = 0;
     String json;
     if (!json.reserve(3500)) {
-        web.send(503, "text/plain", "Zu wenig Speicher fuer den Geraetestatus.");
-        return;
+        return "";
     }
     json = "{\"checks\":[";
     for (const auto& check : checks) {
@@ -119,6 +119,15 @@ void sendDiagnostics(WebServer& web, GoveeReceiver& receiver, bool flashReady) {
     snprintf(tail, sizeof(tail), "],\"errors\":%u,\"warnings\":%u,\"pending\":%u,\"startupComplete\":%s}",
              errors, warnings, pending, startupFinished ? "true" : "false");
     json += tail;
+    return json;
+}
+
+void sendDiagnostics(WebServer& web, GoveeReceiver& receiver, bool flashReady) {
+    const String json = diagnosticsJson(receiver, flashReady);
+    if (!json.length()) {
+        web.send(503, "text/plain", "Zu wenig Speicher fuer den Geraetestatus.");
+        return;
+    }
     web.sendHeader("Cache-Control", "no-store");
     sendBuffer(web, "application/json; charset=utf-8", json.c_str(), json.length());
 }

@@ -16,7 +16,9 @@
 
 #include "govee.h"
 #include "hardware.h"
+#include "sd_format.h"
 #include "diagnostics.h"
+#include "realtime.h"
 
 WebServer server(80);
 GoveeReceiver govee;
@@ -202,6 +204,7 @@ void setup() {
     server.on("/api/diagnostics", HTTP_GET, [] { sendDiagnostics(server, govee, storageReady); });
     server.on("/api/hardware/history", HTTP_GET, [] { sendHardwareHistory(server); });
     server.on("/api/export", HTTP_GET, [] { exportCsv(server); });
+    registerSdFormatRoutes(server);
     server.on("/api/history", HTTP_GET, [] {
         server.send_P(200, PSTR("application/json; charset=utf-8"), HISTORY);
     });
@@ -221,6 +224,7 @@ void setup() {
 }
 
 void loop() {
+    finishSdFormat();
     govee.tick();
     heating.tick();
     if (!heating.busy()) {
@@ -234,14 +238,18 @@ void loop() {
         const bool connected = WiFi.status() == WL_CONNECTED;
         if (connected && !online) {
             server.begin();
+            beginRealtime();
             Serial.print("Dashboard: http://");
             Serial.println(WiFi.localIP());
         } else if (!connected && online) {
+            realtime.close();
             server.stop();
             Serial.println("WLAN getrennt.");
         }
         online = connected;
         if (online) {
+            const auto& latest = roomHistory[(roomNext + roomCapacity - 1) % roomCapacity];
+            tickRealtime(govee, storageReady, roomCount ? latest.seconds : 0, latest.temperature, latest.humidity);
             server.handleClient();
         } else if (millis() - lastAttempt >= 30000UL) {
             lastAttempt = millis();

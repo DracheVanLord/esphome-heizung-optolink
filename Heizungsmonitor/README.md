@@ -2,7 +2,7 @@
 
 Die Hardware-Firmware 2.0 aktiviert Optolink, DS18B20 an GPIO4 und GPIO27 sowie die optionale microSD-Protokollierung. Die aktuelle Anschluss- und Flash-Anleitung steht in [INBETRIEBNAHME.md](INBETRIEBNAHME.md). Die folgenden Abschnitte dokumentieren auch den vorherigen Demo-Einstieg.
 
-Das Projekt ist für ein AZDelivery ESP32-WROOM-32 Dev Kit mit 38 Pins und USB-Seriell-Brücke CP2102 vorgesehen. PlatformIO verwendet das Profil `esp32dev` für den klassischen ESP32. Das Dashboard und seine Daten laufen im privaten WLAN direkt auf dem Board. In dieser Version ist alles mit **DEMO · SIMULATION** gekennzeichnet.
+Das Projekt ist für ein AZDelivery ESP32-WROOM-32 Dev Kit mit 38 Pins und USB-Seriell-Brücke CP2102 vorgesehen. PlatformIO verwendet das Profil `esp32dev` für den klassischen ESP32. Das Dashboard und seine Daten laufen im privaten WLAN direkt auf dem Board. Live-Daten und das separat gekennzeichnete **DEMO · SIMULATION**-Archiv sind in der Website getrennt. Die aktuelle Firmware bietet WebSocket-Push und eine SD-Formatierung mit zwei Bestätigungen, beschrieben in der Inbetriebnahme-Anleitung.
 
 ## 1. Vor dem Anschließen
 
@@ -37,8 +37,8 @@ Die Secrets-Datei und der Build-Ordner stehen in `.gitignore`. Halte beide lokal
 - Der HTTP-Zugriff ist im privaten Netz ohne Anmeldung verfügbar. Richte keine Portweiterleitung ein. Firmware-Updates laufen in dieser Fassung per USB.
 - `src/history.h` enthält das einmal erzeugte Demo-Archiv im Programmflash. Es bleibt beim Neustart unverändert und wird über `/api/history` ausgeliefert. `/api/status` liefert den Live-Gerätestatus.
 - Die Datenpunktliste folgt dem [KW2-Referenzprojekt](https://github.com/Sparxx947/esphome-heizung-optolink#6-firmware). Die Optolink-Adressen dienen als Referenz. Für nicht verfügbare Werte zeigt das Dashboard einen Platzhalter. Der dortige HK2-Schreibparameter erscheint als Hinweis.
-- Der geschätzte Ölverbrauch ergibt sich aus der simulierten Brennerlaufzeit im Archiv und dem lokal im Browser gespeicherten Durchsatz.
-- Geplante Anschlüsse für spätere Ausbaustufen. Optolink über UART2 mit RX GPIO16 und TX GPIO17, DS18B20 an GPIO4, microSD mit SCK GPIO18, MISO GPIO19, MOSI GPIO23 und CS GPIO13. Der erste ESP32 empfängt das Govee H5179 direkt per aktivem Bluetooth-Scan. Die Pinzuordnung ist eine Planungsgrundlage für die spätere Verdrahtung. Die Demo initialisiert diese Schnittstellen nicht.
+- Der geschätzte Ölverbrauch ergibt sich aus der Differenz der aufgezeichneten echten Brennerstunden und dem lokal im Browser gespeicherten Durchsatz.
+- Geplante Anschlüsse für spätere Ausbaustufen. Optolink über UART2 mit RX GPIO16 und TX GPIO17, DS18B20 an GPIO4, microSD mit SCK GPIO18, MISO GPIO19, MOSI GPIO23 und CS GPIO13. Der erste ESP32 empfängt das Govee H5179 direkt per aktivem Bluetooth-Scan. Die Pinzuordnung ist eine Planungsgrundlage für die spätere Verdrahtung. Die aktuelle Hardware-Firmware initialisiert diese Schnittstellen. Der ursprüngliche Demo-Einstieg ist oben historisch dokumentiert.
 
 Weitere Dokumentation bei [PlatformIO für VS Code](https://docs.platformio.org/en/stable/integration/ide/vscode.html) und zum [ESP32-Boardprofil](https://docs.platformio.org/en/stable/boards/espressif32/esp32dev.html).
 

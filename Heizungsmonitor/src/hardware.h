@@ -4,6 +4,7 @@
 #include <SD.h>
 #include <SPI.h>
 #include <time.h>
+#include <atomic>
 #include "heating.h"
 
 class TemperatureProbe {
@@ -72,9 +73,11 @@ struct HardwarePoint {
 constexpr size_t hardwareHistoryCapacity = 512;
 HardwarePoint hardwareHistory[hardwareHistoryCapacity];
 size_t hardwareHistoryCount = 0, hardwareHistoryNext = 0;
+uint32_t hardwareSequence = 0;
 uint32_t hardwareRecorded[heatingMetricCount + 2]{};
 uint32_t hardwareLogged[heatingMetricCount + 2]{};
 bool sdReady = false;
+std::atomic<bool> sdMaintenance{false};
 uint32_t sdErrors = 0, lastSdFailure = 0;
 uint32_t lastSdSuccess = 0;
 bool sdStartupTestPassed = false;
@@ -88,11 +91,8 @@ uint32_t sampleTimestamp(uint32_t receivedAt) {
     return static_cast<uint32_t>(now - (millis() - receivedAt) / 1000);
 }
 
-void initializeHardware() {
-    heating.begin();
-    probe1.begin();
-    probe2.begin();
-    SPI.begin(sdClockPin, sdMisoPin, sdMosiPin, sdCsPin);
+void mountSdCard() {
+    sdStartupTestPassed = false;
     sdReady = SD.begin(sdCsPin, SPI, 4000000) && SD.cardType() != CARD_NONE;
     if (sdReady && !SD.exists("/logs")) sdReady = SD.mkdir("/logs");
     if (sdReady) {
@@ -112,6 +112,14 @@ void initializeHardware() {
     Serial.println(sdReady ? "microSD: bereit." : "microSD: nicht verfügbar. Karte und Verdrahtung prüfen.");
 }
 
+void initializeHardware() {
+    heating.begin();
+    probe1.begin();
+    probe2.begin();
+    SPI.begin(sdClockPin, sdMisoPin, sdMosiPin, sdCsPin);
+    mountSdCard();
+}
+
 void addHardwarePoint(uint16_t metric, uint32_t receivedAt, float value, uint32_t interval) {
     if (!receivedAt || receivedAt == hardwareRecorded[metric]) return;
     const uint32_t timestamp = sampleTimestamp(receivedAt);
@@ -121,6 +129,7 @@ void addHardwarePoint(uint16_t metric, uint32_t receivedAt, float value, uint32_
     hardwareHistoryNext = (hardwareHistoryNext + 1) % hardwareHistoryCapacity;
     if (hardwareHistoryCount < hardwareHistoryCapacity) ++hardwareHistoryCount;
     hardwareRecorded[metric] = receivedAt;
+    ++hardwareSequence;
 }
 
 void collectHardwareHistory() {
@@ -134,7 +143,7 @@ void collectHardwareHistory() {
 
 // One CSV per UTC day. Raw read timestamps remain attached to every row.
 bool logCsv(uint32_t timestamp, const char* source, const char* metric, float value, const char* unit) {
-    if (!sdReady || !timestamp || (lastSdFailure && millis() - lastSdFailure < 30000)) return false;
+    if (sdMaintenance || !sdReady || !timestamp || (lastSdFailure && millis() - lastSdFailure < 30000)) return false;
     const time_t epoch = timestamp;
     tm date{};
     gmtime_r(&epoch, &date);
@@ -162,7 +171,7 @@ bool logCsv(uint32_t timestamp, const char* source, const char* metric, float va
 }
 
 void logHardware() {
-    if (!sdReady || heating.busy()) return;
+    if (sdMaintenance || !sdReady || heating.busy()) return;
     for (size_t i = 0; i < heatingMetricCount; ++i) {
         const auto& metric = heatingMetrics[i];
         if (!metric.fresh(millis()) || metric.receivedAt == hardwareLogged[i]) continue;
@@ -271,7 +280,7 @@ void exportCsv(WebServer& web) {
         web.send(400, "text/plain; charset=utf-8", "Datum als JJJJ-MM-TT angeben.");
         return;
     }
-    if (!sdReady) {
+    if (sdMaintenance || !sdReady) {
         web.send(503, "text/plain; charset=utf-8", "microSD ist nicht verfügbar.");
         return;
     }

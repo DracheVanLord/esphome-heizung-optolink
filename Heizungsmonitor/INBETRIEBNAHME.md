@@ -61,3 +61,29 @@ Beim Start werden die Fühler gesucht und eine erste Temperaturwandlung ausgelö
 Das Govee erhält 90 Sekunden für ein erstes gültiges Paket. Optolink erhält bis zu drei Minuten für Außen-, Kessel-, Speicher- und Vorlauftemperatur. Bei vorhandener SD-Karte wird eine kleine Testdatei geschrieben, zurückgelesen und entfernt. Zusätzlich werden NTP-Uhrzeit, das interne Dateisystem und freier RAM geprüft.
 
 Der Endpunkt \`/api/diagnostics\` liefert die Ergebnisse. Die Website aktualisiert sie alle zwei Sekunden. Nach Abschluss der Startphase läuft die Überwachung weiter, sodass auch spätere Verbindungs- und Schreibfehler sichtbar werden. An einem ESP32 ohne angeschlossene Platine sind Meldungen für die fehlenden Fühler, die SD-Karte und anschließend Optolink zu erwarten.
+
+## SD-Karte über die Website formatieren
+
+Unter **Speicher & Export → SD-Karte formatieren …** lässt sich die am ESP32 angeschlossene Karte neu einrichten. Der ESP32 erkennt die Karte zunächst auf Blockebene. Das funktioniert auch, wenn deren bisheriges Dateisystem nicht eingebunden werden kann, etwa bei einer exFAT-formatierten SDXC-Karte.
+
+1. Vorhandene Daten vorher exportieren oder am PC sichern. Alle Dateien auf der eingelegten Karte werden beim Formatieren unzugänglich.
+2. **SD-Karte formatieren …** drücken. Die erste Bestätigung nennt Kartennummer, Rohkapazität und Zieldateisystem.
+3. Die erste Rückfrage bestätigen. Danach folgt eine zweite, endgültige Bestätigung. **Abbrechen** in einer der Rückfragen startet keine Formatierung. Jede Bestätigungsstufe gilt 90 Sekunden.
+4. Nach der zweiten Bestätigung Stromversorgung und Karte eingesteckt lassen. Die Anzeige meldet die bisher geschriebenen Sektoren. Ein Neuladen der Seite zeigt den laufenden Vorgang wieder an.
+5. Nach Abschluss bindet die Firmware die Karte wieder ein, legt `/logs` an und führt den Schreib-/Lesetest erneut aus. Neue Tagesdateien entstehen mit den folgenden gültigen Messpunkten und synchronisierter Uhrzeit.
+
+Der Formatter aus SdFat 2.2.3 erstellt MBR und Dateisystem. Ab 2 GiB Rohkapazität verwendet er FAT32, darunter FAT16. Geeignete 64-/128-GB-SDXC-Karten sind damit grundsätzlich nutzbar. Die konkrete Karte und das SPI-Modul müssen elektrisch funktionieren. FAT32 hat eine maximale Dateigröße von 4 GiB, die täglichen CSV-Dateien bleiben normalerweise weit darunter. Die Formatierung ist kein sicheres Überschreiben aller alten Dateiinhalte.
+
+SD-Schreibzugriffe und CSV-Downloads pausieren währenddessen. Ein Hintergrundtask lässt den Webserver und die Messwerterfassung weiterlaufen. Einmalige Zufallstickets, zwei getrennte Bestätigungsstufen, Prüfung der Kartenkennung direkt vor dem ersten Schreibzugriff und ein eigener HTTP-Header schützen gegen versehentliche Wiederholung und fremde Formularaufrufe. Es gibt keine automatische Formatierung beim Start. CI baut und prüft die Funktion, hat aber keinen Zugriff auf die Karte.
+
+## Live-Daten über WebSocket
+
+Das Dashboard öffnet selbstständig eine lokale WebSocket-Verbindung zu `ws://ESP-IP:81/`. Neue Messwerte werden innerhalb des nächsten Prüftakts von ungefähr einer halben Sekunde an bis zu drei Browser gleichzeitig geschickt. Die tatsächlichen Abstände gültiger Messungen bestimmen weiterhin Thermometer, Fühler und Optolink-Abfrage. Bereits neu aufgezeichnete Diagrammpunkte werden mitgeschickt. Alle 30 Sekunden gleicht der Browser den Verlauf zusätzlich per HTTP ab.
+
+Das Badge **LIVE · WEBSOCKET** zeigt eine aktive Verbindung. Nach Unterbrechungen verbindet sich der Browser mit wachsenden Abständen bis maximal 15 Sekunden neu. Bis dahin stehen die bisherigen HTTP-Abfragen als Rückfall bereit. Falls der verwendete Netzwerkzugang Port 81 sperrt, funktioniert die Website weiterhin mit diesen Abfragen. Der Kanal überträgt ausschließlich Daten, über ihn lässt sich weder formatieren noch die Heizung steuern.
+
+## Oberfläche und Prüfungen dieser Erweiterung
+
+Die Messwertkarten halten Zahl und Einheit zusammen. Fehlende Messwerte erscheinen als Strich mit einer kleinen Statuszeile. Die farbigen Kurvenfelder sind nach Live und Demo gruppiert, die Farben bleiben auch beim Abwählen anderer Kurven stabil. Zeitraum, Auswahl, Öl-Durchsatz und geöffnete Status-/Hardwarebereiche werden lokal im Browser behalten. Demo-Verläufe bleiben ausdrücklich als Simulation gekennzeichnet.
+
+CI prüft die JavaScript-Syntax, Abbruch in jeder der zwei Rückfragen, deren Reihenfolge, Anfragefehler und den Bestätigungsschutz einschließlich Ablauf und Wiederverwendung. Der Firmware-Build prüft die Einbindung beider Bibliotheken. Eine Formatierung auf einer echten Karte und Tests mit angeschlossener Heizung müssen separat durchgeführt werden. Die Prüfungen am Entwicklungsgerät löschen keine SD-Daten.
