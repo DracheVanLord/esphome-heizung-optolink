@@ -164,6 +164,25 @@ void logHardware() {
     }
 }
 
+void sendBuffer(WebServer& web, const char* contentType, const char* content, size_t length) {
+    web.setContentLength(length);
+    web.send(200, contentType, "");
+    auto client = web.client();
+    size_t sent = 0;
+    uint32_t progressedAt = millis();
+    while (sent < length && client.connected() && millis() - progressedAt < 5000) {
+        const size_t remaining = length - sent;
+        const size_t written = client.write(reinterpret_cast<const uint8_t*>(content + sent),
+                                            remaining < 512 ? remaining : 512);
+        if (written) {
+            sent += written;
+            progressedAt = millis();
+        }
+        delay(1);
+    }
+    if (sent < length) client.stop();
+}
+
 void sendHardware(WebServer& web) {
     String json;
     json.reserve(6500);
@@ -198,7 +217,7 @@ void sendHardware(WebServer& web) {
     }
     json += "]}";
     web.sendHeader("Cache-Control", "no-store");
-    web.send(200, "application/json; charset=utf-8", json);
+    sendBuffer(web, "application/json; charset=utf-8", json.c_str(), json.length());
 }
 
 void sendHardwareHistory(WebServer& web) {

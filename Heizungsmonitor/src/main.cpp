@@ -192,7 +192,7 @@ void setup() {
         return;
     }
     server.on("/", HTTP_GET, [] {
-        server.send_P(200, PSTR("text/html; charset=utf-8"), DASHBOARD);
+        sendBuffer(server, "text/html; charset=utf-8", DASHBOARD, strlen(DASHBOARD));
     });
     server.on("/api/status", HTTP_GET, sendState);
     server.on("/api/room", HTTP_GET, sendRoom);
@@ -205,6 +205,7 @@ void setup() {
     });
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);
     WiFi.setAutoReconnect(false);
     WiFi.setHostname("heizungsmonitor");
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
