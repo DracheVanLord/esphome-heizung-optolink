@@ -91,9 +91,14 @@ uint32_t sampleTimestamp(uint32_t receivedAt) {
     return static_cast<uint32_t>(now - (millis() - receivedAt) / 1000);
 }
 
-void mountSdCard() {
+void mountSdCard(bool writeTest = true) {
+    const bool previousTest = sdStartupTestPassed;
     sdStartupTestPassed = false;
     sdReady = SD.begin(sdCsPin, SPI, 4000000) && SD.cardType() != CARD_NONE;
+    if (!writeTest) {
+        sdStartupTestPassed = sdReady && previousTest;
+        return;
+    }
     if (sdReady && !SD.exists("/logs")) sdReady = SD.mkdir("/logs");
     if (sdReady) {
         const char* path = "/logs/.startup-test.tmp";

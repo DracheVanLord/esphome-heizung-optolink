@@ -16,6 +16,7 @@
 #include "govee.h"
 #include "hardware.h"
 #include "sd_format.h"
+#include "sd_probe.h"
 #include "diagnostics.h"
 #include "realtime.h"
 
@@ -204,6 +205,7 @@ void setup() {
     server.on("/api/hardware/history", HTTP_GET, [] { sendHardwareHistory(server); });
     server.on("/api/export", HTTP_GET, [] { exportCsv(server); });
     registerSdFormatRoutes(server);
+    registerSdProbeRoutes(server);
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(false);
@@ -217,10 +219,12 @@ void setup() {
     Serial.println("WLAN-Verbindung gestartet.");
     Serial.println(govee.begin() ? "Bluetooth-Scan gestartet." : "Bluetooth-Scan fehlgeschlagen.");
     Serial.printf("Freier Heap nach Hardware-Start: %u Bytes\n", ESP.getFreeHeap());
+    if (expectSdCard && !sdReady) beginSdProbe();
 }
 
 void loop() {
     finishSdFormat();
+    finishSdProbe();
     govee.tick();
     heating.tick();
     if (!heating.busy()) {

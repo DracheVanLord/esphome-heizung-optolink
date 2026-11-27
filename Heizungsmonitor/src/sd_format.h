@@ -183,10 +183,12 @@ void startSdFormat(WebServer& web) {
 
 void sendSdFormatStatus(WebServer& web) {
     const char* states[] = {"idle", "running", "success", "error"};
+    const char* message = sdMaintenance && sdFormatState != SdFormatState::Running
+        ? "SD-Kartentest läuft. Formatierung ist bis zum Abschluss gesperrt." : sdFormatMessage;
     char json[640];
     snprintf(json, sizeof(json), "{\"state\":\"%s\",\"busy\":%s,\"ready\":%s,\"writtenSectors\":%lu,\"message\":\"%s\"}",
         states[static_cast<unsigned>(sdFormatState)], sdMaintenance ? "true" : "false", sdReady ? "true" : "false",
-        static_cast<unsigned long>(sdFormatWrites.load()), sdFormatMessage);
+        static_cast<unsigned long>(sdFormatWrites.load()), message);
     web.sendHeader("Cache-Control", "no-store");
     web.send(200, "application/json; charset=utf-8", json);
 }
