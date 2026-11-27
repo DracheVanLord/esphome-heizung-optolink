@@ -662,6 +662,7 @@ el('probe-sd').addEventListener('click', async () => {
   catch (error) { el('probe-status').textContent = error.message; el('probe-sd').disabled = false; }
 });
 let sdStatusTimer;
+let sdWasBusy = false;
 async function refreshSdStatus(preserveMessage = false) {
   clearTimeout(sdStatusTimer);
   try {
@@ -669,7 +670,9 @@ async function refreshSdStatus(preserveMessage = false) {
     if (!response.ok) throw new Error();
     const state = await response.json();
     el('format-sd').disabled = state.busy || sdDialogOpen;
-    if ((!sdDialogOpen && !preserveMessage && (state.state !== 'idle' || !el('format-status').textContent)) || state.busy) {
+    const completed = sdWasBusy && !state.busy;
+    sdWasBusy = state.busy;
+    if ((!sdDialogOpen && !preserveMessage && (completed || state.state !== 'idle' || !el('format-status').textContent)) || state.busy) {
       el('format-status').dataset.state = state.state;
       el('format-status').textContent = state.message + (state.state === 'running' ? ' · ' + state.writtenSectors.toLocaleString('de-DE') + ' Sektoren geschrieben' : '');
     }
