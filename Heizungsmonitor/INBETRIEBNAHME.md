@@ -78,6 +78,12 @@ SD-Schreibzugriffe und CSV-Downloads pausieren währenddessen. Ein Hintergrundta
 
 ## Live-Daten über WebSocket
 
+HTTP- und WebSocket-Ausgaben verwenden nichtblockierende Socket-Schreibzugriffe mit festen Grenzen je Schreibaufruf: 1000 ms für HTTP und 250 ms für WebSocket. Die längere HTTP-Grenze lässt bei schwachem WLAN auch größere Verlaufsantworten zu. Ein Browser, der keine Daten mehr abnimmt, wird bei einer unvollständigen Ausgabe getrennt. Die Website verbindet sich anschließend erneut. Die langen internen Schreibversuche der Arduino-Netzwerkbibliothek werden damit umgangen. Große HTML-Antworten haben zusätzlich eine Gesamtgrenze von fünf Sekunden. Verlaufsantworten werden mit berechneter Länge übertragen; CSV-Downloads werden in kleinen Blöcken gelesen.
+
+Die Bluetooth-Suche verwendet ein Fenster von 25 ms bei 100 ms Intervall, damit mehr Funkzeit für das lokale Dashboard verfügbar bleibt. `/api/status` ergänzt die Laufzeit um `resetReason` (ESP-IDF-Neustartgrund), `maxLoopPauseMs` (größte Pause zwischen zwei Schleifendurchläufen) und `networkWriteAborts` (abgebrochene Schreibaufrufe). Das USB-Protokoll nennt den Neustartgrund beim Start und meldet alle 15 Sekunden Laufzeit, freien Speicher und WLAN-Zustand. Diese Werte dienen zur Diagnose; einzelne Netzwerkabbrüche beweisen keinen Neustart.
+
+`tests/network_write.cpp` prüft dauerhaften Rückstau, Teilübertragungen, Fehler und den Überlauf der Laufzeituhr. Der optionale Gerätetest `python tests/network_device.py 192.168.178.90` prüft die Erreichbarkeit bei einem absichtlich nicht lesenden HTTP- und WebSocket-Client. Er formatiert nichts und verändert keine Konfiguration.
+
 Das Dashboard öffnet selbstständig eine lokale WebSocket-Verbindung zu `ws://ESP-IP:81/`. Neue Messwerte werden innerhalb des nächsten Prüftakts von ungefähr einer halben Sekunde an bis zu drei Browser gleichzeitig geschickt. Die tatsächlichen Abstände gültiger Messungen bestimmen weiterhin Thermometer, Fühler und Optolink-Abfrage. Bereits neu aufgezeichnete Diagrammpunkte werden mitgeschickt. Alle 30 Sekunden gleicht der Browser den Verlauf zusätzlich per HTTP ab.
 
 Das Badge **LIVE · WEBSOCKET** zeigt eine aktive Verbindung. Nach Unterbrechungen verbindet sich der Browser mit wachsenden Abständen bis maximal 15 Sekunden neu. Bis dahin stehen die bisherigen HTTP-Abfragen als Rückfall bereit. Falls der verwendete Netzwerkzugang Port 81 sperrt, funktioniert die Website weiterhin mit diesen Abfragen. Der Kanal überträgt ausschließlich Daten, über ihn lässt sich weder formatieren noch die Heizung steuern.

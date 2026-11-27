@@ -203,15 +203,13 @@ void sendBuffer(WebServer& web, const char* contentType, const char* content, si
     web.send(200, contentType, "");
     auto client = web.client();
     size_t sent = 0;
-    uint32_t progressedAt = millis();
-    while (sent < length && client.connected() && millis() - progressedAt < 5000) {
+    const uint32_t startedAt = millis();
+    while (sent < length && client.connected() && millis() - startedAt < 5000) {
         const size_t remaining = length - sent;
-        const size_t written = client.write(reinterpret_cast<const uint8_t*>(content + sent),
-                                            remaining < 512 ? remaining : 512);
-        if (written) {
-            sent += written;
-            progressedAt = millis();
-        }
+        const size_t chunk = remaining < 512 ? remaining : 512;
+        const size_t written = boundedTcpWrite(client, reinterpret_cast<const uint8_t*>(content + sent), chunk, httpWriteTimeoutMs);
+        sent += written;
+        if (written != chunk) break;
         delay(1);
     }
     if (sent < length) client.stop();
@@ -256,11 +254,18 @@ void sendHardware(WebServer& web) {
 
 void sendHardwareHistory(WebServer& web) {
     web.sendHeader("Cache-Control", "no-store");
-    web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    size_t contentLength = 11; // {"rows":[ + ]}
+    for (size_t i = 0; i < hardwareHistoryCount; ++i) {
+        const auto& point = hardwareHistory[(hardwareHistoryNext + hardwareHistoryCapacity - hardwareHistoryCount + i)
+                                           % hardwareHistoryCapacity];
+        contentLength += snprintf(nullptr, 0, "%s[%lu,%u,%.4f]", i ? "," : "",
+            (unsigned long)point.timestamp, unsigned(point.metric), point.value);
+    }
+    web.setContentLength(contentLength);
     web.send(200, "application/json", "");
     char part[768] = "{\"rows\":[";
     size_t used = strlen(part);
-    for (size_t i = 0; i < hardwareHistoryCount; ++i) {
+    for (size_t i = 0; i < hardwareHistoryCount && web.client().connected(); ++i) {
         const auto& point = hardwareHistory[(hardwareHistoryNext + hardwareHistoryCapacity - hardwareHistoryCount + i)
                                            % hardwareHistoryCapacity];
         if (used + 64 >= sizeof(part)) {
@@ -272,7 +277,6 @@ void sendHardwareHistory(WebServer& web) {
     }
     web.sendContent(part, used);
     web.sendContent("]}");
-    web.sendContent("");
 }
 
 void exportCsv(WebServer& web) {
@@ -295,6 +299,14 @@ void exportCsv(WebServer& web) {
         return;
     }
     web.sendHeader("Content-Disposition", "attachment; filename=heizung-" + date + ".csv");
-    web.streamFile(file, "text/csv; charset=utf-8");
+    web.setContentLength(file.size());
+    web.send(200, "text/csv; charset=utf-8", "");
+    auto client = web.client();
+    uint8_t buffer[512];
+    while (file.available() && client.connected()) {
+        const size_t count = file.read(buffer, sizeof(buffer));
+        if (!count || boundedTcpWrite(client, buffer, count, httpWriteTimeoutMs) != count) break;
+        delay(1);
+    }
     file.close();
 }

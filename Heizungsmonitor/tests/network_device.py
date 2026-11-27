@@ -1,0 +1,94 @@
+"""Read-only smoke/backpressure test against a locally connected dashboard."""
+import base64
+import http.client
+import json
+import os
+import socket
+import sys
+import time
+
+
+host = sys.argv[1]
+
+
+def get_body(path):
+    connection = http.client.HTTPConnection(host, timeout=5)
+    started = time.monotonic()
+    try:
+        connection.request('GET', path, headers={'Connection': 'close'})
+        response = connection.getresponse()
+        body = response.read()
+        assert response.status == 200, (path, response.status)
+        return body, time.monotonic() - started
+    finally:
+        connection.close()
+
+
+def get_json(path):
+    body, elapsed = get_body(path)
+    return json.loads(body), elapsed
+
+
+baseline, _ = get_json('/api/status')
+previous_uptime = baseline['uptime']
+peers = []
+latencies = []
+try:
+    # These peers advertise a small receive buffer, then stop consuming data.
+    stalled_ws = socket.socket()
+    stalled_ws.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1024)
+    stalled_ws.settimeout(5)
+    stalled_ws.connect((host, 81))
+    peers.append(stalled_ws)
+    key = base64.b64encode(os.urandom(16)).decode('ascii')
+    request = (f'GET / HTTP/1.1\r\nHost: {host}:81\r\nUpgrade: websocket\r\n'
+               f'Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\n'
+               f'Sec-WebSocket-Version: 13\r\nOrigin: http://{host}\r\n\r\n')
+    stalled_ws.sendall(request.encode('ascii'))
+    headers = bytearray()
+    while not headers.endswith(b'\r\n\r\n') and len(headers) < 4096:
+        byte = stalled_ws.recv(1)
+        assert byte, 'WebSocket handshake interrupted'
+        headers.extend(byte)
+    assert headers.startswith(b'HTTP/1.1 101'), bytes(headers[:100])
+
+    stalled_http = socket.socket()
+    stalled_http.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1024)
+    stalled_http.settimeout(5)
+    stalled_http.connect((host, 80))
+    peers.append(stalled_http)
+    # The embedded HTML remains large even when the history is empty.
+    stalled_http.sendall(f'GET / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n'.encode('ascii'))
+
+    for _ in range(20):
+        state, elapsed = get_json('/api/status')
+        assert state['uptime'] >= previous_uptime, 'ESP32 restarted during the test'
+        previous_uptime = state['uptime']
+        latencies.append(elapsed)
+        time.sleep(1)
+finally:
+    for peer in peers:
+        peer.close()
+
+print(json.dumps({
+    'phase': 'backpressure', 'samples': len(latencies),
+    'max_status_seconds': round(max(latencies), 3),
+    'uptime_start': baseline['uptime'], 'uptime_end': previous_uptime,
+    'network_write_aborts': state.get('networkWriteAborts'),
+}, ensure_ascii=True), flush=True)
+
+# Verify complete JSON bodies and the declared Content-Length on both histories.
+room, _ = get_json('/api/room/history')
+hardware, _ = get_json('/api/hardware/history')
+checks, _ = get_json('/api/diagnostics')
+html, html_elapsed = get_body('/')
+assert b'</html>' in html, 'Dashboard HTML incomplete'
+print(json.dumps({
+    'samples': len(latencies), 'max_status_seconds': round(max(latencies), 3),
+    'uptime_start': baseline['uptime'], 'uptime_end': previous_uptime,
+    'network_write_aborts': state.get('networkWriteAborts'),
+    'max_loop_pause_ms': state.get('maxLoopPauseMs'),
+    'room_history_rows': len(room['rows']), 'hardware_history_rows': len(hardware['rows']),
+    'dashboard_bytes': len(html), 'dashboard_seconds': round(html_elapsed, 3),
+    'checks': checks['checks'],
+}, ensure_ascii=True), flush=True)

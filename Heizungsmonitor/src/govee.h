@@ -25,7 +25,8 @@ public:
         scan = BLEDevice::getScan();
         scan->setActiveScan(true);
         scan->setInterval(100);
-        scan->setWindow(85);
+        // Leave airtime for the dashboard on the ESP32's shared 2.4 GHz radio.
+        scan->setWindow(25);
         scan->setAdvertisedDeviceCallbacks(this, true, false);
         tick();
         initialized = scanRunning.load();

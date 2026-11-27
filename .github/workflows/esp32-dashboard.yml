@@ -41,6 +41,8 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/sd_format_guard.cpp -o /tmp/sd-format-test
           /tmp/sd-format-test
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/network_write.cpp -o /tmp/network-write-test
+          /tmp/network-write-test
           node tests/dashboard.mjs
       - name: Build firmware with public WLAN template
         working-directory: Heizungsmonitor

@@ -32,8 +32,9 @@ const char* sdProbeErrorName(uint8_t code) {
 const char* sdProbeFilesystem(const uint8_t* sector) {
     if (sector[510] != 0x55 || sector[511] != 0xaa) return "unbekannt";
     if (memcmp(sector + 3, "EXFAT   ", 8) == 0) return "exFAT";
-    if (memcmp(sector + 82, "FAT32   ", 8) == 0) return "FAT32";
-    if (memcmp(sector + 54, "FAT16   ", 8) == 0) return "FAT16";
+    // SdFat's formatter leaves the label suffix zero-filled instead of spaces.
+    if (memcmp(sector + 82, "FAT32", 5) == 0) return "FAT32";
+    if (memcmp(sector + 54, "FAT16", 5) == 0) return "FAT16";
     return "unbekannt";
 }
 

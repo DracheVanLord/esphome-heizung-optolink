@@ -2,6 +2,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <esp_timer.h>
+#include <esp_system.h>
 #include <LittleFS.h>
 #include <esp_partition.h>
 #include <time.h>
@@ -14,23 +15,27 @@
 #endif
 
 #include "govee.h"
+#include "network_io.h"
 #include "hardware.h"
 #include "sd_format.h"
 #include "sd_probe.h"
 #include "diagnostics.h"
 #include "realtime.h"
 
-WebServer server(80);
+BoundedWebServer server(80);
 GoveeReceiver govee;
 
 bool online = false;
 uint32_t lastAttempt = 0;
+uint32_t lastLoopAt = 0, maxLoopPauseMs = 0, lastConsoleStatusAt = 0;
 
 void sendState() {
-    char status[160];
-    snprintf(status, sizeof(status), "{\"uptime\":%llu,\"rssi\":%ld,\"heap\":%u,\"minHeap\":%u}",
+    char status[256];
+    snprintf(status, sizeof(status), "{\"uptime\":%llu,\"rssi\":%ld,\"heap\":%u,\"minHeap\":%u,"
+             "\"resetReason\":%u,\"maxLoopPauseMs\":%lu,\"networkWriteAborts\":%lu}",
              static_cast<unsigned long long>(esp_timer_get_time() / 1000000ULL),
-             static_cast<long>(WiFi.RSSI()), ESP.getFreeHeap(), ESP.getMinFreeHeap());
+             static_cast<long>(WiFi.RSSI()), ESP.getFreeHeap(), ESP.getMinFreeHeap(),
+             unsigned(esp_reset_reason()), (unsigned long)maxLoopPauseMs, (unsigned long)networkWriteAborts);
     server.sendHeader("Cache-Control", "no-store");
     server.send(200, "application/json", status);
 }
@@ -153,9 +158,16 @@ void sendRoomHistory() {
                            time(nullptr) >= earliestValidTime ? "true" : "false",
                            storageReady ? "true" : "false");
     server.sendHeader("Cache-Control", "no-store");
-    server.setContentLength(CONTENT_LENGTH_UNKNOWN);
-    server.send(200, "application/json", "");
+    size_t contentLength = used + 2;
     for (size_t i = 0; i < roomCount; ++i) {
+        const auto& point = roomHistory[(roomNext + roomCapacity - roomCount + i) % roomCapacity];
+        contentLength += snprintf(nullptr, 0, "%s[%lu,%d,%u]", i ? "," : "",
+            static_cast<unsigned long>(point.seconds), static_cast<int>(point.temperature),
+            static_cast<unsigned>(point.humidity));
+    }
+    server.setContentLength(contentLength);
+    server.send(200, "application/json", "");
+    for (size_t i = 0; i < roomCount && server.client().connected(); ++i) {
         const auto& point = roomHistory[(roomNext + roomCapacity - roomCount + i) % roomCapacity];
         if (used + 48 >= sizeof(part)) {
             server.sendContent(part, used);
@@ -167,7 +179,6 @@ void sendRoomHistory() {
     }
     server.sendContent(part, used);
     server.sendContent("]}");
-    server.sendContent("");
 }
 
 void sendRoom() {
@@ -190,6 +201,7 @@ void sendRoom() {
 void setup() {
     Serial.begin(115200);
     Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.0");
+    Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     if (!WIFI_SSID[0]) {
         Serial.println("WLAN fehlt: include/wifi_secrets.h erstellen und neu flashen.");
         return;
@@ -223,6 +235,9 @@ void setup() {
 }
 
 void loop() {
+    const uint32_t loopAt = millis();
+    if (lastLoopAt) maxLoopPauseMs = std::max(maxLoopPauseMs, uint32_t(loopAt - lastLoopAt));
+    lastLoopAt = loopAt;
     finishSdFormat();
     finishSdProbe();
     govee.tick();
@@ -256,6 +271,12 @@ void loop() {
             Serial.printf("WLAN-Status %d. Neuer Verbindungsversuch.\n", WiFi.status());
             WiFi.reconnect();
         }
+    }
+    if (millis() - lastConsoleStatusAt >= 15000) {
+        lastConsoleStatusAt = millis();
+        Serial.printf("System: uptime=%llu s, heap=%u, wifi=%d, maxLoop=%lu ms, sendAborts=%lu\n",
+            (unsigned long long)(esp_timer_get_time() / 1000000ULL), ESP.getFreeHeap(), int(WiFi.status()),
+            (unsigned long)maxLoopPauseMs, (unsigned long)networkWriteAborts);
     }
     delay(2);
 }

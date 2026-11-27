@@ -1,0 +1,45 @@
+#pragma once
+#include <WiFi.h>
+#include <WebServer.h>
+#include <lwip/sockets.h>
+#include <cerrno>
+#include "network_write.h"
+
+uint32_t networkWriteAborts = 0;
+constexpr uint32_t httpWriteTimeoutMs = 1000;
+
+// Arduino 2.0.17 WiFiClient::write can wait repeatedly inside a single call.
+// Use nonblocking socket sends so our deadline also covers that inner wait.
+size_t boundedTcpWrite(WiFiClient& client, const uint8_t* data, size_t length,
+                       uint32_t timeoutMs = 250) {
+    if (!length) return 0;
+    const int socket = client.fd();
+    if (!data || socket < 0) return 0;
+    const size_t sent = writeWithDeadline(data, length, timeoutMs,
+        [socket](const uint8_t* bytes, size_t count) -> ptrdiff_t {
+            const int result = ::send(socket, bytes, count, MSG_DONTWAIT);
+            if (result < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) return 0;
+            return result;
+        }, [] { return uint32_t(millis()); }, [] { delay(1); });
+    // A partially sent HTTP response or WebSocket frame must not be reused.
+    if (sent != length) {
+        ++networkWriteAborts;
+        // WebServer::client() returns a shared copy. stop() on that copy alone
+        // leaves the server's socket alive in Arduino 2.0.17.
+        ::shutdown(socket, SHUT_RDWR);
+        client.stop();
+    }
+    return sent;
+}
+
+class BoundedWebServer : public WebServer {
+public:
+    using WebServer::WebServer;
+protected:
+    size_t _currentClientWrite(const char* data, size_t length) override {
+        return boundedTcpWrite(_currentClient, reinterpret_cast<const uint8_t*>(data), length, httpWriteTimeoutMs);
+    }
+    size_t _currentClientWrite_P(PGM_P data, size_t length) override {
+        return boundedTcpWrite(_currentClient, reinterpret_cast<const uint8_t*>(data), length, httpWriteTimeoutMs);
+    }
+};

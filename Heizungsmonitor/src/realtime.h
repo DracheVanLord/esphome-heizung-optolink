@@ -2,7 +2,17 @@
 #include <WebSocketsServer.h>
 #include <algorithm>
 
-WebSocketsServer realtime(81, "", "");
+class BoundedWebSocketsServer : public WebSocketsServer {
+public:
+    using WebSocketsServer::WebSocketsServer;
+protected:
+    size_t write(WSclient_t* client, uint8_t* data, size_t length) override {
+        if (!client || !client->tcp) return 0;
+        return boundedTcpWrite(*client->tcp, data, length);
+    }
+};
+
+BoundedWebSocketsServer realtime(81, "", "");
 bool realtimeSnapshot = false;
 uint32_t realtimeCheckedAt = 0, realtimeSentAt = 0, realtimeDiagnosticsAt = 0;
 uint32_t realtimeFingerprint = 0;
