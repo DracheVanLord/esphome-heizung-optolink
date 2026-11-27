@@ -8,14 +8,14 @@ Diese Fassung ergänzt die vorhandene Dashboard-Firmware um Optolink KW/VS1, zwe
 | --- | --- |
 | Optolink-Empfänger | GPIO16 / RX2 |
 | Optolink-Sender | GPIO17 / TX2 |
-| DS18B20 Fühler 1, DQ | GPIO4 |
-| DS18B20 Fühler 2, DQ | GPIO27 |
+| Warmwasser Zirkulationsrücklauf · DS18B20 DQ | GPIO4 |
+| Heizung Rücklauf · DS18B20 DQ | GPIO27 |
 | microSD SCK / CLK | GPIO18 |
 | microSD MISO / DO | GPIO19 |
 | microSD MOSI / DI | GPIO23 |
 | microSD CS / SS | GPIO13 |
 
-Beide DS18B20 erhalten VDD an 3V3 und GND an GND. Jede der beiden Datenleitungen erhält ihren eigenen 4,7-kΩ-Widerstand nach 3V3. Pro Datenleitung ist genau ein DS18B20 vorgesehen. Fühler 1 und 2 werden zunächst mit ihrer GPIO-Nummer beschriftet, bis ihr Einbauort feststeht.
+Beide DS18B20 erhalten VDD an 3V3 und GND an GND. Jede der beiden Datenleitungen erhält ihren eigenen 4,7-kΩ-Widerstand nach 3V3. Pro Datenleitung ist genau ein DS18B20 vorgesehen. GPIO4 ist als Warmwasser Zirkulationsrücklauf benannt, GPIO27 als Heizung Rücklauf. Die Namen stehen zentral in `include/hardware_config.h`. CSV-Kennungen `probe_gpio4` und `probe_gpio27` bleiben zur Zuordnung früherer Dateien stabil.
 
 Beim SFH 309 liegt der Kollektor an GPIO16 und über 10 kΩ an 3V3. Der Emitter liegt an GND. Die IR-LED erhält ihre Anode über 220 Ω an 3V3 und ihre Kathode an GPIO17. Schaltplan und Bauteilmarkierungen vor dem Einschalten prüfen. Die Versorgung des SD-Moduls richtet sich nach dessen Ausführung. Seine Signalpegel müssen zum 3,3-V-ESP32 passen.
 

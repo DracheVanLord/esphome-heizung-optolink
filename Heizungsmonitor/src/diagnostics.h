@@ -83,8 +83,8 @@ bool startupFinished = false;
 String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
     const bool clockReady = time(nullptr) >= 1704067200;
     const Diagnostic checks[] = {
-        checkProbe(probe1, "DS18B20 · GPIO4", expectProbe1),
-        checkProbe(probe2, "DS18B20 · GPIO27", expectProbe2),
+        checkProbe(probe1, temperatureName1, expectProbe1),
+        checkProbe(probe2, temperatureName2, expectProbe2),
         checkOptolink(),
         checkGovee(receiver),
         checkSdCard(),

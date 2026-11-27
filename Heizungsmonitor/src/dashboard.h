@@ -25,8 +25,8 @@ input,button,select{font:inherit;border:1px solid #49636d;border-radius:10px;pad
 </div><p class="section-info" id="room-status" role="status">Warte auf Bluetooth-Daten …</p></section>
 <section><div class="section-head"><div><p class="eyebrow">Anlage &amp; Fühler</p><h2>Heizung</h2></div><span class="badge">LIVE · HARDWARE</span></div><div class="grid">
 <div class="card"><small>Vorlauftemperatur</small><strong class="flow" id="flow">—</strong></div>
-<div class="card"><small>Fühler 1 · GPIO4</small><strong class="ret" id="returnTemp">—</strong></div>
-<div class="card"><small>Fühler 2 · GPIO27</small><strong id="probe2">—</strong></div>
+<div class="card"><small>Warmwasser Zirkulationsrücklauf</small><strong class="ret" id="returnTemp">—</strong></div>
+<div class="card"><small>Heizung Rücklauf</small><strong id="probe2">—</strong></div>
 <div class="card"><small>Außentemperatur</small><strong class="out" id="outside">—</strong></div>
 <div class="card"><small>Brennerfreigabe</small><strong id="burner">—</strong></div>
 <div class="card"><small>Brennerstarts gesamt</small><strong id="starts">—</strong></div>
@@ -113,7 +113,12 @@ const preferencesKey = 'heizungsmonitor.chart.v1';
 let preferences = {};
 try { preferences = JSON.parse(localStorage.getItem(preferencesKey)) || {}; } catch {}
 if (Array.isArray(preferences.series)) {
-  const live = preferences.series.filter(key => typeof key === 'string' && key.startsWith('live:'));
+  const aliases = {
+    'live:Fühler 1 · GPIO4':'live:Warmwasser Zirkulationsrücklauf',
+    'live:Fühler 2 · GPIO27':'live:Heizung Rücklauf'
+  };
+  const live = preferences.series.filter(key => typeof key === 'string' && key.startsWith('live:'))
+    .map(key => aliases[key] || key);
   preferences.series = preferences.series.length && !live.length ? undefined : live;
 }
 const periodSelect = el('period-select');

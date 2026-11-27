@@ -243,9 +243,9 @@ void sendHardware(WebServer& web) {
         const auto& probe = *probes[i];
         char value[32] = "null";
         if (probe.valid) snprintf(value, sizeof(value), "%.4f", probe.value);
-        snprintf(part, sizeof(part), ",{\"id\":%u,\"name\":\"Fühler %u · GPIO%d\",\"unit\":\"°C\","
+        snprintf(part, sizeof(part), ",{\"id\":%u,\"name\":\"%s\",\"unit\":\"°C\","
                  "\"address\":\"GPIO%d\",\"binary\":false,\"value\":%s,\"age\":%ld,\"devices\":%u}",
-                 unsigned(heatingMetricCount + i), unsigned(i + 1), probe.gpio, probe.gpio, value,
+                 unsigned(heatingMetricCount + i), i == 0 ? temperatureName1 : temperatureName2, probe.gpio, value,
                  probe.receivedAt ? static_cast<long>((millis() - probe.receivedAt) / 1000) : -1L, probe.count);
         json += part;
     }
