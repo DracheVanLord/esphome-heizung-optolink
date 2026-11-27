@@ -6,6 +6,20 @@ class BoundedWebSocketsServer : public WebSocketsServer {
 public:
     using WebSocketsServer::WebSocketsServer;
 protected:
+    bool clientIsConnected(WSclient_t* client) override {
+        if (client && client->tcp) {
+            // WebSockets passes milliseconds to WiFiClient::setTimeout(), which
+            // expects seconds in Arduino 2.0.17. Stream reads need milliseconds.
+            static_cast<Stream&>(*client->tcp).setTimeout(WEBSOCKETS_TCP_TIMEOUT);
+        }
+        return WebSocketsServer::clientIsConnected(client);
+    }
+    void handleNonWebsocketConnection(WSclient_t* client) override {
+        if (!client) return;
+        static const char reply[] = "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
+        if (client->tcp) boundedTcpWrite(*client->tcp, reinterpret_cast<const uint8_t*>(reply), sizeof(reply) - 1);
+        WebSocketsServer::clientDisconnect(client);
+    }
     size_t write(WSclient_t* client, uint8_t* data, size_t length) override {
         if (!client || !client->tcp) return 0;
         return boundedTcpWrite(*client->tcp, data, length);

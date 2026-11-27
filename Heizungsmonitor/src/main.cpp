@@ -7,6 +7,7 @@
 #include <esp_partition.h>
 #include <time.h>
 #include "dashboard.h"
+#include "dashboard_gzip.h"
 
 #if __has_include("wifi_secrets.h")
 #include "wifi_secrets.h"
@@ -207,7 +208,29 @@ void setup() {
         return;
     }
     server.on("/", HTTP_GET, [] {
-        sendBuffer(server, "text/html; charset=utf-8", DASHBOARD, strlen(DASHBOARD));
+        String encodings = server.header("Accept-Encoding");
+        encodings.toLowerCase();
+        encodings.replace(" ", "");
+        encodings.replace("\t", "");
+        bool gzip = false;
+        for (int start = 0; start < int(encodings.length());) {
+            int end = encodings.indexOf(',', start);
+            if (end < 0) end = encodings.length();
+            const String token = encodings.substring(start, end);
+            if (token == "gzip" || token.startsWith("gzip;")) {
+                const int quality = token.indexOf(";q=");
+                gzip = quality < 0 || token.substring(quality + 3).toFloat() > 0;
+                break;
+            }
+            start = end + 1;
+        }
+        server.sendHeader("Vary", "Accept-Encoding");
+        if (gzip) {
+            server.sendHeader("Content-Encoding", "gzip");
+            sendBuffer(server, "text/html; charset=utf-8", reinterpret_cast<const char*>(DASHBOARD_GZIP), sizeof(DASHBOARD_GZIP));
+        } else {
+            sendBuffer(server, "text/html; charset=utf-8", DASHBOARD, strlen(DASHBOARD));
+        }
     });
     server.on("/api/status", HTTP_GET, sendState);
     server.on("/api/room", HTTP_GET, sendRoom);

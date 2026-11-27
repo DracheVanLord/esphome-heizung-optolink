@@ -1,5 +1,6 @@
 /.pio/
 /.vscode/
 /include/wifi_secrets.h
+/include/dashboard_gzip.h
 /include/room_import.local.h
 /room-backup.local.json

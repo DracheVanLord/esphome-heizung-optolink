@@ -1,5 +1,6 @@
 """Read-only smoke/backpressure test against a locally connected dashboard."""
 import base64
+import gzip
 import http.client
 import json
 import os
@@ -9,16 +10,21 @@ import time
 
 
 host = sys.argv[1]
+transfers = {}
 
 
 def get_body(path):
     connection = http.client.HTTPConnection(host, timeout=5)
     started = time.monotonic()
     try:
-        connection.request('GET', path, headers={'Connection': 'close'})
+        connection.request('GET', path, headers={'Connection': 'close', 'Accept-Encoding': 'gzip'})
         response = connection.getresponse()
         body = response.read()
         assert response.status == 200, (path, response.status)
+        encoding = response.getheader('Content-Encoding', '')
+        transfers[path] = {'encoding': encoding, 'bytes': len(body)}
+        if encoding == 'gzip':
+            body = gzip.decompress(body)
         return body, time.monotonic() - started
     finally:
         connection.close()
@@ -31,6 +37,16 @@ def get_json(path):
 
 baseline, _ = get_json('/api/status')
 previous_uptime = baseline['uptime']
+partial = socket.create_connection((host, 81), timeout=5)
+try:
+    partial.sendall(f'GET / HTTP/1.1\r\nHost: {host}:81\r\nUpgrade: websock'.encode('ascii'))
+    time.sleep(0.1)
+    partial_state, partial_elapsed = get_json('/api/status')
+    assert partial_state['uptime'] >= previous_uptime, 'ESP32 restarted during partial header'
+    previous_uptime = partial_state['uptime']
+finally:
+    partial.close()
+print(json.dumps({'phase':'partial_header', 'status_seconds':round(partial_elapsed, 3)}, ensure_ascii=True), flush=True)
 peers = []
 latencies = []
 try:
@@ -83,12 +99,15 @@ hardware, _ = get_json('/api/hardware/history')
 checks, _ = get_json('/api/diagnostics')
 html, html_elapsed = get_body('/')
 assert b'</html>' in html, 'Dashboard HTML incomplete'
+assert transfers['/']['encoding'] == 'gzip', 'Dashboard did not negotiate gzip'
 print(json.dumps({
     'samples': len(latencies), 'max_status_seconds': round(max(latencies), 3),
     'uptime_start': baseline['uptime'], 'uptime_end': previous_uptime,
     'network_write_aborts': state.get('networkWriteAborts'),
     'max_loop_pause_ms': state.get('maxLoopPauseMs'),
+    'partial_header_seconds': round(partial_elapsed, 3),
     'room_history_rows': len(room['rows']), 'hardware_history_rows': len(hardware['rows']),
     'dashboard_bytes': len(html), 'dashboard_seconds': round(html_elapsed, 3),
+    'dashboard_transfer': transfers['/'],
     'checks': checks['checks'],
 }, ensure_ascii=True), flush=True)

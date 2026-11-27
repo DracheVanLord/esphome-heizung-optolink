@@ -78,6 +78,10 @@ SD-Schreibzugriffe und CSV-Downloads pausieren währenddessen. Ein Hintergrundta
 
 ## Live-Daten über WebSocket
 
+Beim WebSocket-Empfang wird die Lesegrenze ausdrücklich auf `Stream`-Ebene in Millisekunden gesetzt. So wird vermieden, dass Arduino 2.0.17 den Millisekundenwert als Sekunden interpretiert. Der Gerätetest schickt dafür auch einen absichtlich unvollständigen WebSocket-Header und prüft parallel die Erreichbarkeit.
+
+Browser erhalten die eingebettete Website Gzip-komprimiert. PlatformIO erzeugt die komprimierte Fassung vor dem Build automatisch aus `src/dashboard.h`; dafür ist nur die ohnehin verwendete Python-Standardbibliothek nötig. Clients ohne Gzip-Unterstützung erhalten weiterhin das ursprüngliche HTML. Es werden keine externen Webseiten oder Dateien nachgeladen.
+
 HTTP- und WebSocket-Ausgaben verwenden nichtblockierende Socket-Schreibzugriffe mit festen Grenzen je Schreibaufruf: 1000 ms für HTTP und 250 ms für WebSocket. Die längere HTTP-Grenze lässt bei schwachem WLAN auch größere Verlaufsantworten zu. Ein Browser, der keine Daten mehr abnimmt, wird bei einer unvollständigen Ausgabe getrennt. Die Website verbindet sich anschließend erneut. Die langen internen Schreibversuche der Arduino-Netzwerkbibliothek werden damit umgangen. Große HTML-Antworten haben zusätzlich eine Gesamtgrenze von fünf Sekunden. Verlaufsantworten werden mit berechneter Länge übertragen; CSV-Downloads werden in kleinen Blöcken gelesen.
 
 Die Bluetooth-Suche verwendet ein Fenster von 25 ms bei 100 ms Intervall, damit mehr Funkzeit für das lokale Dashboard verfügbar bleibt. `/api/status` ergänzt die Laufzeit um `resetReason` (ESP-IDF-Neustartgrund), `maxLoopPauseMs` (größte Pause zwischen zwei Schleifendurchläufen) und `networkWriteAborts` (abgebrochene Schreibaufrufe). Das USB-Protokoll nennt den Neustartgrund beim Start und meldet alle 15 Sekunden Laufzeit, freien Speicher und WLAN-Zustand. Diese Werte dienen zur Diagnose; einzelne Netzwerkabbrüche beweisen keinen Neustart.

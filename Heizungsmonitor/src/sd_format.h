@@ -194,8 +194,8 @@ void sendSdFormatStatus(WebServer& web) {
 }
 
 void registerSdFormatRoutes(WebServer& web) {
-    const char* headers[] = {"Origin", "X-Heizungsmonitor"};
-    web.collectHeaders(headers, 2);
+    const char* headers[] = {"Origin", "X-Heizungsmonitor", "Accept-Encoding"};
+    web.collectHeaders(headers, 3);
     web.on("/api/sd/prepare", HTTP_POST, [&web] { prepareSdFormat(web); });
     web.on("/api/sd/confirm", HTTP_POST, [&web] { confirmSdFormat(web); });
     web.on("/api/sd/format", HTTP_POST, [&web] { startSdFormat(web); });
