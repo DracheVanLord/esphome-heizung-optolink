@@ -8,8 +8,8 @@ Stand 28.11.2026. Statuswerte sind Backlog, Planned, In Progress, Testing, Done 
 | 1 | Hoch | Datenpunktfilter und Entfernung Abgas | Testing | Profilbasierte Unterstützung, externe Fühler immer erhalten, Historie erhalten |
 | 1 | Hoch | Wartungsbereich und Formatierbestätigung | Testing | Formatierung auf echter Karte ist von allen Tests ausgeschlossen |
 | 1 | Hoch | Gespeicherte aufklappbare Bereiche | Done | Desktop, Mobilansicht und Neuladen prüfen |
-| 2 | Hoch | Kurvenkategorien und Zeiträume | Planned | Bestehenden SD-Loader und Canvas-Darstellung erweitern |
-| 2 | Hoch | Frei wählbarer Zeitraum | Planned | Zeitzone und Grenzen prüfen |
+| 2 | Hoch | Kurvenkategorien und Zeiträume | Testing | Bestehenden SD-Loader und Canvas-Darstellung erweitern |
+| 2 | Hoch | Frei wählbarer Zeitraum | Testing | Zeitzone und Grenzen prüfen |
 | 2 | Niedrig | Interaktiver Zoom | Backlog | Nach stabiler Zeitraumauswahl bewerten |
 | 3 | Hoch | Codiersuche, Kategorien, Details | Planned | Zentrale Dokumentationsdaten, bestehende Leseabfrage erhalten |
 | 3 | Hoch | Verifizierte Werkvorgaben und Optionen | Planned | KW2-Serviceanleitung, unbekannte Angaben kennzeichnen |
@@ -33,3 +33,11 @@ Sicherung: vollständiger 4-MB-Flash, Quellstand, System-/Codierstatus und beide
 Version 2.3.0 auf COM6 übertragen: Prüfsummen bestätigt, API erreichbar, SD bereit, Govee-WebSocket liefert Messungen. Native KW-Tests und Dashboard-Tests erfolgreich; RAM 20,5 %, Flash 65,2 %. Desktopanzeige und Wiederherstellung eines geschlossenen Live-Bereichs nach Neuladen in Chrome geprüft. Die Abgaswerte fehlen in der Kurvenauswahl. Wartung standardmäßig geschlossen; Formatierung benötigt zusätzlich zu beiden Kartenbestätigungen einen USB-Wartungsschlüssel und das Wort FORMATIEREN. Keine echte Formatierung getestet. Profilmasken aus vorhandenen KW2-Datenlisten, Identifikation jetzt mit vier Bytes. Im aktuellen Katalog sind die verbleibenden regulären Messadressen in allen vier KW2-Profilen enthalten; keine anhand von Kommunikationsausfällen erfundene Ausblendung.
 
 Ausstehend: reale Profilidentifikation und Messungen an der Heizungsregelung, Smartphoneprüfung, Langzeittest. Am PC weiterhin keine KW-Antworten; deshalb kein Nachweis eines Fehlers an der Heizungsanlage. Bei schwachem WLAN brach ein historischer Browserabruf ab; Teilwerte werden ausdrücklich als unvollständig gekennzeichnet, Wiederholung erfolgt. Der Sicherungsabruf über kleine Abschnitte war vollständig erfolgreich.
+
+## Phase 2: 28.11.2026
+
+Fünf Kurvenkategorien mit persistenter Einzelklappung, stabilen Farben und Auswahlzählern. Alle gewünschten Zeiträume plus die vorhandene Jahresansicht erhalten; Gesamtzeitraum ermittelt die SD-Tagesdateien. Benutzerdefinierte Grenzen mit Uhrzeit in Europe/Berlin, fehlende Frühlingsstunde wird abgelehnt, doppelte Herbststunde wählbar. Der Ausschnitt bleibt nach Anwenden fest. Datenabrufe jetzt 8-KB-Blöcke, keine vollständige historische Datei im ESP-RAM. Numerische Mittelwerte mit Min/Max-Spanne, stündliche Browserverdichtung bewahrt Temperaturspitzen und Ein-/Aus-Wechsel. Keine Interpolation über fehlende Daten, Teilabrufe bleiben kenntlich. X-Achse entspricht der gewählten Grenze.
+
+Version 2.3.1 kompiliert (RAM 20,5 %, Flash 65,6 %) und mit bestätigten Prüfsummen übertragen. JavaScript-Tests für Berlin/DST, ungültige Datumswerte, kurze Zustandspulse, Temperaturspitzen, Tagesmittel und alte Funktionen erfolgreich. Native KW-Lesetests erneut erfolgreich. In Chrome Kategorien, Auswahlzähler, benutzerdefinierte Eingaben, Anwenden und Live-Rückkehr geprüft. Nach der Sichtprüfung Eingabebreite und Kategorienreihenfolge korrigiert. Metadaten werden auch bei aktivem WebSocket nachgeladen, damit eine später gelungene Profilidentifikation berücksichtigt wird.
+
+Offen: Langzeitarchiv über viele Monate/Jahre und reale Smartphoneprüfung. Ein echter Jahresdatensatz liegt nicht vor; Reduktionslogik mit Testdaten geprüft. Optionalen freien Zoom zurückgestellt: zuverlässige freie Zeitraumeingabe ist vorhanden, zusätzliche Zoom-/Pan-Last soll erst nach Feldtest folgen. Während großer Archivabfragen bleibt die unabhängige Mess-/Schreibaufgabe bestehen; vollständiger Nachweis aller Ausfallsituationen steht aus.

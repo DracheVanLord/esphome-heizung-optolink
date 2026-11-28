@@ -15,7 +15,7 @@ input,button,select{font:inherit;border:1px solid #49636d;border-radius:10px;pad
 @media(prefers-reduced-motion:no-preference){button,.button-link,.series-option{transition:background .18s,border-color .18s,filter .18s}}
 .sd-diagnostics{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}#probe-results{padding-left:18px;font-size:11px;color:var(--muted);line-height:1.7}#probe-results li{margin-top:6px}
 details>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:8px 0;font-size:16px}details>summary::-webkit-details-marker{display:none}details>summary::before,#series-picker>summary::before{content:'›';display:inline-block;font-size:24px;line-height:1;transform:rotate(0deg)}details[open]>summary::before,#series-picker[open]>summary::before{content:'›';transform:rotate(90deg)}details[open]>summary{margin-bottom:16px}.health summary::after{content:none!important}section:has(>details:not([open])){padding-block:14px}.section-head:empty{display:none}.category-count{margin-left:auto;color:var(--muted);font-size:12px}.code-tools{margin:14px 0;display:flex;gap:10px;flex-wrap:wrap}.code-tools input{width:min(100%,28em)}dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;max-width:min(800px,94vw);max-height:85vh;overflow:auto}dialog::backdrop{background:#0009}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line)}td button{background:transparent;color:var(--mint);padding:0;min-height:24px}.series-category{margin-top:14px}.category-count{font-weight:400}.series-category summary{font-size:13px}
-[hidden]{display:none!important}.health summary{justify-content:flex-start}.health summary>div{flex:1}
+input[type=datetime-local]{width:19em;max-width:100%}[hidden]{display:none!important}.health summary{justify-content:flex-start}.health summary>div{flex:1}
 </style>
 <main>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div></header>
@@ -35,10 +35,10 @@ details>summary{list-style:none;display:flex;align-items:center;gap:12px;padding
 <div class="card"><small>Brennerstunden gesamt</small><strong id="runtime">—</strong></div>
 <div class="card"><small>Öl geschätzt seit Erfassung</small><strong id="oil">—</strong></div>
 </div><p id="hardware-status" class="section-info" role="status">Optolink und Temperaturfühler werden geprüft …</p></section>
-<section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">Aktuell · 15 Minuten</option><option value="3600">Letzte Stunde</option><option value="86400" selected>Letzter Tag</option><option value="604800">Letzte Woche</option><option value="2592000">Letzter Monat · 30 Tage</option><option value="31536000">Letztes Jahr · 365 Tage</option></select></div></div>
+<section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">15 Minuten</option><option value="1800">30 Minuten</option><option value="3600">1 Stunde</option><option value="7200">2 Stunden</option><option value="10800">3 Stunden</option><option value="21600">6 Stunden</option><option value="36000">10 Stunden</option><option value="43200">12 Stunden</option><option value="86400" selected>24 Stunden</option><option value="172800">48 Stunden</option><option value="259200">3 Tage</option><option value="604800">7 Tage</option><option value="1209600">14 Tage</option><option value="2592000">30 Tage</option><option value="31536000">365 Tage</option><option value="all">Gesamter verfügbarer Zeitraum</option><option value="custom">Benutzerdefiniert</option></select></div></div>
 <div class="grid period-totals" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="card"><small>Brennerstarts im Zeitraum</small><strong id="period-starts">—</strong><small id="period-starts-note"></small></div><div class="card"><small>Brennerstunden im Zeitraum</small><strong id="period-hours">—</strong><small id="period-hours-note"></small></div><div class="card"><small>Ölverbrauch im Zeitraum · Regelung</small><strong id="period-oil">—</strong><small id="period-oil-note"></small></div></div>
-<div class="export-tools"><label for="archive-date">Einzelnen SD-Tag anzeigen (UTC)</label><input type="date" id="archive-date"><button type="button" id="archive-live" hidden>Zum laufenden Zeitraum</button></div><p class="section-info" id="archive-status" role="status"></p>
-<div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><p class="series-group-title">Live · Raum &amp; Anlage</p><div id="series-live" class="series-grid"></div></div></details></div>
+<div id="chart-custom" class="export-tools" hidden><label>Von (Berlin) <input type="datetime-local" id="chart-from"></label><label>Bis (Berlin) <input type="datetime-local" id="chart-until"></label><label>Doppelte Herbststunde <select id="chart-fold"><option value="earlier">Früheres Vorkommen</option><option value="later">Späteres Vorkommen</option></select></label><button id="chart-apply">Zeitraum anzeigen</button></div><div class="export-tools"><label for="archive-date">Einzelnen SD-Tag anzeigen (UTC)</label><input type="date" id="archive-date"><button type="button" id="archive-live" hidden>Zur Live-Ansicht</button></div><p id="chart-range" class="section-info" role="status"></p><p class="section-info" id="archive-status" role="status"></p>
+<div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><div id="series-live"></div></div></details></div>
 <div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve aus. Sobald echte Messpunkte vorliegen, erscheinen sie hier.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
 <section><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
 <div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><h3>Analyse als JSON</h3><div class="export-tools"><label for="json-period">Zeitraum</label><select id="json-period"><option value="1">Letzte 24 Stunden</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 365 Tage</option><option value="previous">Voriges Kalenderjahr (UTC)</option><option value="custom">Datum von/bis (UTC)</option></select><span id="json-dates" hidden><label>Von <input type="date" id="json-from"></label> <label>Bis einschließlich <input type="date" id="json-through"></label></span><button type="button" id="json-download">Analyse-JSON herunterladen</button><button type="button" id="json-stop" hidden>Abbrechen</button></div><p id="json-status" class="section-info" role="status">Messwerte, Codierstände und beobachtete Einstellungsänderungen</p><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div></section>
@@ -175,14 +175,40 @@ function decodeRoomBackup(buffer){
 const daySeconds = 86400;
 const utcDay = t => Math.floor(t/daySeconds)*daySeconds;
 let archiveRequest, archiveTimer, lastWindow = '';
+let allTimeStart=utcDay(Date.now()/1000), customWindow=null;
+// Parse a Berlin wall clock independently of the browser/PC timezone.
+function berlinWall(epoch){
+ const f=berlinWall.formatter ||= new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ return f.format(epoch*1000).replace(' ','T');
+}
+function berlinEpoch(text,fold='earlier'){
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text))throw Error('Datum und Uhrzeit fehlen.');
+ const wall=Date.parse(text+'Z')/1000;
+ const candidates=[wall-7200,wall-3600].filter(t=>berlinWall(t)===text);
+ if(!candidates.length)throw Error('Diese Berliner Uhrzeit existiert nicht (Datum oder Sommerzeitwechsel).');
+ return fold==='later'?candidates.at(-1):candidates[0];
+}
+function parseChartRange(from,until,fold){
+ const start=berlinEpoch(from,fold),end=berlinEpoch(until,fold);
+ if(end<=start)throw Error('Das Ende muss nach dem Anfang liegen.');
+ if(start<1704067200 || end>4102444800)throw Error('Zeitraum außerhalb 2024–2099.');
+ return {start,end};
+}
+try{if(preferences.custom)customWindow=parseChartRange(...preferences.custom);}catch{}
+el('chart-from').value=preferences.custom?.[0] || berlinWall(Date.now()/1000-86400);
+el('chart-until').value=preferences.custom?.[1] || berlinWall(Date.now()/1000);
+el('chart-fold').value=preferences.custom?.[2] || 'earlier';
+el('chart-apply').onclick=()=>{try{customWindow=parseChartRange(el('chart-from').value,el('chart-until').value,el('chart-fold').value);archiveDate.value='';periodSelect.value='custom';scheduleArchive();saveChartPreferences();hideInspection();draw();}catch(e){el('chart-range').textContent=e.message;}};
 function chartWindow(){
   if(archiveDate.value){
     const start=Date.parse(archiveDate.value+'T00:00:00Z')/1000;
     return {start,end:start+daySeconds-1};
   }
   const end=Math.floor(Date.now()/1000);
-  return {start:end-Number(periodSelect.value),end};
+  if(periodSelect.value==='custom')return customWindow || {start:end-86400,end};
+  return {start:periodSelect.value==='all'?allTimeStart:end-Number(periodSelect.value),end};
 }
+function isStateKey(key){return ['0x0842','0x0883','0x0847','0x0845','0x0846','0x2906','0x3906','0x3301'].includes(key);}
 function archiveLine(day,line){
   const [iso,source,metric,raw]=line.split(',');
   let key;
@@ -197,8 +223,8 @@ function archiveLine(day,line){
   const rows=day.series.get(key);
   if(!day.hourly){rows.set(t,v);return;}
   const hour=Math.floor(t/3600)*3600, bin=rows.get(hour);
-  if(!bin)rows.set(hour,{sum:v,count:1,t,v,from:t});
-  else {bin.sum+=v;bin.count++;bin.from=Math.min(bin.from,t);if(t>=bin.t){bin.t=t;bin.v=v;}}
+  if(!bin)rows.set(hour,{sum:v,count:1,t,v,from:t,min:v,max:v,edges:[[t,v]]});
+  else {bin.sum+=v;bin.count++;bin.min=Math.min(bin.min,v);bin.max=Math.max(bin.max,v);bin.from=Math.min(bin.from,t);if(t>=bin.t){if(isStateKey(key) && v!==bin.v)bin.edges.push([t,v]);bin.t=t;bin.v=v;}}
 }
 function chartPoints(item,start,end){
   const points=new Map();
@@ -218,7 +244,8 @@ function chartPoints(item,start,end){
       const t=day.hourly?value.t:time;
       if(t<start || t>end)continue;
       if(!day.hourly)points.set(t,[t,value]);
-      else points.set(t,[t,item.kind==='numeric'?value.sum/value.count:value.v,value.count,true,{from:value.from}]);
+      else if(isStateKey(item.archiveKey)){for(const [at,v] of value.edges)points.set(at,[at,v]);points.set(t,[t,value.v]);}
+      else points.set(t,[t,item.kind==='numeric'?value.sum/value.count:value.v,value.count,true,{from:value.from,min:value.min,max:value.max}]);
     }
   }
   return [...points.values()].filter(p=>{
@@ -228,7 +255,7 @@ function chartPoints(item,start,end){
   }).sort((a,b)=>a[0]-b[0]);
 }
 async function archiveFetch(url,controller,read){
-  const timeout=setTimeout(()=>controller.abort(),20000);
+  const timeout=setTimeout(()=>controller.abort(),30000);
   try {
     const res=await fetch(url,{cache:'no-store',signal:controller.signal});
     if(!res.ok)throw Error(res.status===503?'SD-Karte nicht bereit':'Lesefehler ('+res.status+')');
@@ -250,7 +277,7 @@ async function loadDatedBootFiles(start,end,controller){
     if(bootArchives.get(boot)?.size===size)continue;
     const day={size,series:new Map(),hourly:false};let tail='';
     for(let offset=0;offset<size;){
-      const count=Math.min(32768,size-offset);
+      const count=Math.min(8192,size-offset);
       const b=await archiveFetch('/api/export?boot='+boot+'&offset='+offset+'&bytes='+count,controller,'arrayBuffer');
       if(b.byteLength!==count)throw Error('Startdatei unvollständig');
       const lines=(tail+new TextDecoder().decode(b)).split('\n');tail=lines.pop();
@@ -267,6 +294,11 @@ async function loadArchive(){
   archiveRequest?.abort();
   const controller=new AbortController();
   archiveRequest=controller;
+  try{if(periodSelect.value==='all'){
+    const inventory=await fileInventory(controller.signal);
+    const days=[...inventory.keys()].filter(n=>/^\d{4}-\d{2}-\d{2}\.csv$/.test(n)).map(n=>Date.parse(n.slice(0,10)+'T00:00:00Z')/1000);
+    allTimeStart=Math.min(Date.now()/1000,...days,...(archivedRoomRows?.length?[archivedRoomRows[0][0]]:[]));
+  }}catch(e){if(controller===archiveRequest){el('archive-status').textContent='SD-Dateiliste nicht erreichbar · '+e.message;archiveTimer=setTimeout(loadArchive,60000);}return;}
   const {start,end}=chartWindow(),first=utcDay(start)-daySeconds,last=utcDay(end);
   const signature=[first,last,periodSelect.value,archiveDate.value].join('/');
   const full=signature!==lastWindow;
@@ -293,7 +325,7 @@ async function loadArchive(){
         }
         const date=new Date(t*1000).toISOString().slice(0,10);
         while(day.offset<size){
-          const count=Math.min(32768,size-day.offset);
+          const count=Math.min(8192,size-day.offset);
           const bytes=await archiveFetch('/api/export?date='+date+'&offset='+day.offset+'&bytes='+count,controller,'arrayBuffer');
           if(bytes.byteLength!==count)throw Error('Dateiausschnitt unvollständig');
           if(controller!==archiveRequest)return;
@@ -327,23 +359,50 @@ function scheduleArchive(){
   archiveRequest=null;
   lastWindow='';
   periodSelect.disabled=Boolean(archiveDate.value);
-  el('archive-live').hidden=!archiveDate.value;
+  el('chart-custom').hidden=periodSelect.value!=='custom';
+  el('archive-live').hidden=!archiveDate.value && periodSelect.value!=='custom';
   archiveTimer=setTimeout(loadArchive,50);
 }
 archiveDate.addEventListener('change',()=>{scheduleArchive();saveChartPreferences();draw();});
-el('archive-live').onclick=()=>{archiveDate.value='';scheduleArchive();saveChartPreferences();draw();};
+el('archive-live').onclick=()=>{archiveDate.value='';if(periodSelect.value==='custom')periodSelect.value='86400';scheduleArchive();saveChartPreferences();draw();};
 scheduleArchive();
 picker.open = preferences.open === true;
 function saveChartPreferences() {
   try {
     localStorage.setItem(preferencesKey, JSON.stringify({
       period: periodSelect.value, archiveDate: archiveDate.value,
+      custom:customWindow?[el('chart-from').value,el('chart-until').value,el('chart-fold').value]:undefined,
       open: picker.open,
       series: series.filter(item => item.input.checked).map(item => item.key)
     }));
   } catch {}
 }
 picker.addEventListener('toggle', () => { if (series.length) saveChartPreferences(); });
+const curveGroups=[
+ ['Raumklima · Govee H5179',['room_temperature','room_humidity','room_battery']],
+ ['Brenner und Heizkessel',['0x0802','0x5502','0x0842','0x088A','0x08A7','0x7574','0x0883','0x0847']],
+ ['Heizkreis und Mischer',['0x080C','GPIO27','0x2906','0x3906','0x3305','0x3304','0x3301','0x2306','0x3306']],
+ ['Warmwasser und Zirkulation',['0x0804','0x6300','GPIO4','0x0845','0x0846']],
+ ['Außentemperatur',['0x0800','0x5527']]
+];
+function groupCurves(){
+ const root=el('series-live');
+ curveGroups.forEach(([name,keys],index)=>{
+  const members=keys.map(k=>series.find(s=>s.archiveKey===k)).filter(Boolean);
+  let group=el('curves-'+index);
+  if(!members.length){group?.remove();return;}
+  if(!group){
+   group=document.createElement('details');group.className='series-category';
+   const title=document.createElement('summary');title.textContent=name;
+   const count=document.createElement('span');count.className='category-count';title.append(count);
+   const grid=document.createElement('div');grid.className='series-grid';group.append(title,grid);root.append(group);
+   restoreDisclosure(group,'curves-'+index,index===0);
+  }
+  root.append(group);
+  group.querySelector('.category-count').textContent=members.filter(s=>s.input.checked).length+' / '+members.length+' ausgewählt';
+  group.querySelector('.series-grid').append(...members.map(s=>s.input.closest('label')));
+ });
+}
 function addSeries(name, unit, kind, archiveKey, getPoints, selected = false, intervalSeconds = 60) {
   const input = document.createElement('input');
   input.type = 'checkbox';
@@ -351,7 +410,7 @@ function addSeries(name, unit, kind, archiveKey, getPoints, selected = false, in
   input.checked = Array.isArray(preferences.series) ? preferences.series.includes(key) : selected;
   input.addEventListener('change', () => {
     saveChartPreferences();
-    draw();
+    groupCurves();draw();
   });
   const color = palette[[...archiveKey].reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,0)%palette.length];
   const label = document.createElement('label');
@@ -363,6 +422,7 @@ function addSeries(name, unit, kind, archiveKey, getPoints, selected = false, in
   el('series-live').append(label);
   series.push({key, name, unit, kind, archiveKey, getPoints, input, color, maxGap:Math.max(180,intervalSeconds*3+30),
     step:kind==='binary' || kind==='counter' || ['0x5502','0x6300','0x3304','0x3305','0x3301','0x2306','0x3306'].includes(archiveKey)});
+  groupCurves();
 }
 function counterPeriod(points,start,end,interval){
  const sorted=points.filter(p=>Number.isFinite(p[1]) && p[0]<=end).sort((a,b)=>a[0]-b[0]);
@@ -429,7 +489,7 @@ function displayTrace(item,raw,resolution){
   let segment=0,previous,group;
   for(const p of source){
     const sourceWidth=p[3]===true?3600:0;
-    const width=Math.max(resolution,sourceWidth);
+    const width=(item.kind==='binary' || item.kind==='state')?1:Math.max(resolution,sourceWidth);
     const gap=Math.max(item.maxGap,sourceWidth*2,previous?.[3]===true?7200:0);
     const counterDrop=previous && item.kind==='counter' && p[1]<previous[1];
     const interrupted=previous && (p[0]-previous[0]>gap || counterDrop);
@@ -438,9 +498,10 @@ function displayTrace(item,raw,resolution){
     if(!group || group.bucket!==bucket || group.segment!==segment){
       if(previous && (counterDrop || (interrupted && p[0]-previous[0]>Math.max(gap,width*1.5))))segment++;
       group={bucket,segment,from:sourceWidth?(p[4]?.from ?? Math.floor(p[0]/3600)*3600):p[0],to:p[0],
-        sum:0,count:0,value:p[1],width,hasGap:false};
+        sum:0,count:0,value:p[1],width,hasGap:false,min:Infinity,max:-Infinity};
       points.push([p[0],p[1],count,width,group]);
     } else if(interrupted)group.hasGap=true;
+    group.min=Math.min(group.min,p[4]?.min ?? p[1]);group.max=Math.max(group.max,p[4]?.max ?? p[1]);
     group.sum+=p[1]*count;group.count+=count;group.value=p[1];group.to=p[0];
     const view=points.at(-1);
     view[0]=p[0];view[1]=item.kind==='numeric'?group.sum/group.count:group.value;view[2]=group.count;
@@ -450,6 +511,7 @@ function displayTrace(item,raw,resolution){
 }
 function draw() {
   renderPeriodTotals();
+  if(el('chart-range')){const w=chartWindow();el('chart-range').textContent='Berlin · '+stamp(w.start)+' bis '+stamp(w.end)+(periodSelect.value==='custom'?' · fester Ausschnitt':'');}
   const selected = series.filter(item => item.input.checked);
   el('series-count').textContent = selected.length + ' ausgewählt';
   const {start,end} = chartWindow();
@@ -480,9 +542,9 @@ function draw() {
     const key = trace.kind === 'binary' ? 'Status' : trace.unit || 'Wert';
     if (!axes.has(key)) axes.set(key, {key, min: Infinity, max: -Infinity});
     const axis = axes.get(key);
-    for (const [, value] of trace.points) {
-      axis.min = Math.min(axis.min, value);
-      axis.max = Math.max(axis.max, value);
+    for (const [, value,,,detail] of trace.points) {
+      axis.min = Math.min(axis.min, value,detail.min ?? value);
+      axis.max = Math.max(axis.max, value,detail.max ?? value);
     }
     trace.scale = axis;
   }
@@ -532,7 +594,7 @@ function draw() {
     return;
   }
   const first = Math.min(...visible.map(trace => trace.points[0][0]));
-  const chartStart = Math.min(first, end - 60);
+  const chartStart = start;
   const bottom = h - 26;
   const top = 27, right = w - 16;
   const x = t => left + (t - chartStart) / (end - chartStart) * (right - left);
@@ -557,7 +619,7 @@ function draw() {
   for (let i = 0; i <= tickCount; i++) {
     const t = chartStart + (end - chartStart) * i / tickCount;
     ctx.textAlign = i === 0 ? 'left' : i === tickCount ? 'right' : 'center';
-    ctx.fillText(stamp(t), x(t), h - 4);
+    ctx.fillText(end-start>60*86400?displayDate(t):stamp(t), x(t), h - 4);
   }
   for (const trace of visible) {
     const {min, max} = trace.scale;
@@ -565,6 +627,7 @@ function draw() {
     ctx.strokeStyle = ctx.fillStyle = trace.color;
     ctx.lineWidth = 2;
     ctx.setLineDash([]);
+    if(trace.kind==='numeric'){ctx.globalAlpha=.35;ctx.lineWidth=1;for(const [t,,,,d] of trace.points){if(d.min<d.max){ctx.beginPath();ctx.moveTo(x(t),y(d.min));ctx.lineTo(x(t),y(d.max));ctx.stroke();}}ctx.globalAlpha=1;ctx.lineWidth=2;}
     ctx.beginPath();
     trace.points.forEach(([t, value], i) => {
       const previous = trace.points[i - 1];
@@ -591,7 +654,7 @@ function draw() {
   const notes = ['Berlin · ' + stamp(first) + ' bis ' + stamp(end)];
   if (first > start + 600) notes.push('Nur der verfügbare Teil des Zeitraums ist dargestellt');
   if (axes.size > 1) notes.push('Jede Einheit hat ihre eigene Höhenskala');
-  notes.push('Darstellung in Fenstern von '+resolutionLabel(resolution)+' · Temperaturen als Mittelwert, Zustände und Zähler als letzter Stand');
+  notes.push('Darstellung in Fenstern von '+resolutionLabel(resolution)+' · Temperaturen als Mittelwert mit Min/Max-Spanne, Zustandswechsel bleiben erhalten, Zähler als letzter Stand');
   const oil=traces.find(t=>t.archiveKey==='0x7574' && t.resetAt);
   if(oil)notes.push('Ölkurve ab Zählerabfall am '+stamp(oil.resetAt)+' · frühere Stände im JSON-Export');
   notes.push('Linien verbinden Messpunkte innerhalb ihres Abfrageintervalls. Längere Ausfälle bleiben als Lücke sichtbar');
@@ -645,6 +708,7 @@ function inspect(target) {
     when.style.cssText='display:block;color:var(--muted);margin-top:3px';
     when.textContent=averaged?count+(count===1?' Messung · ':' Messungen · ')+stamp(detail.from)+' bis '+stamp(detail.to):
       (trace.step && count>1?'Letzter Stand · ':'Messung · ')+stamp(detail.to);
+    if(trace.kind==='numeric' && detail.min<detail.max)when.textContent+=' · Min '+display(detail.min,trace.unit)+' / Max '+display(detail.max,trace.unit);
     if(detail.hasGap)when.textContent+=' · Datenlücke im Fenster';
     row.append(when);
     tip.append(row);
@@ -776,7 +840,7 @@ function renderHardware(state) {
 async function refreshHardware() {
 
   try {
-    if (realtimeHealthy() && hardwareState) return;
+    // Refresh metadata too: a profile may be identified after WebSocket startup.
     const [stateResponse, historyResponse] = await Promise.all([
       fetch('/api/hardware', {cache:'no-store', signal:AbortSignal.timeout(8000)}),
       fetch('/api/hardware/history', {cache:'no-store', signal:AbortSignal.timeout(8000)})
@@ -788,7 +852,7 @@ async function refreshHardware() {
   } catch {
     el('hardware-status').textContent = 'Hardwarestatus gerade nicht abrufbar · angezeigte Werte können veraltet sein';
   } finally {
-    setTimeout(refreshHardware, 10000);
+    setTimeout(refreshHardware, 30000);
   }
 }
 const exportDate = el('export-date');
@@ -799,6 +863,7 @@ function updateExportLink() {
 exportDate.addEventListener('change', updateExportLink);
 updateExportLink();
 periodSelect.addEventListener('change', () => {
+  if(periodSelect.value==='custom' && !customWindow){try{customWindow=parseChartRange(el('chart-from').value,el('chart-until').value,el('chart-fold').value);}catch{}}
   scheduleArchive();
   saveChartPreferences();
   hideInspection();

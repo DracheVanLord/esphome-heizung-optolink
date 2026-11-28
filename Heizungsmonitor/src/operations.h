@@ -128,7 +128,7 @@ String probeJson(const ProbeReading& p) {
 void systemReport() {
     String j; j.reserve(1800);
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
-    j=String("{\"version\":\"2.3.0\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
+    j=String("{\"version\":\"2.3.1\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
       ",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load()+
       ",\"rssi\":"+WiFi.RSSI()+",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
       ",\"largestHeapBlock\":"+ESP.getMaxAllocHeap()+",\"sd\":"+(sdReady?"true":"false")+
@@ -230,7 +230,7 @@ void archiveInventory(){
             if(visited>=unsigned(skip)+48){more=true;f.close();break;}
             if(visited++>=unsigned(skip)){
                 String n=f.name();
-                if(archiveName(n,"codes-",".json") || archiveName(n,"boot-",".csv") || archiveName(n,"clock-",".json")){
+                if((n.length()==14 && n.endsWith(".csv") && n[4]=='-' && n[7]=='-') || archiveName(n,"codes-",".json") || archiveName(n,"boot-",".csv") || archiveName(n,"clock-",".json")){
                     if(emitted++)json+=',';
                     json+="[\""+n+"\","+String(f.size())+"]";
                 }

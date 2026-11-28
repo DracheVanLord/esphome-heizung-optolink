@@ -89,7 +89,7 @@ const ctx=new Proxy({strokeStyle:'',moveTo(){if(this.strokeStyle==='#oil')moves.
 const oil={input:{checked:true},name:'Ölverbrauch',kind:'counter',unit:'l',color:'#oil',maxGap:5430,step:true};
 vm.runInNewContext(drawCode+'draw();',{
   ...view,
-  series:[oil],chartWindow:()=>({start:0,end:7200}),chartPoints:()=>[[1,100],[1801,101],[3601,102]],
+  periodSelect:{value:'7200'},series:[oil],chartWindow:()=>({start:0,end:7200}),chartPoints:()=>[[1,100],[1801,101],[3601,102]],
   el(id){
     if(!nodes.has(id))nodes.set(id,{style:{},replaceChildren(){},append(){},clientWidth:800,clientHeight:300,getContext:()=>ctx});
     return nodes.get(id);
@@ -148,3 +148,24 @@ const dates=view.displayTrace(temps,[[date-5400,10],[date-1800,20]],86400);
 assert.equal(dates.points.length,2); // 23:30 and 00:30 Berlin, same UTC date
 assert.equal(view.displayBucket(Date.parse('2026-03-29T12:00:00Z')/1000,86400),Date.parse('2026-03-28T23:00:00Z')/1000);
 console.log('Adaptive resolution, oil scale segment and nearest hover for all series passed');
+
+const dateFns=vm.runInNewContext(script.slice(script.indexOf('function berlinWall('),script.indexOf('try{if(preferences.custom)'))+'({berlinWall,berlinEpoch,parseChartRange});');
+assert.equal(dateFns.berlinEpoch('2026-11-28T12:00'),Date.parse('2026-11-28T11:00:00Z')/1000);
+assert.equal(dateFns.berlinEpoch('2026-07-01T12:00'),Date.parse('2026-07-01T10:00:00Z')/1000);
+assert.throws(()=>dateFns.berlinEpoch('2026-03-29T02:30'),/existiert nicht/);
+assert.throws(()=>dateFns.berlinEpoch('2026-02-30T12:00'),/existiert nicht/);
+assert.equal(dateFns.berlinEpoch('2026-10-25T02:30','later')-dateFns.berlinEpoch('2026-10-25T02:30'),3600);
+assert.throws(()=>dateFns.parseChartRange('2026-11-28T12:00','2026-11-28T11:00'),/Ende/);
+const spike=view.displayTrace(temps,[[0,20],[60,90],[120,20]],300);
+assert.equal(spike.points[0][4].max,90);
+assert.equal(spike.points[0][4].min,20);
+assert.equal(spike.points[0][1],130/3);
+const pulse=view.displayTrace({kind:'binary',maxGap:180},[[0,0],[30,1],[60,0]],3600);
+assert.deepEqual(Array.from(pulse.points,p=>p[1]),[0,1,0]);
+const hourlyFns=vm.runInNewContext(script.slice(script.indexOf('function isStateKey('),script.indexOf('async function archiveFetch('))+'({archiveLine,chartPoints});',{
+  archivedRoomRows:null,archive:new Map(),bootArchives:new Map(),utcDay:x=>Math.floor(x/86400)*86400,daySeconds:86400
+});
+const older={series:new Map(),hourly:true};
+for(const [at,v] of [[0,0],[30,1],[60,0]])hourlyFns.archiveLine(older,new Date((t+at)*1000).toISOString()+',optolink,0x0842,'+v+',Status');
+assert.deepEqual(Array.from(Array.from(older.series.get('0x0842').values())[0].edges,p=>p[1]),[0,1,0]);
+console.log('Berlin custom range, DST ambiguity, temperature spikes and short state transitions passed');
