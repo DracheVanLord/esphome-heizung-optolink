@@ -59,3 +59,5 @@ Temperaturen teilen sich eine Grad-Celsius-Skala. Bei mehreren Einheiten wird pr
 Ein Push auf `main` mit Änderungen in diesem Ordner startet den Workflow **ESP32 Dashboard Firmware**. Der Workflow lässt sich auch manuell im Actions-Tab starten. Das Artefakt des neuesten erfolgreichen Laufs enthält `esp32-dashboard-full.bin` für Flash-Adresse `0x0`, `firmware.bin` für die App-Partition bei `0x10000` und SHA-256-Prüfsummen.
 
 Der öffentliche Build verwendet die leere WLAN-Vorlage. Für Betrieb im eigenen WLAN lokal mit der ignorierten `include/wifi_secrets.h` neu bauen und per USB flashen. Die Pipeline installiert keine Firmware auf dem Gerät.
+
+Für ein Update eines bereits eingerichteten ESP bei unverändertem Board und Partitionslayout die App-Datei `firmware.bin` bei `0x10000` oder den normalen PlatformIO-Upload verwenden. Das vollständige Image bei `0x0` ist für eine passende Erstinstallation bestimmt und kann auch den Bereich gespeicherter Einstellungen überschreiben. Vor Änderungen am Partitionslayout Daten und Einstellungen sichern. Der hier durchgeführte Abschluss-Upload hat ausschließlich die App-Partition aktualisiert.

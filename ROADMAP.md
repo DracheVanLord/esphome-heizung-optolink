@@ -178,4 +178,4 @@ Prüfergebnis 2.3.5: Build erfolgreich (RAM 20,6 %, Flash 68,9 %), USB-App-Über
 | 4 | e64f342 | Authentifizierte normale Vorschau, echte Übertragung gesperrt |
 | 5 | df5e206 | Zusätzliche Expertenvorschau, Sperrliste und Tests in CI |
 
-Die zusätzliche HTTP-Korrektur folgt als eigener Commit. Öffentliche Quellen wurden auf lokale WLAN-Secrets, privaten Wartungsschlüssel und Build-Dateien geprüft; diese sind nicht enthalten. Die seit Entwicklungsbeginn zusätzlich im Fork veröffentlichten Roadmap-Änderungen werden beim Zusammenführen erhalten. Es erfolgt kein Force-Push.
+Die zusätzliche HTTP-Korrektur ist in a417039 gesichert; 4afa30f führt die zwischenzeitliche GitHub-Roadmap zusammen. Öffentliche Quellen wurden auf lokale WLAN-Secrets, privaten Wartungsschlüssel und Build-Dateien geprüft; diese sind nicht enthalten. Die seit Entwicklungsbeginn zusätzlich im Fork veröffentlichten Roadmap-Änderungen werden beim Zusammenführen erhalten. Es erfolgt kein Force-Push.
