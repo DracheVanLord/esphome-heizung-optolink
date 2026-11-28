@@ -345,6 +345,8 @@ Die Füllstandsmessung am Erdtank (pneumatisch, eigener ESP32) ist ein **eigenes
 
 ## 9. Offene Punkte, nächste Schritte, Termine
 
+Die Aufgaben für das Webdashboard des eigenständigen ESP32-Heizungsmonitors stehen in der [Entwicklungsroadmap](ROADMAP.md).
+
 | Wann | Was |
 |---|---|
 | 14.10.2026 | Selbsttest des Startalarms auswerten (läuft automatisch beim nächsten Brennerstart) |
