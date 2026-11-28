@@ -169,3 +169,23 @@ const older={series:new Map(),hourly:true};
 for(const [at,v] of [[0,0],[30,1],[60,0]])hourlyFns.archiveLine(older,new Date((t+at)*1000).toISOString()+',optolink,0x0842,'+v+',Status');
 assert.deepEqual(Array.from(Array.from(older.series.get('0x0842').values())[0].edges,p=>p[1]),[0,1,0]);
 console.log('Berlin custom range, DST ambiguity, temperature spikes and short state transitions passed');
+
+const docs=JSON.parse(readFileSync(new URL('../data/coding_docs.json',import.meta.url),'utf8'));
+const catalog=vm.runInNewContext(script.slice(script.indexOf('const catalog='),script.indexOf('const serviceTime='))+'catalog;');
+const coding=vm.runInNewContext(script.slice(script.indexOf('function codeInfo('),script.indexOf('function renderCodes('))+'({codeInfo,factoryValue,codingRows,codingCategory});',{catalog,codingDocs:docs});
+const rows={profile:'V200KW2',values:catalog.map(()=>[1,123]),supported:catalog.map((_,i)=>i%2===0)};
+assert.ok(coding.codingRows(rows).every(x=>x.i%2===0));
+assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x37C6')),75);
+assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x7790')),128);
+assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x7700')),null);
+assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x5713')),null);
+assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x27A7')),null);
+assert.ok(coding.codingRows(rows,'Frostschutz').length>0);
+assert.ok(coding.codingRows(rows,'','Zirkulation').every(x=>x.row[1].startsWith('0x67')));
+assert.ok(coding.codingRows(rows,'','',true).every(x=>x.factory!==null && x.value!==Number(x.factory)));
+for(const d of Object.values(docs.codes)){
+ assert.ok(d.page>=94 && d.page<=111);assert.equal(d.write_enabled,false);
+ assert.ok(d.meaning && d.title && d.evidence==='manual');
+ if(d.range)assert.ok(d.range[0]<=d.range[1]);
+}
+console.log('Coding documentation, source pages, scoped defaults and search/filter passed');

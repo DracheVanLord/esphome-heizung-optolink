@@ -1,0 +1,2109 @@
+{
+  "schema": 1,
+  "source": {
+    "url": "https://www.intec-heizung.de/media/pdf/25/11/3c/Viessmann-Vitotronic-200-KW2-Montage-und-Serviceanleitung.pdf",
+    "title": "Vitotronic 200 Typ KW2 · Montage- und Serviceanleitung 5851 296 · 9/2002",
+    "scope": "Dokumentierte KW2-Werte dieser Ausgabe; keine Bestätigung jeder späteren Geräte-/Kesselvariante. Rohwerte, wenn nicht anders angegeben.",
+    "checked": "2026-11-28"
+  },
+  "codes": {
+    "00": {
+      "page": 94,
+      "title": "Anlagenschema",
+      "factory": null,
+      "meaning": "Bestimmt die vorhandenen Heizkreise und die Trinkwasserbereitung.",
+      "options": [
+        [
+          1,
+          "A1 ohne Warmwasser"
+        ],
+        [
+          2,
+          "A1 mit Warmwasser"
+        ],
+        [
+          3,
+          "M2 ohne Warmwasser"
+        ],
+        [
+          4,
+          "M2 mit Warmwasser"
+        ],
+        [
+          5,
+          "A1 und M2 ohne Warmwasser"
+        ],
+        [
+          6,
+          "A1 und M2 mit Warmwasser"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Werkzustand hängt von der angeschlossenen Anlage ab.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "02": {
+      "page": 94,
+      "title": "Brennertyp",
+      "factory": 0,
+      "meaning": "Passt die Regelung an die Brennerausführung an.",
+      "options": [
+        [
+          0,
+          "Eine Stufe"
+        ],
+        [
+          1,
+          "Zwei Stufen"
+        ],
+        [
+          2,
+          "Modulierend"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "Nur entsprechend der tatsächlich eingebauten Brennerausführung.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "03": {
+      "page": 94,
+      "title": "Brennstoffart",
+      "factory": 0,
+      "meaning": "Wählt den Brennstoff.",
+      "options": [
+        [
+          0,
+          "Gas"
+        ],
+        [
+          1,
+          "Öl"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "Die Anleitung bezeichnet den Wechsel auf Öl als nicht rückstellbar. Gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "04": {
+      "page": 95,
+      "title": "Brennerschalthysterese",
+      "factory": 0,
+      "meaning": "Legt fest, wie die Brennerschaltdifferenz bestimmt wird.",
+      "options": [
+        [
+          0,
+          "Fest 4 K"
+        ],
+        [
+          1,
+          "ERB50: bedarfsabhängig 6–12 K"
+        ],
+        [
+          2,
+          "ERB80: bedarfsabhängig 6–20 K"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "05": {
+      "page": 95,
+      "title": "Kesseltemperaturdifferenz",
+      "factory": 8,
+      "meaning": "Temperaturdifferenz als Regelungsparameter.",
+      "options": [],
+      "range": [
+        0,
+        40
+      ],
+      "unit": "K",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "06": {
+      "page": 95,
+      "title": "Kesseltemperaturbegrenzung",
+      "factory": 85,
+      "meaning": "Begrenzt den Kesselwassersollwert.",
+      "options": [],
+      "range": [
+        20,
+        130
+      ],
+      "unit": "°C",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "",
+      "safety": "Sicherheitsrelevante Anlagenbegrenzung; keine Schreibfreigabe.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "13": {
+      "page": 95,
+      "title": "Ausschaltdifferenz",
+      "factory": 6,
+      "meaning": "Abschaltdifferenz oberhalb des Kesselwassersollwerts.",
+      "options": [
+        [
+          0,
+          "Ohne zusätzliche Differenz"
+        ]
+      ],
+      "range": [
+        1,
+        20
+      ],
+      "unit": "K",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Werkangabe gilt für Vitocrossal; für andere Kessel nicht bestätigt.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "1F": {
+      "page": 95,
+      "title": "Wartungsgrenze eines optionalen Sensors",
+      "factory": 0,
+      "meaning": "Optionale temperaturabhängige Wartungsmeldung.",
+      "options": [
+        [
+          0,
+          "Überwachung aus"
+        ]
+      ],
+      "range": [
+        1,
+        500
+      ],
+      "unit": "°C",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur mit zugehörigem Abgassensor; an dieser Anlage nicht verbaut.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "21": {
+      "page": 95,
+      "title": "Brennerstunden bis Wartung",
+      "factory": 0,
+      "meaning": "Wartungsschwelle für die Brennerlaufzeit.",
+      "options": [
+        [
+          0,
+          "Keine laufzeitabhängige Meldung"
+        ]
+      ],
+      "range": [
+        1,
+        9999
+      ],
+      "unit": "h",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "23": {
+      "page": 95,
+      "title": "Wartungsintervall",
+      "factory": 0,
+      "meaning": "Zeitintervall für eine Wartungserinnerung.",
+      "options": [
+        [
+          0,
+          "Kein zeitabhängiges Intervall"
+        ]
+      ],
+      "range": [
+        1,
+        24
+      ],
+      "unit": "Monate",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "24": {
+      "page": 96,
+      "title": "Wartungsmeldung",
+      "factory": 0,
+      "meaning": "Status der Wartungsanzeige.",
+      "options": [
+        [
+          0,
+          "Keine Wartungsanzeige"
+        ],
+        [
+          1,
+          "Wartungsanzeige aktiv"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Wird automatisch gesetzt und nach der Wartung manuell zurückgesetzt.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "26": {
+      "page": 96,
+      "title": "Brennstoffdurchsatz Stufe 1",
+      "factory": 0,
+      "meaning": "Grundlage der Verbrauchszählung; eine Rohwertstufe entspricht 0,1 l/h beziehungsweise gal/h.",
+      "options": [
+        [
+          0,
+          "Keine Verbrauchszählung"
+        ]
+      ],
+      "range": [
+        1,
+        9999
+      ],
+      "unit": "l/h bzw. gal/h",
+      "raw_step": 1,
+      "factor": 0.1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "29": {
+      "page": 96,
+      "title": "Brennstoffdurchsatz Stufe 2",
+      "factory": 0,
+      "meaning": "Grundlage der Verbrauchszählung; eine Rohwertstufe entspricht 0,1 l/h beziehungsweise gal/h.",
+      "options": [
+        [
+          0,
+          "Keine Verbrauchszählung"
+        ]
+      ],
+      "range": [
+        1,
+        9999
+      ],
+      "unit": "l/h bzw. gal/h",
+      "raw_step": 1,
+      "factor": 0.1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "28": {
+      "page": 96,
+      "title": "Intervallzündung",
+      "factory": 0,
+      "meaning": "Optionale zeitgesteuerte Brenneraktivierung.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ],
+        [
+          1,
+          "Nach fünf Stunden 30 Sekunden Brennerbetrieb"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "Verändert den Brennerbetrieb; gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "32": {
+      "page": 96,
+      "title": "Externer Kesselsollwert",
+      "factory": 70,
+      "meaning": "Mindestanforderung bei externem Brennersignal.",
+      "options": [],
+      "range": [
+        0,
+        127
+      ],
+      "unit": "°C",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur mit Schaltmodul-V; mechanischen Temperaturregler berücksichtigen.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "33": {
+      "page": 96,
+      "title": "Pumpen bei externer Anforderung",
+      "factory": 0,
+      "meaning": "Verhalten bei externer Brenneranforderung.",
+      "options": [
+        [
+          0,
+          "Pumpen und Mischer regeln weiter"
+        ],
+        [
+          1,
+          "Pumpen aus und Mischer schließen"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Nur mit Schaltmodul-V.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "10": {
+      "page": 97,
+      "title": "Zuschaltintegral Heizbetrieb",
+      "factory": 20,
+      "meaning": "Verzögerung zwischen den Brennerstufen; Rohwert × 128 Ks.",
+      "options": [],
+      "range": [
+        0,
+        199
+      ],
+      "unit": "Ks",
+      "raw_step": 1,
+      "factor": 128,
+      "condition": "Nur zweistufiger Brenner.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "11": {
+      "page": 97,
+      "title": "Zuschaltintegral Speicherladung",
+      "factory": 20,
+      "meaning": "Verzögerung zwischen den Brennerstufen; Rohwert × 128 Ks.",
+      "options": [],
+      "range": [
+        0,
+        199
+      ],
+      "unit": "Ks",
+      "raw_step": 1,
+      "factor": 128,
+      "condition": "Nur zweistufiger Brenner.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "12": {
+      "page": 97,
+      "title": "Abschaltintegral",
+      "factory": 20,
+      "meaning": "Verzögerung zwischen den Brennerstufen; Rohwert × 128 Ks.",
+      "options": [],
+      "range": [
+        0,
+        199
+      ],
+      "unit": "Ks",
+      "raw_step": 1,
+      "factor": 128,
+      "condition": "Nur zweistufiger Brenner.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "15": {
+      "page": 97,
+      "title": "Brennerstellantrieb",
+      "factory": 15,
+      "meaning": "Passt die Regelung eines modulierenden Brenners an den Kessel an.",
+      "options": [],
+      "range": [
+        7,
+        180
+      ],
+      "unit": "s",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Modulierender Brenner; Werkangaben der Anleitung auf Vitocrossal abgestimmt.",
+      "safety": "Fachparameter des Brenners; gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "16": {
+      "page": 97,
+      "title": "Offset der Anfahroptimierung",
+      "factory": 6,
+      "meaning": "Passt die Regelung eines modulierenden Brenners an den Kessel an.",
+      "options": [],
+      "range": [
+        0,
+        15
+      ],
+      "unit": "K",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Modulierender Brenner; Werkangaben der Anleitung auf Vitocrossal abgestimmt.",
+      "safety": "Fachparameter des Brenners; gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "17": {
+      "page": 97,
+      "title": "Verstärkung des Brennerreglers",
+      "factory": 12,
+      "meaning": "Passt die Regelung eines modulierenden Brenners an den Kessel an.",
+      "options": [],
+      "range": [
+        0,
+        255
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Modulierender Brenner; Werkangaben der Anleitung auf Vitocrossal abgestimmt.",
+      "safety": "Fachparameter des Brenners; gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "18": {
+      "page": 97,
+      "title": "Nachstellzeit des Brennerreglers",
+      "factory": 300,
+      "meaning": "Passt die Regelung eines modulierenden Brenners an den Kessel an.",
+      "options": [],
+      "range": [
+        1,
+        1000
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Modulierender Brenner; Werkangaben der Anleitung auf Vitocrossal abgestimmt.",
+      "safety": "Fachparameter des Brenners; gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "1A": {
+      "page": 97,
+      "title": "Dauer der Anfahroptimierung",
+      "factory": 6,
+      "meaning": "Passt die Regelung eines modulierenden Brenners an den Kessel an.",
+      "options": [],
+      "range": [
+        0,
+        60
+      ],
+      "unit": "min",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Modulierender Brenner; Werkangaben der Anleitung auf Vitocrossal abgestimmt.",
+      "safety": "Fachparameter des Brenners; gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "55": {
+      "page": 98,
+      "title": "Speicherladeverfahren",
+      "factory": 0,
+      "meaning": "Regelverfahren der Warmwasserspeicherladung.",
+      "options": [
+        [
+          0,
+          "Feste Hysterese ±2,5 K"
+        ],
+        [
+          1,
+          "Adaptive Speicherladung"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "56": {
+      "page": 98,
+      "title": "Warmwasser-Einstellbereich",
+      "factory": 0,
+      "meaning": "Legt den zulässigen Sollwertbereich fest.",
+      "options": [
+        [
+          0,
+          "10–60 °C"
+        ],
+        [
+          1,
+          "10–95 °C"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "Zulässige Speichertemperatur, Verbrühschutz und mechanischen Regler beachten. Gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "58": {
+      "page": 98,
+      "title": "Zweiter Warmwassersollwert",
+      "factory": 0,
+      "meaning": "Zusatzfunktion der Warmwasserbereitung.",
+      "options": [
+        [
+          0,
+          "Zusatzfunktion aus"
+        ]
+      ],
+      "range": [
+        1,
+        95
+      ],
+      "unit": "°C",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Codierung 56 und Zusatzfunktion auf Seite 59 beachten.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "59": {
+      "page": 98,
+      "title": "Warmwasser-Einschaltdifferenz",
+      "factory": 0,
+      "meaning": "Verschiebt den Start der Speicherladung unter den Sollwert.",
+      "options": [
+        [
+          0,
+          "Einschalten −2,5 K, Ausschalten +2,5 K"
+        ]
+      ],
+      "range": [
+        1,
+        10
+      ],
+      "unit": "K",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "60": {
+      "page": 98,
+      "title": "Kesselüberhöhung bei Speicherladung",
+      "factory": 20,
+      "meaning": "Temperaturabstand zwischen Kessel und Warmwassersollwert während der Ladung.",
+      "options": [],
+      "range": [
+        10,
+        50
+      ],
+      "unit": "K",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "61": {
+      "page": 98,
+      "title": "Start der Speicherladepumpe",
+      "factory": 0,
+      "meaning": "Einschaltverhalten der Ladepumpe.",
+      "options": [
+        [
+          0,
+          "Abhängig von Kesseltemperatur"
+        ],
+        [
+          1,
+          "Sofort einschalten"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "62": {
+      "page": 99,
+      "title": "Nachlauf der Speicherladepumpe",
+      "factory": 10,
+      "meaning": "Lässt die Pumpe nach der Speicherladung weiterlaufen.",
+      "options": [
+        [
+          0,
+          "Kein Nachlauf"
+        ]
+      ],
+      "range": [
+        1,
+        15
+      ],
+      "unit": "min",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "64": {
+      "page": 99,
+      "title": "Warmwasser im Partybetrieb",
+      "factory": 2,
+      "meaning": "Warmwasser und Zirkulation während des Partybetriebs.",
+      "options": [
+        [
+          0,
+          "Keine Warmwasserbereitung, Zirkulation aus"
+        ],
+        [
+          1,
+          "Nach Zeitprogramm"
+        ],
+        [
+          2,
+          "Warmwasser freigegeben, Zirkulation ein"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "66": {
+      "page": 99,
+      "title": "Bedienorte für Warmwassersollwert",
+      "factory": 4,
+      "meaning": "Legt fest, wo der Sollwert einstellbar ist.",
+      "options": [
+        [
+          0,
+          "Bedieneinheit"
+        ],
+        [
+          1,
+          "Bedieneinheit und Fernbedienung A1"
+        ],
+        [
+          2,
+          "Bedieneinheit und Fernbedienung M2"
+        ],
+        [
+          4,
+          "Bedieneinheit und vorhandene Vitotrol 300"
+        ],
+        [
+          5,
+          "Fernbedienung A1"
+        ],
+        [
+          6,
+          "Fernbedienung M2"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "70": {
+      "page": 99,
+      "title": "Zirkulationsfreigabe",
+      "factory": 0,
+      "meaning": "Verknüpft das Zirkulationszeitprogramm mit der Warmwasserfreigabe.",
+      "options": [
+        [
+          0,
+          "Warmwasserfreigabe und Zeitprogramm"
+        ],
+        [
+          1,
+          "Nur Zeitprogramm"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "71": {
+      "page": 100,
+      "title": "Zirkulation beim ersten Sollwert",
+      "factory": 0,
+      "meaning": "Verhalten während einer Ladung auf den ersten Warmwassersollwert.",
+      "options": [
+        [
+          0,
+          "Zeitprogramm"
+        ],
+        [
+          1,
+          "Während dieser Ladung aus"
+        ],
+        [
+          2,
+          "Während dieser Ladung ein"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "72": {
+      "page": 100,
+      "title": "Zirkulation beim zweiten Sollwert",
+      "factory": 0,
+      "meaning": "Verhalten während einer Ladung auf den zweiten Warmwassersollwert.",
+      "options": [
+        [
+          0,
+          "Zeitprogramm"
+        ],
+        [
+          1,
+          "Während dieser Ladung aus"
+        ],
+        [
+          2,
+          "Während dieser Ladung ein"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "73": {
+      "page": 100,
+      "title": "Zirkulationsintervalle",
+      "factory": 0,
+      "meaning": "Taktung innerhalb des freigegebenen Zeitprogramms.",
+      "options": [
+        [
+          0,
+          "Zeitprogramm"
+        ],
+        [
+          1,
+          "1 × 5 Minuten je Stunde"
+        ],
+        [
+          2,
+          "2 × 5 Minuten je Stunde"
+        ],
+        [
+          3,
+          "3 × 5 Minuten je Stunde"
+        ],
+        [
+          4,
+          "4 × 5 Minuten je Stunde"
+        ],
+        [
+          5,
+          "5 × 5 Minuten je Stunde"
+        ],
+        [
+          6,
+          "6 × 5 Minuten je Stunde"
+        ],
+        [
+          7,
+          "Durchgehend ein"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "74": {
+      "page": 100,
+      "title": "Zirkulation per externem Kontakt",
+      "factory": 5,
+      "meaning": "Laufzeit nach Betätigung des externen Kontakts.",
+      "options": [],
+      "range": [
+        0,
+        15
+      ],
+      "unit": "min",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur mit Schaltmodul-V.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "75": {
+      "page": 100,
+      "title": "Zirkulation im Sparbetrieb",
+      "factory": 0,
+      "meaning": "Zirkulation während des Sparbetriebs.",
+      "options": [
+        [
+          0,
+          "Nach Zeitprogramm"
+        ],
+        [
+          1,
+          "Aus"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "7F": {
+      "page": 101,
+      "title": "Gebäudeart",
+      "factory": 1,
+      "meaning": "Zuordnung von Ferien- und Warmwasserzeitprogrammen.",
+      "options": [
+        [
+          0,
+          "Mehrparteienhaus; separate Heizkreisprogramme möglich"
+        ],
+        [
+          1,
+          "Einfamilienhaus"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Warmwasserzuordnung siehe Seite 60.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "80": {
+      "page": 101,
+      "title": "Verzögerung der Störmeldung",
+      "factory": 1,
+      "meaning": "Mindestdauer einer Störung vor der Meldung; Rohwert × 5 Sekunden.",
+      "options": [
+        [
+          0,
+          "Ohne Verzögerung"
+        ]
+      ],
+      "range": [
+        1,
+        199
+      ],
+      "unit": "s",
+      "raw_step": 1,
+      "factor": 5,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "81": {
+      "page": 101,
+      "title": "Sommer-/Winterzeit",
+      "factory": 1,
+      "meaning": "Zeitumstellung und Erkennung eines Funkuhrmoduls.",
+      "options": [
+        [
+          0,
+          "Manuelle Umstellung"
+        ],
+        [
+          1,
+          "Automatische Umstellung"
+        ],
+        [
+          2,
+          "Funkuhrmodul automatisch erkannt"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "82": {
+      "page": 101,
+      "title": "Sommerzeit: Monat",
+      "factory": 3,
+      "meaning": "Kalenderregel für die Zeitumstellung.",
+      "options": [],
+      "range": [
+        1,
+        12
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur bei Codierung 81:1.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "83": {
+      "page": 101,
+      "title": "Sommerzeit: Woche",
+      "factory": 5,
+      "meaning": "Kalenderregel für die Zeitumstellung.",
+      "options": [
+        [
+          5,
+          "Letzte Woche"
+        ]
+      ],
+      "range": [
+        1,
+        5
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur bei Codierung 81:1.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "84": {
+      "page": 101,
+      "title": "Sommerzeit: Wochentag",
+      "factory": 7,
+      "meaning": "Kalenderregel für die Zeitumstellung.",
+      "options": [
+        [
+          1,
+          "Montag"
+        ],
+        [
+          7,
+          "Sonntag"
+        ]
+      ],
+      "range": [
+        1,
+        7
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur bei Codierung 81:1.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "85": {
+      "page": 101,
+      "title": "Winterzeit: Monat",
+      "factory": 10,
+      "meaning": "Kalenderregel für die Zeitumstellung.",
+      "options": [],
+      "range": [
+        1,
+        12
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur bei Codierung 81:1.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "86": {
+      "page": 101,
+      "title": "Winterzeit: Woche",
+      "factory": 5,
+      "meaning": "Kalenderregel für die Zeitumstellung.",
+      "options": [
+        [
+          5,
+          "Letzte Woche"
+        ]
+      ],
+      "range": [
+        1,
+        5
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur bei Codierung 81:1.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "87": {
+      "page": 102,
+      "title": "Winterzeit: Wochentag",
+      "factory": 7,
+      "meaning": "Kalenderregel für die Zeitumstellung.",
+      "options": [
+        [
+          1,
+          "Montag"
+        ],
+        [
+          7,
+          "Sonntag"
+        ]
+      ],
+      "range": [
+        1,
+        7
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur bei Codierung 81:1.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "89": {
+      "page": 102,
+      "title": "KM-BUS-Erkennung",
+      "factory": 1,
+      "meaning": "Automatische Erkennung angeschlossener Teilnehmer.",
+      "options": [
+        [
+          0,
+          "Teilnehmererkennung aus"
+        ],
+        [
+          1,
+          "Teilnehmererkennung ein"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "8A": {
+      "page": 102,
+      "title": "Sichtbarkeit von Codierungen",
+      "factory": 175,
+      "meaning": "Welche Codierungen das lokale Reglerdisplay anbietet.",
+      "options": [
+        [
+          175,
+          "Passend zu Anlage und Zubehör"
+        ],
+        [
+          176,
+          "Alle Codierungen anzeigen"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "8E": {
+      "page": 102,
+      "title": "Bedienorte für Störmeldungen",
+      "factory": 4,
+      "meaning": "Anzeige und Quittierung von Störungen.",
+      "options": [
+        [
+          0,
+          "Bedieneinheit"
+        ],
+        [
+          1,
+          "Bedieneinheit und Fernbedienung A1"
+        ],
+        [
+          2,
+          "Bedieneinheit und Fernbedienung M2"
+        ],
+        [
+          4,
+          "Bedieneinheit und vorhandene Fernbedienungen"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "90": {
+      "page": 102,
+      "title": "Außentemperatur-Zeitkonstante",
+      "factory": 128,
+      "meaning": "Größere Werte bewirken langsamere Anpassung an Außentemperaturänderungen; Rohwert × 10 Minuten.",
+      "options": [],
+      "range": [
+        0,
+        199
+      ],
+      "unit": "min",
+      "raw_step": 1,
+      "factor": 10,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "93": {
+      "page": 102,
+      "title": "Weitergabe von Wartungsmeldungen",
+      "factory": 0,
+      "meaning": "Einfluss von Wartung beziehungsweise SP-Betrieb auf die Sammelstörung.",
+      "options": [
+        [
+          0,
+          "Keine Weitergabe"
+        ],
+        [
+          1,
+          "Auf Sammelstörung weitergeben"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "94": {
+      "page": 102,
+      "title": "Schaltmodul-V",
+      "factory": 0,
+      "meaning": "Erkennung der Anschlusserweiterung.",
+      "options": [
+        [
+          0,
+          "Nicht vorhanden"
+        ],
+        [
+          2,
+          "Vorhanden, automatisch erkannt"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "95": {
+      "page": 102,
+      "title": "Vitocom 100",
+      "factory": 0,
+      "meaning": "Erkennung der Kommunikationsschnittstelle.",
+      "options": [
+        [
+          0,
+          "Nicht vorhanden"
+        ],
+        [
+          1,
+          "Vorhanden, automatisch erkannt"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "A0": {
+      "page": 103,
+      "title": "Fernbedienung",
+      "factory": 0,
+      "meaning": "Zuordnung einer Fernbedienung zum Heizkreis.",
+      "options": [
+        [
+          0,
+          "Keine"
+        ],
+        [
+          1,
+          "Vitotrol 200"
+        ],
+        [
+          2,
+          "Vitotrol 300"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "A2": {
+      "page": 103,
+      "title": "Warmwasservorrang",
+      "factory": 2,
+      "meaning": "Verteilt die verfügbare Wärme während der Speicherladung.",
+      "options": [
+        [
+          0,
+          "Kein Vorrang"
+        ],
+        [
+          1,
+          "Nur Mischer zu, Heizkreispumpe läuft"
+        ],
+        [
+          2,
+          "Vorrang über Pumpe und Mischer"
+        ]
+      ],
+      "range": [
+        3,
+        15
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "1 und 3–15 nur für M2; 3–15 bedeuten reduzierten Vorrang am Mischer.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "A3": {
+      "page": 103,
+      "title": "Frostschutzgrenze",
+      "factory": 2,
+      "meaning": "Pumpenschwelle bezogen auf Außentemperatur: Ein bei Wert−1 °C, Aus bei Wert+1 °C.",
+      "options": [],
+      "range": [
+        -9,
+        15
+      ],
+      "unit": "°C",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "",
+      "safety": "Niedrige Werte können ungedämmte Leitungen gefährden; gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "A4": {
+      "page": 104,
+      "title": "Frostschutzfunktion",
+      "factory": 0,
+      "meaning": "Frostschutz aktivieren oder aufheben.",
+      "options": [
+        [
+          0,
+          "Frostschutz aktiv"
+        ],
+        [
+          1,
+          "Kein Frostschutz"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "1 nur bei A3:−9 möglich.",
+      "safety": "Frostschutz wird niemals über die Website aufgehoben.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "A5": {
+      "page": 104,
+      "title": "Außentemperatur-Pumpenlogik",
+      "factory": 5,
+      "meaning": "Abschaltung abhängig vom Raum-Sollwert: bei 1–15 ist die Schwelle Raum-Soll + (6−Wert) K.",
+      "options": [
+        [
+          0,
+          "Pumpenlogik aus"
+        ]
+      ],
+      "range": [
+        1,
+        15
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Anleitung nennt für 6 die Gleichheit von Außen- und Raum-Solltemperatur.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "A6": {
+      "page": 104,
+      "title": "Erweiterte Sparschaltung",
+      "factory": 36,
+      "meaning": "Gedämpfte Außentemperatur oberhalb der Schwelle +1 °C beendet den Heizbetrieb und schließt den Mischer.",
+      "options": [
+        [
+          36,
+          "Aus"
+        ]
+      ],
+      "range": [
+        5,
+        35
+      ],
+      "unit": "°C",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Außentemperaturdämpfung wird durch Codierung 90 beeinflusst.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "A7": {
+      "page": 110,
+      "title": "Mischersparfunktion",
+      "factory": 0,
+      "meaning": "Pumpe zusätzlich abschalten, wenn der Mischer länger als 20 Minuten geschlossen ist.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ],
+        [
+          1,
+          "Ein"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Nur M2; Wiederanlauf bei Regelbedarf, Speicherladung oder Frostgefahr.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "A9": {
+      "page": 105,
+      "title": "Pumpenstillstand bei Absenkung",
+      "factory": 0,
+      "meaning": "Stillstand nach Änderung des Raum-Sollwerts beziehungsweise Wechsel der Betriebsart.",
+      "options": [
+        [
+          0,
+          "Ohne Stillstandszeit"
+        ]
+      ],
+      "range": [
+        1,
+        15
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "B0": {
+      "page": 105,
+      "title": "Raumtemperaturaufschaltung",
+      "factory": 0,
+      "meaning": "Wählt Witterungsführung oder zusätzlichen Raumeinfluss.",
+      "options": [
+        [
+          0,
+          "Normal und reduziert witterungsgeführt"
+        ],
+        [
+          1,
+          "Nur reduziert mit Raumeinfluss"
+        ],
+        [
+          2,
+          "Nur normal mit Raumeinfluss"
+        ],
+        [
+          3,
+          "Beide mit Raumeinfluss"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "B2": {
+      "page": 105,
+      "title": "Raumeinflussfaktor",
+      "factory": 8,
+      "meaning": "Gewichtet den Einfluss der Raumtemperaturabweichung.",
+      "options": [
+        [
+          0,
+          "Kein Raumeinfluss"
+        ]
+      ],
+      "range": [
+        1,
+        31
+      ],
+      "unit": "",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "B5": {
+      "page": 106,
+      "title": "Raumtemperatur-Pumpenlogik",
+      "factory": 0,
+      "meaning": "Optionale Pumpenabschaltung nach Raumtemperatur.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ],
+        [
+          1,
+          "Raumgeführte Pumpenlogik laut Anleitung"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung. Exakte Schaltbedingungen vor Anwendung am Original prüfen; keine Schreibfreigabe. Die gedruckte Anleitung nennt sowohl beim Ausschalten (Ist > Soll +3 K) als auch beim Einschalten (Ist > Soll +1 K) ein Größer-Zeichen. Diese überlappende Angabe ist nicht als eindeutige Schaltlogik verifiziert.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "B6": {
+      "page": 106,
+      "title": "Schnellaufheizung und Absenkung",
+      "factory": 0,
+      "meaning": "Beschleunigte Reaktion nach Betriebswechsel.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ],
+        [
+          1,
+          "Ein"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung. Funktionsbeschreibung Seite 55.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "B7": {
+      "page": 106,
+      "title": "Einschaltzeitoptimierung",
+      "factory": 0,
+      "meaning": "Heizbeginn abhängig vom Aufheizbedarf vorziehen.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ],
+        [
+          1,
+          "Verschiebung bis 2 h 30 min"
+        ],
+        [
+          2,
+          "Verschiebung bis 15 h 50 min"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "B8": {
+      "page": 107,
+      "title": "Aufheizgradient",
+      "factory": 10,
+      "meaning": "Zeitbedarf pro Kelvin für die Einschaltoptimierung.",
+      "options": [
+        [
+          10,
+          "Werkangabe 10 min/K"
+        ]
+      ],
+      "range": [
+        11,
+        255
+      ],
+      "unit": "min/K",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "B9": {
+      "page": 107,
+      "title": "Lernen des Heizbeginns",
+      "factory": 0,
+      "meaning": "Lernfunktion der Einschaltoptimierung.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ],
+        [
+          1,
+          "Ein"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "C0": {
+      "page": 107,
+      "title": "Ausschaltzeitoptimierung",
+      "factory": 0,
+      "meaning": "Heizende bedarfsabhängig vorziehen.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ],
+        [
+          1,
+          "Bis eine Stunde"
+        ],
+        [
+          2,
+          "Bis zwei Stunden"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "C1": {
+      "page": 107,
+      "title": "Absenkzeit",
+      "factory": 0,
+      "meaning": "Zeitfenster der Ausschaltoptimierung; Rohwert × 10 Minuten.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ]
+      ],
+      "range": [
+        1,
+        12
+      ],
+      "unit": "min",
+      "raw_step": 1,
+      "factor": 10,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "C2": {
+      "page": 108,
+      "title": "Lernen des Heizendes",
+      "factory": 0,
+      "meaning": "Lernfunktion der Ausschaltoptimierung.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ],
+        [
+          1,
+          "Ein"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "C4": {
+      "page": 110,
+      "title": "Mischerdynamik",
+      "factory": 1,
+      "meaning": "Reaktionsgeschwindigkeit des Mischers.",
+      "options": [
+        [
+          0,
+          "Langsamer"
+        ],
+        [
+          1,
+          "Normal"
+        ],
+        [
+          2,
+          "Schneller"
+        ],
+        [
+          3,
+          "Schneller"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Nur M2.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "C5": {
+      "page": 108,
+      "title": "Vorlauf-Minimalbegrenzung",
+      "factory": 20,
+      "meaning": "Untergrenze des geregelten Vorlaufsollwerts.",
+      "options": [],
+      "range": [
+        1,
+        127
+      ],
+      "unit": "°C",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "",
+      "safety": "Anlagenbegrenzung; gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "C6": {
+      "page": 110,
+      "title": "Vorlauf-Maximalbegrenzung",
+      "factory": 75,
+      "meaning": "Obergrenze des Vorlaufsollwerts im Mischerkreis.",
+      "options": [],
+      "range": [
+        1,
+        127
+      ],
+      "unit": "°C",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur M2.",
+      "safety": "Anlagenbegrenzung, besonders bei Fußbodenheizung; gesperrt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "C7": {
+      "page": 110,
+      "title": "Auslegungsspreizung",
+      "factory": 0,
+      "meaning": "Temperaturdifferenz zwischen Vor- und Rücklauf am Auslegungspunkt −10 °C.",
+      "options": [
+        [
+          0,
+          "Kein Rücklaufsensoreinfluss"
+        ]
+      ],
+      "range": [
+        1,
+        31
+      ],
+      "unit": "K",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Nur M2 mit Rücklauftemperatursensor der Regelung; ESP-Fühler ersetzen diesen nicht.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "C8": {
+      "page": 108,
+      "title": "Begrenzung des Raumeinflusses",
+      "factory": 31,
+      "meaning": "Begrenzt die Raumaufschaltung.",
+      "options": [
+        [
+          31,
+          "Ohne Begrenzung"
+        ]
+      ],
+      "range": [
+        1,
+        30
+      ],
+      "unit": "K",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "C9": {
+      "page": 110,
+      "title": "Optimierte Aufheizphase",
+      "factory": 0,
+      "meaning": "Optimierung für Fußbodenheizung mit Vor- und Rücklaufsensor.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ],
+        [
+          1,
+          "Ein"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Nur M2; wirkt mit C7, passende Reglerfühler erforderlich.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "E1": {
+      "page": 108,
+      "title": "Raum-Sollbereich der Fernbedienung",
+      "factory": 1,
+      "meaning": "Verschiebt den einstellbaren normalen Raum-Sollbereich.",
+      "options": [
+        [
+          0,
+          "3–23 °C"
+        ],
+        [
+          1,
+          "10–30 °C"
+        ],
+        [
+          2,
+          "17–37 °C"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Mit Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "E2": {
+      "page": 108,
+      "title": "Raumtemperatur-Anzeigekorrektur",
+      "factory": 50,
+      "meaning": "Korrektur der Fernbedienungsanzeige: (Rohwert−50) × 0,1 K.",
+      "options": [],
+      "range": [
+        0,
+        99
+      ],
+      "unit": "K",
+      "raw_step": 1,
+      "factor": 0.1,
+      "condition": "Mit passender Fernbedienung. Raumaufschaltung nur für A1 ohne untere Kesseltemperaturbegrenzung oder M2 mit zugeordneter Fernbedienung.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "E5": {
+      "page": 109,
+      "title": "Drehzahlgeregelte Heizkreispumpe",
+      "factory": 0,
+      "meaning": "Erkennung einer regelbaren Heizkreispumpe.",
+      "options": [
+        [
+          0,
+          "Keine"
+        ],
+        [
+          1,
+          "Vorhanden, automatisch erkannt"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "E6": {
+      "page": 109,
+      "title": "Maximale Pumpendrehzahl",
+      "factory": 100,
+      "meaning": "Drehzahl relativ zur maximalen Pumpendrehzahl.",
+      "options": [],
+      "range": [
+        0,
+        100
+      ],
+      "unit": "%",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Drehzahlgeregelte Pumpe erforderlich; E6/E7 müssen zusammenpassen.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "E7": {
+      "page": 109,
+      "title": "Minimale Pumpendrehzahl",
+      "factory": 20,
+      "meaning": "Drehzahl relativ zur maximalen Pumpendrehzahl.",
+      "options": [],
+      "range": [
+        0,
+        100
+      ],
+      "unit": "%",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Drehzahlgeregelte Pumpe erforderlich; E6/E7 müssen zusammenpassen.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "E9": {
+      "page": 109,
+      "title": "Pumpendrehzahl im reduzierten Betrieb",
+      "factory": 20,
+      "meaning": "Drehzahl relativ zur maximalen Pumpendrehzahl.",
+      "options": [],
+      "range": [
+        0,
+        100
+      ],
+      "unit": "%",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Drehzahlgeregelte Pumpe erforderlich; E6/E7 müssen zusammenpassen.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "E8": {
+      "page": 109,
+      "title": "Pumpendrehzahl im Nebenbetrieb",
+      "factory": 0,
+      "meaning": "Wählt die Drehzahlvorgabe.",
+      "options": [
+        [
+          0,
+          "Entsprechend E7"
+        ],
+        [
+          1,
+          "Entsprechend E9"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Drehzahlgeregelte Pumpe erforderlich.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "F1": {
+      "page": 111,
+      "title": "Estrichprogramm",
+      "factory": 0,
+      "meaning": "Automatisches Temperatur-Zeit-Programm für Estrich.",
+      "options": [
+        [
+          0,
+          "Aus"
+        ],
+        [
+          1,
+          "Profil 1, Seite 112"
+        ],
+        [
+          2,
+          "Profil 2, Seite 112"
+        ],
+        [
+          3,
+          "Profil 3, Seite 112"
+        ],
+        [
+          4,
+          "Profil 4, Seite 112"
+        ]
+      ],
+      "range": null,
+      "unit": "",
+      "raw_step": null,
+      "factor": 1,
+      "condition": "Nur M2; Herstellerprotokoll und Vorgaben des Estrichherstellers erforderlich.",
+      "safety": "Kein Schreibzugriff. Aktivierte Funktion wird nach Stromausfall fortgesetzt.",
+      "evidence": "manual",
+      "write_enabled": false
+    },
+    "F2": {
+      "page": 109,
+      "title": "Zeitlimit des Partybetriebs",
+      "factory": 0,
+      "meaning": "Begrenzt den Partybetrieb zeitlich.",
+      "options": [
+        [
+          0,
+          "Ohne Zeitlimit"
+        ]
+      ],
+      "range": [
+        1,
+        12
+      ],
+      "unit": "h",
+      "raw_step": 1,
+      "factor": 1,
+      "condition": "Automatisches Ende beim Wechsel in normalen Heizbetrieb laut Fußnote.",
+      "safety": "",
+      "evidence": "manual",
+      "write_enabled": false
+    }
+  }
+}

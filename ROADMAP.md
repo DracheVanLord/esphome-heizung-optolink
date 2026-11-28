@@ -11,8 +11,8 @@ Stand 28.11.2026. Statuswerte sind Backlog, Planned, In Progress, Testing, Done 
 | 2 | Hoch | Kurvenkategorien und Zeiträume | Testing | Bestehenden SD-Loader und Canvas-Darstellung erweitern |
 | 2 | Hoch | Frei wählbarer Zeitraum | Testing | Zeitzone und Grenzen prüfen |
 | 2 | Niedrig | Interaktiver Zoom | Backlog | Nach stabiler Zeitraumauswahl bewerten |
-| 3 | Hoch | Codiersuche, Kategorien, Details | Planned | Zentrale Dokumentationsdaten, bestehende Leseabfrage erhalten |
-| 3 | Hoch | Verifizierte Werkvorgaben und Optionen | Planned | KW2-Serviceanleitung, unbekannte Angaben kennzeichnen |
+| 3 | Hoch | Codiersuche, Kategorien, Details | Testing | Zentrale Dokumentationsdaten, bestehende Leseabfrage erhalten |
+| 3 | Hoch | Verifizierte Werkvorgaben und Optionen | Testing | KW2-Serviceanleitung, unbekannte Angaben kennzeichnen |
 | 4 | Mittel | Vorbereitete Heizungssteuerung | Planned | Werte lesen, Entwürfe, Bestätigung und serverseitige Sperre |
 | 4 | Hoch | Reale authentifizierte Schreibvorgänge | Blocked | Ausdrückliche Freigabe für Hardwaretests und Nachweis stabiler Kommunikation erforderlich |
 | 5 | Mittel | Vorbereiteter Expertenmodus | Planned | Positivliste, Grenzen und simulationsbasierte Prüfung |
@@ -41,3 +41,13 @@ Fünf Kurvenkategorien mit persistenter Einzelklappung, stabilen Farben und Ausw
 Version 2.3.1 kompiliert (RAM 20,5 %, Flash 65,6 %) und mit bestätigten Prüfsummen übertragen. JavaScript-Tests für Berlin/DST, ungültige Datumswerte, kurze Zustandspulse, Temperaturspitzen, Tagesmittel und alte Funktionen erfolgreich. Native KW-Lesetests erneut erfolgreich. In Chrome Kategorien, Auswahlzähler, benutzerdefinierte Eingaben, Anwenden und Live-Rückkehr geprüft. Nach der Sichtprüfung Eingabebreite und Kategorienreihenfolge korrigiert. Metadaten werden auch bei aktivem WebSocket nachgeladen, damit eine später gelungene Profilidentifikation berücksichtigt wird.
 
 Offen: Langzeitarchiv über viele Monate/Jahre und reale Smartphoneprüfung. Ein echter Jahresdatensatz liegt nicht vor; Reduktionslogik mit Testdaten geprüft. Optionalen freien Zoom zurückgestellt: zuverlässige freie Zeitraumeingabe ist vorhanden, zusätzliche Zoom-/Pan-Last soll erst nach Feldtest folgen. Während großer Archivabfragen bleibt die unabhängige Mess-/Schreibaufgabe bestehen; vollständiger Nachweis aller Ausfallsituationen steht aus.
+
+## Phase 3: implementiert, Prüfung läuft
+
+Zentrale strukturierte Codierfakten in data/coding_docs.json: 88 Definitionen aus der KW2-Serviceanleitung 5851 296, Ausgabe 9/2002, Seiten 94–111. Seiten 94, 98, 100, 102, 104, 106, 108 und 110 zusätzlich als Bild kontrolliert. Suchfunktion, acht Funktionskategorien, Werkabweichungsfilter, Profilfilter, Messzeit/Anzahl/Abfragefortschritt und Detaildialog hinzugefügt. Optionen, Rohwertbereiche, Einheiten, Abhängigkeiten, Variantenhinweise und Quellen werden bei Bedarf über /api/codes/docs geladen. Unbekannte Angaben und nicht bestätigte Anwendbarkeit (z. B. Vitocrossal-Sonderwerte) bleiben ausdrücklich kenntlich. Historische Referenzwerte werden nicht als Live-Werte ausgegeben.
+
+Softwaretests für Quellenbereiche, bekannte/bedingte Werkwerte, Kategorien, Suche und Profilfilter erfolgreich. Kompilierung: RAM 20,5 %, Flash 68,1 %. 2.3.2 mit bestätigten Prüfsummen auf COM6 übertragen. Hardware-/Browserprüfung läuft; nach dem Upload war die Netzwerkverbindung zeitweise nicht erreichbar.
+
+Bekannte Dokumentationslücke: B5 auf Seite 106 nennt überlappende Größer-Bedingungen. Keine stillschweigende Reparatur als vermeintlich verifizierte Heizlogik. Neuere, in dieser Anleitung nicht beschriebene Codierungen bleiben ohne erfundene Optionen. Alle Codier-Schreibzugriffe sind gesperrt.
+
+Phase-3-Browserprüfung: ESP nach USB-Diagnose erreichbar; SD bereit, Govee-Messungen und SD-Schreibaufgabe aktiv, keine KW-Antworten. Suche nach 0x7790 reduziert die Liste auf eine Zeile. Detaildialog zeigt Werk-Rohwert 128, manuelle Referenz 10, Umrechnung ×10 Minuten, Quellenlink Seite 102 und Schreibsperre. Geladenes Geräteprofil wird am PC korrekt als unbestätigt angezeigt. Kein Live-Wert wurde aus einem Referenzwert erzeugt. Weiterer Test an der Heizung bleibt erforderlich.

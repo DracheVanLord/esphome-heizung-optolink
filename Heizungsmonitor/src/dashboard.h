@@ -16,6 +16,7 @@ input,button,select{font:inherit;border:1px solid #49636d;border-radius:10px;pad
 .sd-diagnostics{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}#probe-results{padding-left:18px;font-size:11px;color:var(--muted);line-height:1.7}#probe-results li{margin-top:6px}
 details>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:8px 0;font-size:16px}details>summary::-webkit-details-marker{display:none}details>summary::before,#series-picker>summary::before{content:'›';display:inline-block;font-size:24px;line-height:1;transform:rotate(0deg)}details[open]>summary::before,#series-picker[open]>summary::before{content:'›';transform:rotate(90deg)}details[open]>summary{margin-bottom:16px}.health summary::after{content:none!important}section:has(>details:not([open])){padding-block:14px}.section-head:empty{display:none}.category-count{margin-left:auto;color:var(--muted);font-size:12px}.code-tools{margin:14px 0;display:flex;gap:10px;flex-wrap:wrap}.code-tools input{width:min(100%,28em)}dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;max-width:min(800px,94vw);max-height:85vh;overflow:auto}dialog::backdrop{background:#0009}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line)}td button{background:transparent;color:var(--mint);padding:0;min-height:24px}.series-category{margin-top:14px}.category-count{font-weight:400}.series-category summary{font-size:13px}
 input[type=datetime-local]{width:19em;max-width:100%}[hidden]{display:none!important}.health summary{justify-content:flex-start}.health summary>div{flex:1}
+.factory-difference td:nth-child(3){color:var(--mint);font-weight:700}.current-option{color:var(--mint);font-weight:700}.code-tools input[type=checkbox]{width:16px}progress{width:100%;accent-color:var(--mint)}#code-detail p{line-height:1.65}#code-body td{font-size:12px;vertical-align:top}#code-body td:nth-child(2){min-width:170px}
 </style>
 <main>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div></header>
@@ -46,12 +47,12 @@ input[type=datetime-local]{width:19em;max-width:100%}[hidden]{display:none!impor
 <footer><span>Heizungsmonitor · ESP32</span><span>Lokal im WLAN · Messwerte bleiben bei dir</span></footer>
 <section><details id="service-panel"><summary>Systemdiagnose und Fühlerkalibrierung</summary>
 <p id="system-health" class="section-info"></p><a id="boot-export" hidden>Messungen vor der Uhrzeitsynchronisation herunterladen</a><div id="system-writes"></div><div id="calibration"></div><p id="service-result" role="status"></p><ul id="system-events"></ul></details></section>
-<section><details id="code-panel"><summary>Codierungsebene 2 · KW2</summary>
-<p>Lesekataloge für frühe KW2 und die Varianten _4, _5 und _6. Die Abfrage wählt anhand der Gerätekennung den passenden KW2-Lesekatalog. Referenzwerte stammen vom 26.11.2026. Werte und Vergleiche verwenden den Rohwert der Codierung.</p>
-<div class="export-tools"><label for="code-source">Codierstand anzeigen</label><select id="code-source"><option value="">Letzte Geräteabfrage</option></select></div>
+<section><details id="code-panel"><summary>Codierungsebene 2 <span id="code-device" class="category-count">KW2</span></summary>
+<p class="section-caption">Ausgelesene Werte und gespeicherte Codierstände. Abweichungen zu Werkvorgaben sind Hinweise auf eine andere Einstellung und kein Fehler.</p><div class="code-tools"><input id="code-search" type="search" placeholder="Adresse oder Funktion suchen" aria-label="Codierungen durchsuchen"><select id="code-category" aria-label="Codierkategorie"><option value="">Alle Kategorien</option><option>Anlagenkonfiguration</option><option>Kessel und Brenner</option><option>Warmwasser</option><option>Zirkulation</option><option>Heizkreis und Mischer</option><option>Pumpen und Sparfunktionen</option><option>Kommunikation und Regelung</option><option>Sonstige</option></select><label><input id="code-diff" type="checkbox"> Nur Werkabweichungen</label></div><p id="code-counts" class="section-info"></p><progress id="code-progress" max="133" value="0" aria-label="Abfragefortschritt" hidden></progress><div class="export-tools"><label for="code-source">Codierstand anzeigen</label><select id="code-source"><option value="">Letzte Geräteabfrage</option></select></div>
 <button id="code-read">Aktuelle Codierungen lesen</button> <button id="code-export">JSON herunterladen</button> <button id="code-save">Stand auf SD sichern</button>
-<p id="code-state" role="status"></p><div style="overflow:auto"><table><thead><tr><th>Code / Adresse</th><th>Bedeutung</th><th>Werk¹</th><th>Referenz</th><th>Gelesen</th><th>Vergleich</th><th>Zeit</th></tr></thead><tbody id="code-body"></tbody></table></div>
-<p>¹ Variantenabhängiger Datenbankwert. Ein Strich steht für eine fehlende oder uneindeutige Angabe.</p></details></section>
+<p id="code-state" role="status"></p><div style="overflow:auto"><table><thead><tr><th>Code / Adresse</th><th>Bedeutung</th><th>Werk · Anleitung¹</th><th>Referenz</th><th>Gelesen</th><th>Vergleich</th><th>Zeit</th></tr></thead><tbody id="code-body"></tbody></table></div>
+<p class="section-info">¹ KW2-Serviceanleitung 9/2002. Abweichende Geräte-, Kessel- oder Zubehörvarianten können andere Vorgaben haben. „Unbekannt“ bedeutet nicht eindeutig belegt. Referenz: manuell dokumentierter Stand vom 26.11.2026. Zum Öffnen der Optionen eine Adresse anklicken.</p></details></section>
+<dialog id="code-dialog" aria-labelledby="code-detail-title"><button id="code-detail-close" type="button">Schließen</button><div id="code-detail"></div></dialog>
 <section><details id="maintenance-panel"><summary>Wartung</summary><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><p>Alle gespeicherten Messdaten auf der Karte werden gelöscht.</p><label>Wartungsschlüssel vom USB-Monitor <input id="maintenance-key" type="password" autocomplete="off"></label> <label>Zur Bestätigung FORMATIEREN eingeben <input id="format-word" autocomplete="off"></label><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></details></section></main>
 <script>
 'use strict';
@@ -789,6 +790,7 @@ function renderHardware(state) {
     for(let i=series.length-1;i>=0;i--)if(series[i].archiveKey.startsWith('0x') || series[i].archiveKey.startsWith('GPIO')){
       if(!available.has(series[i].archiveKey)){series[i].input.closest('label').remove();series.splice(i,1);}
     }
+    groupCurves();
     const h = state.optolink;
     el('hardware-status').textContent = h.responses
       ? 'Optolink · ' + h.responses + ' gültige Antworten · ' + h.timeouts + ' Zeitüberschreitungen'
@@ -1076,7 +1078,7 @@ refreshDiagnostics();
 
 
 const catalog=[["A0","0x27A0","Fernbedienung · A1","0",null],["A2","0x27A2","Vorrang der Speicherladung · A1","2",null],["A3","0x27A3","Frostschutzgrenze · A1","2",null],["A4","0x27A4","KeineFrostschutzfunktionA1M1 · A1","0",null],["A5","0x27A5","Sparschaltung nach Außentemperatur · A1","5",null],["A6","0x27A6","Erweiterte Sparschaltung · A1","36",null],["A7","0x27A7","Mischersparfunktion · A1","0",null],["A9","0x27A9","Pumpenstillstand bei Absenkung · A1","0",null],["B0","0x27B0","RaumaufschaltungA1M1 · A1","0",null],["B2","0x27B2","RaumeinflussA1M1 · A1","8",null],["B5","0x27B5","RaumSommerspar_GWGA1M1 · A1","0",null],["B6","0x27B6","SchnellkorrekturA1M1 · A1","0",null],["B7","0x27B7","EinschaltoptimierungA1M1 · A1","0",null],["B8","0x27B8","AufheizgradientA1M1 · A1","10",null],["B9","0x27B9","LernenEinschaltA1M1 · A1","0",null],["C0","0x27C0","AusschaltoptimierungA1M1 · A1","0",null],["C1","0x27C1","AbsenkzeitA1M1 · A1",null,null],["C2","0x27C2","LernenAusschaltA1M1 · A1","0",null],["C5","0x27C5","Mindestvorlauftemperatur · A1","20",null],["C8","0x27C8","BegrenzungRaumeinflussA1M1 · A1","31",null],["D5","0x27D5","WirkungExtBA_UmschaltungA1M1 · A1","0",null],["E1","0x27E1","OffsetRT_SolltemperaturA1M1 · A1","1",null],["E2","0x27E2","RT_KorrekturFernbedienungA1M1 · A1","50",null],["E5","0x27E5","Erkennung drehzahlgeregelter Pumpe · A1","0",null],["E6","0x27E6","DPumpeMaxDrehzahlA1M1 · A1","100",null],["E7","0x27E7","DPumpeMinDrehzahlA1M1 · A1","20",null],["E8","0x27E8","DPumpeDrehzahlNebenbetriebA1M1 · A1","0",null],["E9","0x27E9","DPumpeMinDrehzahlReduziertA1M1 · A1","20",null],["F2","0x27F2","Dauer des Partybetriebs · A1","0",null],["F8","0x27F8","StartModTRSollredA1 · A1","-5",null],["F9","0x27F9","EndeModTRSollredA1 · A1","-14",null],["FA","0x27FA","UeberhoehungVTSollA1 · A1","20",null],["FB","0x27FB","DauerUeberhoehungVTSollA1 · A1",null,null],["A0","0x37A0","Fernbedienung · M2","0","0"],["A2","0x37A2","Vorrang der Speicherladung · M2","2","1"],["A3","0x37A3","Frostschutzgrenze · M2","2","2"],["A4","0x37A4","KeineFrostschutzfunktionM2 · M2","0",null],["A5","0x37A5","Sparschaltung nach Außentemperatur · M2","5","5"],["A6","0x37A6","Erweiterte Sparschaltung · M2","36","17"],["A7","0x37A7","Mischersparfunktion · M2","0","1"],["A9","0x37A9","Pumpenstillstand bei Absenkung · M2","0","0"],["B0","0x37B0","RaumaufschaltungM2 · M2","0",null],["B2","0x37B2","RaumeinflussM2 · M2","8",null],["B5","0x37B5","RaumSommerspar_GWGM2 · M2","0",null],["B6","0x37B6","SchnellkorrekturM2 · M2","0",null],["B7","0x37B7","EinschaltoptimierungM2 · M2","0",null],["B8","0x37B8","AufheizgradientM2 · M2","10",null],["B9","0x37B9","LernenEinschaltM2 · M2","0",null],["C0","0x37C0","AusschaltoptimierungM2 · M2","0",null],["C1","0x37C1","AbsenkzeitM2 · M2",null,null],["C2","0x37C2","LernenAusschaltM2 · M2","0",null],["C4","0x37C4","Regelverhalten des Mischers · M2","1","1"],["C5","0x37C5","Mindestvorlauftemperatur · M2","20","20"],["C6","0x37C6","Maximalvorlauftemperatur · M2",null,"65"],["C7","0x37C7","KonfOptmierteMischerregelungM2 · M2","0",null],["C8","0x37C8","BegrenzungRaumeinflussM2 · M2","31",null],["C9","0x37C9","OptMiRegMitAufheizphaseM2 · M2","0",null],["D5","0x37D5","WirkungExtBA_UmschaltungM2 · M2","0",null],["E1","0x37E1","OffsetRT_SolltemperaturM2 · M2","1",null],["E2","0x37E2","RT_KorrekturFernbedienungM2 · M2","50",null],["E5","0x37E5","Erkennung drehzahlgeregelter Pumpe · M2","0","0"],["E6","0x37E6","DPumpeMaxDrehzahlM2 · M2","100",null],["E7","0x37E7","DPumpeMinDrehzahlM2 · M2","20",null],["E8","0x37E8","DPumpeDrehzahlNebenbetriebM2 · M2","0",null],["E9","0x37E9","DPumpeMinDrehzahlReduziertM2 · M2","20",null],["F1","0x37F1","Temperaturprogramm · M2","0","0"],["F2","0x37F2","Dauer des Partybetriebs · M2","0","0"],["F8","0x37F8","StartModTRSollredM2 · M2","-5",null],["F9","0x37F9","EndeModTRSollredM2 · M2","-14",null],["FA","0x37FA","UeberhoehungVTSollM2 · M2","20",null],["FB","0x37FB","DauerUeberhoehungVTSollM2 · M2",null,null],["02","0x5702","Brennertyp","0","0"],["03","0x5703","Öl- oder Gasbetrieb","0","0"],["04","0x5704","Schalthysterese des Kessels","0","1"],["05","0x5705","Kesseltemperaturdifferenz","8","5"],["06","0x5706","Maximale Kesseltemperatur","85","85"],["10","0x5710","ZuschaltintegralHeizbetrieb","20",null],["11","0x5711","ZuschaltintegralSpeicherladung","20",null],["12","0x5712","Abschaltintegral","20",null],["13","0x5713","Ausschaltdifferenz","6",null],["15","0x5715","LaufzeitStellantriebBrenner","15",null],["16","0x5716","OffsetModBrenner","6",null],["17","0x5717","KrModBrenner","12",null],["18","0x5718","TnModBrenner","300",null],["1A","0x571A","AnfoptModBrenner","6",null],["1C","0x571C","StartverzoegerungBrenner","120",null],["1F","0x571F","Abgastemperatur für Wartung","0","0"],["21","0x5721","Brennerstunden für Wartung","0","0"],["23","0x5723","Wartungsintervall","0","0"],["24","0x5724","Wartungsanzeige","0","0"],["26","0x5726","Verbrauch Brennerstufe 1",null,"25"],["28","0x5728","Intervallzündung","0","0"],["29","0x5729","VerbrauchBrenner2",null,null],["32","0x5732","KonfKT_SolltemperaturExtern","70",null],["33","0x5733","BrenneranforderungExtern","0",null],["55","0x6755","Regelverfahren der Speicherladung","0","1"],["56","0x6756","Einstellbereich Warmwasser-Sollwert","0","0"],["58","0x6758","Zweiter Warmwasser-Sollwert","0","0"],["59","0x6759","Einschaltdifferenz der Speicherladung","0","6"],["60","0x6760","Kesselüberhöhung bei Speicherladung","20","20"],["61","0x6761","Einschalten der Speicherladepumpe","0","0"],["62","0x6762","Nachlauf der Speicherladepumpe","10","10"],["64","0x6764","Warmwasser bei Partybetrieb","2","2"],["66","0x6766","Zugriff auf Warmwasser-Sollwert","4","0"],["67","0x6767","WW_Soll3","40",null],["70","0x6770","Relaisausgang der Zirkulationspumpe","0","0"],["71","0x6771","Zirkulation bei erstem Warmwasser-Sollwert","0","0"],["72","0x6772","Zirkulation bei zweitem Warmwasser-Sollwert","0","0"],["73","0x6773","Einschaltintervall der Zirkulationspumpe","0","5"],["74","0x6774","ZPumpeKurzzeit","5",null],["75","0x6775","Zirkulationspumpe im Sparbetrieb","0","0"],["00","0x7700","Anlagenschema","1","4"],["54","0x7754","Solar_Info","0",null],["7C","0x777C","ResetRegelung","0",null],["7F","0x777F","Ein- oder Mehrfamilienhaus","1","1"],["80","0x7780","Verzögerung der Störmeldung",null,"1"],["81","0x7781","Uhrfunktion","1","1"],["82","0x7782","Monat der Sommerzeitumstellung","3","3"],["83","0x7783","Woche der Sommerzeitumstellung","5","5"],["84","0x7784","Wochentag der Sommerzeitumstellung","7","7"],["85","0x7785","Monat der Winterzeitumstellung","10","10"],["86","0x7786","Woche der Winterzeitumstellung","5","5"],["87","0x7787","Wochentag der Winterzeitumstellung","7","7"],["88","0x7788","CelsiusFahrenheit","0",null],["89","0x7789","Teilnehmerkennung am KM-BUS","1","1"],["8A","0x778A","Anzeigebedingungen für Codierungen","175","175"],["8E","0x778E","Zugriff auf Störmeldungen","4","4"],["90","0x7790","Zeitkonstante der Außentemperatur",null,"10"],["92","0x7792","Erweiterungsmodul M4","0","0"],["93","0x7793","Wartungsanzeige im Speicherbetrieb","0","0"],["94","0x7794","Erkennung Anschlusserweiterung","0","0"],["95","0x7795","Erkennung Kommunikationsmodul","0","0"],["9D","0x779D","KennungKAE0_10V","0",null]];
-const serviceTime=t=>t?new Date(t*1000).toLocaleString('de-DE'):'–';
+const serviceTime=t=>t?new Date(t*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin'}):'–';
 const utcIso=t=>new Date(t*1000).toISOString().replace('.000Z','Z');
 function exportRange(selection,now,from,through){
   if(selection==='previous'){
@@ -1314,6 +1316,77 @@ async function loadCodeFile(name){
   }
   return storedCodes.get(name);
 }
+let codingDocs=null,codingDocsRequest;
+async function loadCodingDocs(){
+ if(codingDocs)return codingDocs;
+ if(!codingDocsRequest)codingDocsRequest=fetch('/api/codes/docs',{cache:'no-cache',signal:AbortSignal.timeout(20000)}).then(r=>{if(!r.ok)throw Error('Codierdokumentation nicht erreichbar');return r.json();}).then(d=>codingDocs=d).finally(()=>codingDocsRequest=null);
+ return codingDocsRequest;
+}
+function codeInfo(row){
+ const info=codingDocs?.codes[row[0]];
+ if(!info)return null;
+ if(row[1].startsWith('0x27') && ['A7','C4','C6','C7','C9','F1'].includes(row[0]))return null;
+ return info;
+}
+function factoryValue(row){
+ const info=codeInfo(row);
+ return info && !info.condition.includes('Vitocrossal')?info.factory:null;
+}
+function codingCategory(row){
+ if(row[1].startsWith('0x57'))return 'Kessel und Brenner';
+ if(row[1].startsWith('0x67'))return Number.parseInt(row[0],16)>=0x70?'Zirkulation':'Warmwasser';
+ if(row[0]==='00')return 'Anlagenkonfiguration';
+ if(row[1].startsWith('0x77'))return 'Kommunikation und Regelung';
+ if(row[1].startsWith('0x27') || row[1].startsWith('0x37'))return ['A3','A4','A5','A6','A7','A9','E5','E6','E7','E8','E9'].includes(row[0])?'Pumpen und Sparfunktionen':'Heizkreis und Mischer';
+ return 'Sonstige';
+}
+function codingRows(data,search='',category='',diffOnly=false){
+ return catalog.map((row,i)=>({row,i,factory:factoryValue(row),value:data.values[i]?.[0]??null})).filter(x=>{
+  if(/^V200KW2(?:_[456])?$/.test(data.profile) && data.supported?.[x.i]===false)return false;
+  if(category && codingCategory(x.row)!==category)return false;
+  const info=codeInfo(x.row);
+  if(search && ![...x.row.slice(0,3),info?.title,info?.meaning].join(' ').toLocaleLowerCase('de-DE').includes(search.toLocaleLowerCase('de-DE')))return false;
+  return !diffOnly || (x.value!==null && x.factory!==null && x.value!==Number(x.factory));
+ });
+}
+function renderCodes(){
+ if(!codeData)return;
+ const d=codeData,available=codingRows(d),rows=codingRows(d,el('code-search').value.trim(),el('code-category').value,el('code-diff').checked);
+ const received=available.filter(x=>x.value!==null),diffs=received.filter(x=>x.factory!==null && x.value!==Number(x.factory));
+ const at=Math.max(0,...d.values.map(v=>v[1]||0));
+ el('code-device').textContent=(d.profile || 'Profil noch unbestätigt')+' · '+Number(d.device||0).toString(16).toUpperCase()+' / '+Number(d.revision||0).toString(16).toUpperCase();
+ el('code-counts').textContent=available.length+' Adressen · '+received.length+' gelesen · '+diffs.length+' Werkabweichungen · '+rows.length+' angezeigt · letzte gültige Messung: '+serviceTime(at);
+ el('code-progress').hidden=!d.active;el('code-progress').max=available.length;el('code-progress').value=available.filter(x=>x.i<d.position).length;
+ el('code-body').replaceChildren(...rows.map(({row,i,value:v,factory:def})=>{
+  const [k,a,name,,ref]=row,info=codeInfo(row),tr=document.createElement('tr'),prior=previousCodes[a];
+  const diff=v!==null && def!==null && v!==Number(def);
+  const address=document.createElement('td'),button=document.createElement('button');button.textContent=k+' / '+a;button.onclick=()=>showCodeDetail(i);address.append(button);tr.append(address);
+  const group=name.endsWith(' · A1')?' · A1':name.endsWith(' · M2')?' · M2':'';
+  for(const x of [(info?.title || name)+ (info?group:''),def??'Unbekannt',ref,v,[diff?'Andere Werkvorgabe':'',v!=null&&ref!=null&&v!==Number(ref)?'Andere Referenz':'',v!=null&&prior!=null&&prior!==v?'vorher '+prior:''].filter(Boolean).join(' · '),serviceTime(d.values[i][1])]){const td=document.createElement('td');td.textContent=x??'–';tr.append(td);}
+  if(diff)tr.className='factory-difference';return tr;
+ }));
+}
+async function showCodeDetail(index){
+ await loadCodingDocs();
+ const row=catalog[index],info=codeInfo(row),[value,at]=codeData.values[index],root=el('code-detail');root.replaceChildren();
+ const title=document.createElement('h2');title.id='code-detail-title';title.textContent=row[0]+' · '+(info?.title || row[2]);root.append(title);
+ const line=(heading,text)=>{const h=document.createElement('h3'),p=document.createElement('p');h.textContent=heading;p.textContent=text;root.append(h,p);};
+ line('Ausgelesener Stand',row[1]+' · '+(codeSource.value?'SD-Stand':'Geräteabfrage')+' · '+(value??'Noch nicht gelesen')+' · '+serviceTime(at));
+ line('Werk und Referenz','Anleitung: '+(info?.factory??'Nicht eindeutig dokumentiert')+' · manuelle Referenz 26.11.2026: '+(row[4]??'Keine')+' · Datenbankwert nur Variante _6: '+(row[3]??'Unbekannt'));
+ line('Verifizierte Funktionsbeschreibung',info?.meaning || 'Für diese Adresse liegt in der verwendeten Anleitung keine eindeutig zugeordnete Beschreibung vor. Die technische Lesekatalogbezeichnung bleibt sichtbar.');
+ if(info){
+  line('Dokumentierte Möglichkeiten',info.range?'Rohwertbereich '+info.range.join(' bis ')+' · Rohwertschritt '+info.raw_step+' · Einheit '+(info.unit || 'ohne Einheit')+(info.factor!==1?' · Umrechnung siehe Funktionsbeschreibung':''):'Diskrete Optionen; nur die unten aufgeführten Werte sind belegt.');
+  const list=document.createElement('ul');for(const [v,meaning] of info.options){const li=document.createElement('li');li.textContent=v+' · '+meaning+(value===Number(v)?' · Aktuell':'');if(value===Number(v))li.className='current-option';list.append(li);}root.append(list);
+  line('Voraussetzungen und Abhängigkeiten',info.condition || 'Keine zusätzlichen Bedingungen in diesem Eintrag dokumentiert. Anlagen- und Gerätevariante weiterhin abgleichen.');
+  line('Hinweise',info.safety || 'Keine automatische Bewertung der Einstellung. Eine Abweichung von der Werkangabe ist kein Fehler.');
+  const link=document.createElement('a');link.href=codingDocs.source.url+'#page='+info.page;link.target='_blank';link.rel='noopener';link.textContent=codingDocs.source.title+' · Seite '+info.page;root.append(link);
+ }
+ line('Gültigkeit und offene Angaben',codingDocs.source.scope+' Konkrete Auswirkungen auf deine Anlage und nicht beschriebene Abhängigkeiten sind nicht verifiziert.');
+ line('Schreibzugriff','Gesperrt. Für diese Codieradresse ist keine reale Schreibfreigabe hinterlegt.');
+ el('code-dialog').showModal();
+}
+el('code-detail-close').onclick=()=>el('code-dialog').close();
+for(const id of ['code-search','code-category','code-diff'])el(id).addEventListener(id==='code-search'?'input':'change',renderCodes);
 function codeStatus(d){
  const revision=Number(d.revision||0).toString(16).toUpperCase().padStart(4,'0');
  const device=Number(d.device||0).toString(16).toUpperCase().padStart(4,'0');
@@ -1334,21 +1407,19 @@ async function showCodes(){
  if(!el('code-panel').open)return;
  const generation=++codeGeneration, name=codeSource.value;
  try{
+ await loadCodingDocs();
  const d=name?await loadCodeFile(name):await (await serviceRequest('codes')).json();
- const index=codeSource.selectedIndex;
- const priorName=codeSource.options[index+1]?.value;
+ const index=codeSource.selectedIndex, priorName=codeSource.options[index+1]?.value;
  const prior=priorName?await loadCodeFile(priorName):null;
  if(generation!==codeGeneration)return;
  previousCodes=prior?Object.fromEntries(catalog.map((r,i)=>[r[1],prior.values[i][0]])):{};
  codeData=d; el('code-save').disabled=!!name || d.active || !d.values.some(v=>v[0]!==null);
  el('code-state').textContent=name?'Gespeicherter SD-Stand · '+serviceTime(Number(name.slice(6,-5)))+' · '+d.profile:codeStatus(d);
- el('code-body').replaceChildren(...catalog.map(([k,a,name,def,ref],i)=>{const [v,t]=d.values[i];const tr=document.createElement('tr');const prev=previousCodes[a];
- const diff=v!=null&&ref!=null&&Number(ref)!==v;
- for(const x of [k+' / '+a,name,d.profile==='V200KW2_6'?def:null,ref,v,[d.supported?.[i]===false?'Im erkannten Geräteprofil nicht enthalten':'',diff?'Abweichung zur Referenz':'',v!=null&&prev!=null&&prev!==v?'vorher '+prev:''].filter(Boolean).join(' · '),serviceTime(t)]){const td=document.createElement('td');td.textContent=x??'–';tr.append(td);}if(diff)tr.style.fontWeight='bold';return tr;}));
+ renderCodes();
  }catch(e){el('code-state').textContent=e.message;}
 }
 el('code-read').onclick=async()=>{try{codeSource.value='';await serviceRequest('codes',{});await showCodes();}catch(e){el('code-state').textContent=e.message;}};
-el('code-export').onclick=()=>{if(!codeData)return;const rows=catalog.map(([code,address,meaning,factory,reference],i)=>({code,address,meaning,factory:codeData.profile==='V200KW2_6'?factory:null,reference,value:codeData.values[i][0],utc:codeData.values[i][1]}));const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({profile:codeData.profile,device:codeData.device,revision:codeData.revision,rows},null,2)],{type:'application/json'}));link.download='kw2-codierungen.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);};
+el('code-export').onclick=()=>{if(!codeData)return;const rows=catalog.map((row,i)=>({code:row[0],address:row[1],meaning:codeInfo(row)?.title || row[2],factory:factoryValue(row),factory_source:codingDocs?.source,variant_database_reference:codeData.profile==='V200KW2_6'?row[3]:null,manual_reference:row[4],value:codeData.values[i][0],utc:codeData.values[i][1]}));const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({profile:codeData.profile,device:codeData.device,revision:codeData.revision,rows},null,2)],{type:'application/json'}));link.download='kw2-codierungen.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);};
 codeSource.onchange=showCodes;
 el('code-save').onclick=async()=>{try{const path=await (await serviceRequest('codes/save',{})).text();await refreshCodeSources();codeSource.value=path.split('/').pop();await showCodes();}catch(e){el('code-state').textContent=e.message;}};
 el('service-panel').ontoggle=showSystem;el('code-panel').ontoggle=async()=>{

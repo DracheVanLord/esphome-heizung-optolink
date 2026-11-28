@@ -8,6 +8,7 @@
 #include <time.h>
 #include "dashboard.h"
 #include "dashboard_gzip.h"
+#include "coding_docs_generated.h"
 
 #if __has_include("wifi_secrets.h")
 #include "wifi_secrets.h"
@@ -259,7 +260,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.2.2");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.3.2");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -302,6 +303,13 @@ void setup() {
         } else {
             sendBuffer(server, "text/html; charset=utf-8", DASHBOARD, strlen(DASHBOARD));
         }
+    });
+    server.on("/api/codes/docs",HTTP_GET,[]{
+        server.sendHeader("Cache-Control","no-cache");
+        if(server.header("Accept-Encoding").indexOf("gzip")>=0){
+            server.sendHeader("Content-Encoding","gzip");
+            sendBuffer(server,"application/json; charset=utf-8",reinterpret_cast<const char*>(CODING_DOCS_GZIP),sizeof(CODING_DOCS_GZIP));
+        }else sendBuffer(server,"application/json; charset=utf-8",CODING_DOCS,strlen(CODING_DOCS));
     });
     server.on("/api/status", HTTP_GET, sendState);
     server.on("/api/room", HTTP_GET, sendRoom);

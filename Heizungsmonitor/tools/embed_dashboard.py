@@ -1,5 +1,6 @@
 """Generate the compressed offline dashboard using Python's standard library."""
 import gzip
+import json
 from pathlib import Path
 
 
@@ -23,6 +24,17 @@ def generate(project):
     if not destination.exists() or destination.read_text(encoding='utf-8') != header:
         destination.write_text(header, encoding='utf-8', newline='\n')
     print(f'Dashboard gzip: {len(raw)} -> {len(payload)} bytes')
+    docs = json.loads((project / 'data/coding_docs.json').read_text(encoding='utf-8'))
+    compact = json.dumps(docs, ensure_ascii=False, separators=(',', ':'))
+    compressed = bytearray(gzip.compress(compact.encode('utf-8'), mtime=0))
+    compressed[9] = 255
+    rows = [', '.join(f'0x{b:02x}' for b in compressed[i:i+16]) for i in range(0, len(compressed), 16)]
+    output = ('// Generated; edit data/coding_docs.json instead.\n#pragma once\n#include <pgmspace.h>\n'
+              'const char CODING_DOCS[] PROGMEM = R"JSON(' + compact + ')JSON";\n'
+              'const unsigned char CODING_DOCS_GZIP[] PROGMEM = {\n' + ',\n'.join(rows) + '\n};\n')
+    target = project / 'include/coding_docs_generated.h'
+    if not target.exists() or target.read_text(encoding='utf-8') != output:
+        target.write_text(output, encoding='utf-8', newline='\n')
 
 
 try:
