@@ -1,4 +1,4 @@
-# Bedienung ab Version 2.3.4
+# Bedienung ab Version 2.3.5
 
 ## Nach dem Update
 
@@ -37,3 +37,5 @@ Die Formatierung steht ausschließlich im letzten, standardmäßig geschlossenen
 Die Software wurde kompiliert, mit nativen C++- und JavaScript-Prüfungen getestet und auf den angeschlossenen ESP übertragen. Quellen, Browseransicht, Entwurfszustand und Sicherheitsantworten wurden separat geprüft. Der ESP am PC empfängt aktuell keine KW-Antworten; die reale Geräteidentifikation, alle Codierabfragen an der Heizung, Montageeinflüsse der Fühler und ein mehrtägiger Betrieb müssen am Aufstellort geprüft werden. Vorhandene individuelle Fühler-Offsets wurden nicht verändert.
 
 Die Datenerfassung läuft in eigenen Aufgaben und benötigt keinen geöffneten Browser. Bei schwacher Verbindung kann ein Diagrammabruf unvollständig bleiben; die Seite kennzeichnet dies und versucht es erneut. Ein vollständiger Jahresdatensatz lag bei der Entwicklung nicht vor. Die Verdichtung und Zeitumstellung wurden mit Software-Testdaten geprüft.
+
+Beim abschließenden Stautest gab es keinen Neustart, aber einzelne Statusantworten bis rund fünf Sekunden. Die korrigierte unvollständige HTTP-Kopfzeile war nach rund einer Sekunde abgefangen. Das ist ein Prüfplatznachweis, keine Zusicherung dauerhaft verzögerungsfreier Erreichbarkeit. Die mobile Sichtprüfung wurde vom Browser-Zugriffsschutz beendet, weil die aktuelle Adresse nicht zuverlässig erkennbar war; sie und die Sichtprüfung des Expertenbereichs sind noch offen.

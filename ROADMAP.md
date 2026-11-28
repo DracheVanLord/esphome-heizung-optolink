@@ -10,7 +10,8 @@ Stand 28.11.2026. Statuswerte sind Backlog, Planned, In Progress, Testing, Done 
 | 1 | Hoch | Gespeicherte aufklappbare Bereiche | Testing | Desktop, Mobilansicht und Neuladen prüfen |
 | 2 | Hoch | Kurvenkategorien und Zeiträume | Testing | Bestehenden SD-Loader und Canvas-Darstellung erweitern |
 | 2 | Hoch | Frei wählbarer Zeitraum | Testing | Zeitzone und Grenzen prüfen |
-| 2 | Niedrig | Interaktiver Zoom | Backlog | Nach stabiler Zeitraumauswahl bewerten |
+| 2 | Niedrig | Interaktiver Zoom | Backlog | Benutzerdefinierter Zeitraum vorhanden; Zoom nach Feldtest bewerten |
+| 10 | Hoch | Netzwerk-/Aufzeichnungsstabilität | Testing | Unabhängige Aufgaben vorhanden, HTTP-Header-Wartezeit gezielt begrenzen und am Gerät nachprüfen |
 | 3 | Hoch | Codiersuche, Kategorien, Details | Testing | Zentrale Dokumentationsdaten, bestehende Leseabfrage erhalten |
 | 3 | Hoch | Verifizierte Werkvorgaben und Optionen | Testing | KW2-Serviceanleitung, unbekannte Angaben kennzeichnen |
 | 4 | Mittel | Vorbereitete Heizungssteuerung | Testing | Werte lesen, Entwürfe, Bestätigung und serverseitige Sperre |
@@ -80,3 +81,23 @@ Abschlussprüfung 2.3.4: alle normalen und Experten-API-Schutztests auf dem ESP 
 Netzwerk-Stautest: 20 Statusabfragen, maximal 1,448 Sekunden, unterbrochene WebSocket-Kopfzeile 0,204 Sekunden, vollständiges gzip-Dashboard 37.510 Bytes / 1,649 Sekunden. Ein absichtlich stockender Transfer wurde abgebrochen, kein Neustart. Die bisherige maximale Web-Hauptschleifenpause betrug allerdings 10.061 ms; HTTP-Header-Timeouts werden gesondert untersucht. Unabhängige Erfassung war nicht betroffen.
 
 Browserprüfung des Expertenbereichs und Mobilansicht noch offen: Computer Use wurde beim Wechsel der Browser-Testansicht automatisch beendet, da die Browseradresse nicht zuverlässig feststellbar war. Keine Umgehung versucht. Desktopbereiche, Codiersuche/-details und normale Entwürfe wurden zuvor tatsächlich bedient. APIs/JavaScript sind separat geprüft; das ersetzt keine Smartphoneprüfung.
+
+## Ergänzung: begrenzte HTTP-Header-Lesezeit
+
+Der lokale Arduino-WebServer 2.0.17 setzt nach einer Abfrage einen Sekunden-Timeout auf den WiFiClient. Bei Wiederverwendung kann dadurch ein unvollständiger Request mehrere Sekunden in readStringUntil warten. Die eigene BoundedWebServer-Klasse übernimmt jetzt die vorhandene Client-Annahme und setzt vor dem Parser ausdrücklich den Stream-Timeout in Millisekunden auf 250 ms. Der bestehende Parser und alle Routen bleiben erhalten; keine neuen Web-Abhängigkeiten. Langsam unvollständig eintreffende Header dürfen abgebrochen werden und müssen vom Client erneut gesendet werden. POST-Body-Zeitlimits des Frameworks sind damit nicht vollständig neu implementiert.
+
+Netzwerktest ergänzt um absichtlich unvollständige HTTP-Kopfzeile und eine überprüfte Obergrenze von 2,5 Sekunden für die folgende Statusantwort. Version 2.3.5 wird hierfür separat kompiliert und auf dem Gerät geprüft.
+
+Prüfergebnis 2.3.5: Build erfolgreich (RAM 20,6 %, Flash 68,9 %), USB-App-Übertragung mit bestätigter Prüfsumme. Unvollständige HTTP-Kopfzeile 1,026 s bis zur folgenden Statusantwort, unterbrochene WebSocket-Kopfzeile 1,826 s. 20 Statusabfragen unter absichtlichem Rückstau ohne Neustart, langsamste 5,153 s, maximale gemessene Hauptschleifenpause 5.013 ms. Der Header-Fall ist begrenzt; dies belegt keinen durchgehend verzögerungsfreien Webserver. Vollständiges komprimiertes Dashboard in 1,008 s. Geräte-Schutztests normal/Experte erneut erfolgreich. SD-Tagesdatei und ursprünglicher heutiger Dateianfang erneut bytegenau erhalten. Während der Tests Queue leer, keine Schreibfehler/verlorenen Zeilen und keine WLAN-Trennung; Govee wurde weiterhin aufgezeichnet. Aufstellort-/Langzeitprüfung bleibt erforderlich.
+
+## Gesicherte Entwicklungscommits
+
+| Phase | Commit | Inhalt |
+| --- | --- | --- |
+| 1 | e401172 | Bereinigung, Profilstatus, Klappbereiche und geschützte Wartung |
+| 2 | d61f9d2 | Kurvenkategorien, Zeitbereiche, Berlin/DST und Extremwerte |
+| 3 | c3d1870 | Zentrale Codierdokumentation, Suche/Filter und Details |
+| 4 | e64f342 | Authentifizierte normale Vorschau, echte Übertragung gesperrt |
+| 5 | df5e206 | Zusätzliche Expertenvorschau, Sperrliste und Tests in CI |
+
+Die zusätzliche HTTP-Korrektur folgt als eigener Commit. Öffentliche Quellen wurden auf lokale WLAN-Secrets, privaten Wartungsschlüssel und Build-Dateien geprüft; diese sind nicht enthalten. Die seit Entwicklungsbeginn zusätzlich im Fork veröffentlichten Roadmap-Änderungen werden beim Zusammenführen erhalten. Es erfolgt kein Force-Push.

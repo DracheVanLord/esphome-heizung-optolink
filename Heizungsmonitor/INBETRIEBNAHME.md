@@ -68,17 +68,17 @@ Der Endpunkt \`/api/diagnostics\` liefert die Ergebnisse. Die Website aktualisie
 
 ## SD-Karte über die Website formatieren
 
-Unter **Speicher & Export → SD-Karte formatieren …** lässt sich die am ESP32 angeschlossene Karte neu einrichten. Der ESP32 erkennt die Karte zunächst auf Blockebene. Das funktioniert auch, wenn deren bisheriges Dateisystem nicht eingebunden werden kann, etwa bei einer exFAT-formatierten SDXC-Karte.
+Unter **Wartung → SD-Karte formatieren …** ganz unten auf der Website lässt sich die am ESP32 angeschlossene Karte neu einrichten. Der ESP32 erkennt die Karte zunächst auf Blockebene. Das funktioniert auch, wenn deren bisheriges Dateisystem nicht eingebunden werden kann, etwa bei einer exFAT-formatierten SDXC-Karte.
 
 1. Vorhandene Daten vorher exportieren oder am PC sichern. Alle Dateien auf der eingelegten Karte werden beim Formatieren unzugänglich.
-2. **SD-Karte formatieren …** drücken. Die erste Bestätigung nennt Kartennummer, Rohkapazität und Zieldateisystem.
+2. Den beim Start im USB-Monitor ausgegebenen Wartungsschlüssel eingeben und zur ausdrücklichen Bestätigung FORMATIEREN eintippen. Anschließend **SD-Karte formatieren …** drücken. Die erste Bestätigung nennt Kartennummer, Rohkapazität und Zieldateisystem.
 3. Die erste Rückfrage bestätigen. Danach folgt eine zweite, endgültige Bestätigung. **Abbrechen** in einer der Rückfragen startet keine Formatierung. Jede Bestätigungsstufe gilt 90 Sekunden.
 4. Nach der zweiten Bestätigung Stromversorgung und Karte eingesteckt lassen. Die Anzeige meldet die bisher geschriebenen Sektoren. Ein Neuladen der Seite zeigt den laufenden Vorgang wieder an.
 5. Nach Abschluss bindet die Firmware die Karte wieder ein, legt `/logs` an und führt den Schreib-/Lesetest erneut aus. Neue Tagesdateien entstehen mit den folgenden gültigen Messpunkten und synchronisierter Uhrzeit.
 
 Der Formatter aus SdFat 2.2.3 erstellt MBR und Dateisystem. Ab 2 GiB Rohkapazität verwendet er FAT32, darunter FAT16. Geeignete 64-/128-GB-SDXC-Karten sind damit grundsätzlich nutzbar. Die konkrete Karte und das SPI-Modul müssen elektrisch funktionieren. FAT32 hat eine maximale Dateigröße von 4 GiB, die täglichen CSV-Dateien bleiben normalerweise weit darunter. Die Formatierung ist kein sicheres Überschreiben aller alten Dateiinhalte.
 
-SD-Schreibzugriffe und CSV-Downloads pausieren währenddessen. Ein Hintergrundtask lässt den Webserver und die Messwerterfassung weiterlaufen. Einmalige Zufallstickets, zwei getrennte Bestätigungsstufen, Prüfung der Kartenkennung direkt vor dem ersten Schreibzugriff und ein eigener HTTP-Header schützen gegen versehentliche Wiederholung und fremde Formularaufrufe. Es gibt keine automatische Formatierung beim Start. CI baut und prüft die Funktion, hat aber keinen Zugriff auf die Karte.
+SD-Schreibzugriffe und CSV-Downloads pausieren währenddessen. Ein Hintergrundtask lässt den Webserver und die Messwerterfassung weiterlaufen. Einmalige Zufallstickets, zwei getrennte Bestätigungsstufen, Prüfung der Kartenkennung direkt vor dem ersten Schreibzugriff ein eigener HTTP-Header, der Besitzer-Schlüssel und die serverseitig geprüfte Eingabe FORMATIEREN schützen gegen versehentliche Wiederholung und fremde Formularaufrufe. Es gibt keine automatische Formatierung beim Start. CI baut und prüft die Funktion, hat aber keinen Zugriff auf die Karte.
 
 ## Live-Daten über WebSocket
 

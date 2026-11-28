@@ -37,6 +37,17 @@ def get_json(path):
 
 baseline, _ = get_json('/api/status')
 previous_uptime = baseline['uptime']
+http_partial = socket.create_connection((host, 80), timeout=5)
+try:
+    http_partial.sendall(f'GET /api/status HTTP/1.1\r\nHost: {host}\r\nX-Incomplete: value'.encode('ascii'))
+    time.sleep(0.1)
+    http_state, http_elapsed = get_json('/api/status')
+    assert http_elapsed < 2.5, ('HTTP parser blocked', http_elapsed)
+    assert http_state['uptime'] >= previous_uptime
+    previous_uptime = http_state['uptime']
+finally:
+    http_partial.close()
+print(json.dumps({'phase':'partial_http_header','status_seconds':round(http_elapsed,3)}),flush=True)
 partial = socket.create_connection((host, 81), timeout=5)
 try:
     partial.sendall(f'GET / HTTP/1.1\r\nHost: {host}:81\r\nUpgrade: websock'.encode('ascii'))

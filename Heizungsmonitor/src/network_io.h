@@ -35,6 +35,19 @@ size_t boundedTcpWrite(WiFiClient& client, const uint8_t* data, size_t length,
 class BoundedWebServer : public WebServer {
 public:
     using WebServer::WebServer;
+    void handleClient() override {
+        // Accept before the base parser so even a newly accepted connection
+        // gets a millisecond Stream timeout. WiFiClient::setTimeout uses
+        // seconds and the previous send timeout can otherwise survive reuse.
+        if (_currentStatus == HC_NONE) {
+            _currentClient = _server.available();
+            if (!_currentClient) { if (_nullDelay) delay(1); return; }
+            _currentStatus = HC_WAIT_READ;
+            _statusChange = millis();
+        }
+        static_cast<Stream&>(_currentClient).setTimeout(250);
+        WebServer::handleClient();
+    }
 protected:
     size_t _currentClientWrite(const char* data, size_t length) override {
         return boundedTcpWrite(_currentClient, reinterpret_cast<const uint8_t*>(data), length, httpWriteTimeoutMs);

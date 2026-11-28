@@ -1,6 +1,6 @@
 # Heizungssteuerung und Schreibsperre
 
-Stand: Version 2.3.4, 28.11.2026.
+Stand: Version 2.3.5, 28.11.2026.
 
 Es gibt in dieser Firmware keinen aktivierbaren Hardware-Schreibpfad. Auch ein Besitzer-Schlüssel, ein HTTP-Parameter oder ein NVS-Eintrag kann die Sperre nicht aufheben. `/api/control/apply` antwortet nach Authentifizierung immer mit HTTP 423. Die Optolink-Aufgabe versendet weiterhin ausschließlich Lesebefehle. Die Positivliste in `control_policy.h` gilt nur für die Prüfung von Entwürfen.
 

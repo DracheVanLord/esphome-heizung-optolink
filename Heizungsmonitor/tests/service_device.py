@@ -55,7 +55,7 @@ def csv_body(date, required=None):
 
 
 initial = json.loads(fetch("/api/system"))
-assert initial["version"] == "2.3.4"
+assert initial["version"] == "2.3.5"
 assert len(initial["probes"]) == 2 and len(initial["writes"]) >= 3
 assert b'code-panel' in fetch("/")
 fields = json.loads(fetch("/api/hardware"))["fields"]
