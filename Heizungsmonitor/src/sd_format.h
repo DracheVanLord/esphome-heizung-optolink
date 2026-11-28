@@ -102,6 +102,7 @@ bool sdRequestAllowed(WebServer& web) {
         sdJsonError(web, 403, "Bitte die SD-Funktion direkt auf der lokalen Website verwenden.");
         return false;
     }
+    if (!web.uri().startsWith("/api/sd/diagnose") && !maintenanceAuthorized(web)) {sdJsonError(web,403,"Wartungsschluessel erforderlich");return false;}
     if (sdMaintenance) {
         sdJsonError(web, 409, "SD-Wartung läuft bereits.");
         return false;
@@ -161,6 +162,7 @@ void confirmSdFormat(WebServer& web) {
 void startSdFormat(WebServer& web) {
     DiskGuard guard;
     if (!sdRequestAllowed(web)) return;
+    if(web.arg("confirmation")!="FORMATIEREN"){sdJsonError(web,400,"FORMATIEREN eingeben");return;}
     if (!sdFormatGuard.consume(web.arg("token").c_str(), millis())) {
         sdJsonError(web, 409, "Beide Bestätigungen erforderlich. Bitte von vorn beginnen.");
         return;
@@ -196,8 +198,8 @@ void sendSdFormatStatus(WebServer& web) {
 }
 
 void registerSdFormatRoutes(WebServer& web) {
-    const char* headers[] = {"Origin", "X-Heizungsmonitor", "Accept-Encoding"};
-    web.collectHeaders(headers, 3);
+    const char* headers[] = {"Origin", "X-Heizungsmonitor", "Accept-Encoding", "X-Maintenance-Key"};
+    web.collectHeaders(headers, 4);
     web.on("/api/sd/prepare", HTTP_POST, [&web] { prepareSdFormat(web); });
     web.on("/api/sd/confirm", HTTP_POST, [&web] { confirmSdFormat(web); });
     web.on("/api/sd/format", HTTP_POST, [&web] { startSdFormat(web); });

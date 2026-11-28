@@ -12,6 +12,7 @@ struct HeatingMetric {
     bool signedValue;
     float divisor, minimum, maximum;
     uint32_t interval;
+    uint8_t profiles=15;
     float value = NAN;
     uint32_t receivedAt = 0;
     uint32_t attemptedAt = 0;
@@ -24,37 +25,31 @@ struct HeatingMetric {
 
 // KW2 addresses from the reference firmware. Unknown replies stay unavailable.
 HeatingMetric heatingMetrics[] = {
-    {"Gerätekennung", "", 0x00F8, 2, false, 1, 0, 65534, 1800000},
-    {"Außentemperatur", "°C", 0x0800, 2, true, 10, -60, 60, 120000},
-    {"Außentemperatur gedämpft", "°C", 0x5527, 2, true, 10, -60, 60, 600000},
-    {"Kesseltemperatur", "°C", 0x0802, 2, true, 10, 0, 130, 60000},
-    {"Kesselsolltemperatur", "°C", 0x5502, 2, true, 10, 0, 130, 300000},
-    {"Warmwasserspeicher", "°C", 0x0804, 2, true, 10, 0, 100, 120000},
-    {"Vorlauf 17B", "°C", 0x080C, 2, true, 10, 0, 130, 120000},
-    {"Warmwasser-Solltemperatur", "°C", 0x6300, 1, false, 1, 30, 95, 600000},
-    {"Brennerfreigabe", "Status", 0x0842, 1, false, 1, 0, 1, 30000},
-    {"Brennerstörung D1", "Status", 0x0883, 1, false, 1, 0, 1, 120000},
-    {"Sammelstörung", "Status", 0x0847, 1, false, 1, 0, 1, 120000},
-    {"Speicherladepumpe", "Status", 0x0845, 1, false, 1, 0, 1, 120000},
-    {"Zirkulationspumpe", "Status", 0x0846, 1, false, 1, 0, 1, 120000},
-    {"Heizkreispumpe A1", "Status", 0x2906, 1, false, 1, 0, 1, 1800000},
-    {"Heizkreispumpe M2", "Status", 0x3906, 1, false, 1, 0, 1, 120000},
-    {"Brennerstarts gesamt", "Starts", 0x088A, 4, false, 1, 0, 4294967294.0f, 60000},
-    {"Brennerstunden Stufe 1 gesamt", "h", 0x08A7, 4, false, 3600, 0, 1193046, 60000},
-    {"Heizkurvenneigung M2", "", 0x3305, 1, false, 10, 0, 3.5f, 1800000},
-    {"Heizkurvenniveau M2", "K", 0x3304, 1, true, 1, -13, 40, 1800000},
-    {"Betriebsart M2 (Rohwert)", "", 0x3301, 1, false, 1, 0, 4, 600000},
-    {"Raumsoll HK1", "°C", 0x2306, 1, false, 1, 3, 37, 600000},
-    {"Raumsoll HK2", "°C", 0x3306, 1, false, 1, 3, 37, 300000},
-    {"Ölverbrauch laut Regelung", "l", 0x7574, 4, false, 1000, 0, 4294967, 1800000},
-    {"Abgastemperatur", "°C", 0x0808, 2, true, 10, 0, 500, 1800000},
-    {"Abgassensorstatus (Rohwert)", "", 0x083E, 1, false, 1, 0, 6, 120000},
+    {"Gerätekennung", "", 0x00F8, 4, false, 1, 0, 65534, 1800000, 15},
+    {"Außentemperatur", "°C", 0x0800, 2, true, 10, -60, 60, 120000, 15},
+    {"Außentemperatur gedämpft", "°C", 0x5527, 2, true, 10, -60, 60, 600000, 15},
+    {"Kesseltemperatur", "°C", 0x0802, 2, true, 10, 0, 130, 60000, 15},
+    {"Kesselsolltemperatur", "°C", 0x5502, 2, true, 10, 0, 130, 300000, 15},
+    {"Warmwasserspeicher", "°C", 0x0804, 2, true, 10, 0, 100, 120000, 15},
+    {"Vorlauf 17B", "°C", 0x080C, 2, true, 10, 0, 130, 120000, 15},
+    {"Warmwasser-Solltemperatur", "°C", 0x6300, 1, false, 1, 30, 95, 600000, 15},
+    {"Brennerfreigabe", "Status", 0x0842, 1, false, 1, 0, 1, 30000, 15},
+    {"Brennerstörung D1", "Status", 0x0883, 1, false, 1, 0, 1, 120000, 15},
+    {"Sammelstörung", "Status", 0x0847, 1, false, 1, 0, 1, 120000, 15},
+    {"Speicherladepumpe", "Status", 0x0845, 1, false, 1, 0, 1, 120000, 15},
+    {"Zirkulationspumpe", "Status", 0x0846, 1, false, 1, 0, 1, 120000, 15},
+    {"Heizkreispumpe A1", "Status", 0x2906, 1, false, 1, 0, 1, 1800000, 15},
+    {"Heizkreispumpe M2", "Status", 0x3906, 1, false, 1, 0, 1, 120000, 15},
+    {"Brennerstarts gesamt", "Starts", 0x088A, 4, false, 1, 0, 4294967294.0f, 60000, 15},
+    {"Brennerstunden Stufe 1 gesamt", "h", 0x08A7, 4, false, 3600, 0, 1193046, 60000, 15},
+    {"Heizkurvenneigung M2", "", 0x3305, 1, false, 10, 0, 3.5f, 1800000, 15},
+    {"Heizkurvenniveau M2", "K", 0x3304, 1, true, 1, -13, 40, 1800000, 15},
+    {"Betriebsart M2 (Rohwert)", "", 0x3301, 1, false, 1, 0, 4, 600000, 15},
+    {"Raumsoll HK1", "°C", 0x2306, 1, false, 1, 3, 37, 600000, 15},
+    {"Raumsoll HK2", "°C", 0x3306, 1, false, 1, 3, 37, 300000, 15},
+    {"Ölverbrauch laut Regelung", "l", 0x7574, 4, false, 1000, 0, 4294967, 1800000, 15},
 };
 constexpr size_t heatingMetricCount = sizeof(heatingMetrics) / sizeof(heatingMetrics[0]);
-bool exhaustSensorConfirmed(const HeatingMetric* metrics,uint32_t now){
-    const auto& status=metrics[heatingMetricCount-1];
-    return status.fresh(now) && status.value==0;
-}
 
 struct HeatingStatus {
     uint32_t responses = 0, rejected = 0, timeouts = 0, syncs = 0;
@@ -104,6 +99,7 @@ public:
                 for (size_t step = 0; step < heatingMetricCount; ++step) {
                     const size_t index = (nextMetric + step) % heatingMetricCount;
                     auto& metric = metrics[index];
+                    if(profileMask && !(metric.profiles&profileMask))continue;
                     const uint32_t interval = metric.receivedAt == 0 || int32_t(metric.attemptedAt - metric.receivedAt) > 0
                         ? (metric.interval < 15000 ? metric.interval : 15000) : metric.interval;
                     if (metric.attempted && now - metric.attemptedAt < interval) continue;
@@ -221,11 +217,15 @@ private:
             decoded -= 1LL << (8 * metric.bytes);
         }
         const float value = decoded / metric.divisor;
-        if (allSync || (metric.address == 0x00F8 && (raw == 0 || raw == 0x0505)) || (allOnes && !metric.signedValue) || value < metric.minimum || value > metric.maximum) {
+        if (allSync || (metric.address == 0x00F8 && (raw == 0 || (raw & 0xffff) == 0x0505)) || (allOnes && !metric.signedValue) || value < metric.minimum || value > metric.maximum) {
             ++rejected;
             lastRejectedAt = now;
             lastRejectedMetric = pending;
             return;
+        }
+        if(metric.address==0x00F8){
+            device=(reply[0]<<8)|reply[1];revision=(reply[2]<<8)|reply[3];
+            profileMask=codingProfileMask(device,revision);
         }
         metric.value = value;
         metric.receivedAt = now;

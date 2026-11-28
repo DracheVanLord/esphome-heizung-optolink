@@ -40,14 +40,14 @@ void receive(HeatingReader& reader, std::initializer_list<uint8_t> bytes) {
 
 int main() {
     auto identity = request(0);
-    receive(identity, {0x20, 0x98});
+    receive(identity, {0x20,0x98,0,2});
     assert(identity.responses == 1 && heatingMetrics[0].value == 0x2098);
 
     auto invalidId = request(0);
-    receive(invalidId, {5,5});
+    receive(invalidId, {5,5,5,5});
     assert(invalidId.rejected==1 && isnan(heatingMetrics[0].value));
     auto scan = request(0);
-    receive(scan,{0x20,0x98});
+    receive(scan,{0x20,0x98,0,2});
     assert(scan.requestCodes());
     fakeMillis+=1000;
     Serial2.input.push_back(5);scan.tick();
@@ -62,7 +62,7 @@ int main() {
     assert(codingProfileMask(0x2098,0x010f)==8);
     assert(codingProfileMask(0x2094,0x0002)==0);
     auto early=request(0);
-    receive(early,{0x20,0x98});
+    receive(early,{0x20,0x98,0,2});
     assert(early.requestCodes());
     fakeMillis+=1000;Serial2.input.push_back(5);early.tick();
     receive(early,{0x20,0x98,0,2});
@@ -85,7 +85,7 @@ int main() {
     assert(!early.scanActive() && count==116);
     assert(std::string(early.scanState)=="complete");
     auto missingIdentity=request(0);
-    receive(missingIdentity,{0x20,0x98});
+    receive(missingIdentity,{0x20,0x98,0,2});
     assert(missingIdentity.requestCodes());
     unsigned attempts=0;
     for(unsigned step=0;missingIdentity.scanActive() && step<20;++step){
@@ -101,7 +101,7 @@ int main() {
     assert(std::string(missingIdentity.scanState)=="identity_timeout");
 
     auto supported=request(0);
-    receive(supported,{0x20,0x98});
+    receive(supported,{0x20,0x98,0,2});
     assert(supported.requestCodes());
     auto enq=[&](){fakeMillis+=1100;Serial2.input.push_back(5);supported.tick();};
     enq();
@@ -151,12 +151,5 @@ int main() {
     for(unsigned i=0;i<4;++i){Serial2.input.push_back(5);repeatedSync.tick();fakeMillis+=200;}
     repeatedSync.tick();
     assert(repeatedSync.rejected==1 && isnan(heatingMetrics[22].value));
-    const size_t exhaustStatus=heatingMetricCount-1;
-    auto absentExhaust=request(exhaustStatus);
-    receive(absentExhaust,{6});
-    assert(!exhaustSensorConfirmed(heatingMetrics,fakeMillis));
-    auto presentExhaust=request(exhaustStatus);
-    receive(presentExhaust,{0});
-    assert(exhaustSensorConfirmed(heatingMetrics,fakeMillis));
     std::puts("KW reads, signed values, sync rejection, extra bytes, timeout and freshness passed.");
 }

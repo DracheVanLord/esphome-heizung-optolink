@@ -88,6 +88,7 @@ std::atomic<uint32_t> lastSdSuccess{0};
 std::atomic<bool> sdStartupTestPassed{false};
 
 HeatingStatus heating;
+uint8_t hardwareProfileMask=0;
 TemperatureProbe sensor1(temperaturePin1), sensor2(temperaturePin2);
 ProbeReading probe1{temperaturePin1}, probe2{temperaturePin2};
 
@@ -160,7 +161,6 @@ void addHardwarePoint(uint16_t metric, uint32_t receivedAt, float value, uint32_
 void collectHardwareHistory() {
     for (size_t i = 0; i < heatingMetricCount; ++i) {
         const auto& metric = heatingMetrics[i];
-        if(metric.address==0x0808 && !exhaustSensorConfirmed(heatingMetrics,millis()))continue;
         if (metric.fresh(millis())) addHardwarePoint(i, metric.receivedAt, metric.value, 0);
     }
     if (probe1.valid) addHardwarePoint(heatingMetricCount, probe1.receivedAt, probe1.value, 60000);
@@ -170,6 +170,7 @@ void collectHardwareHistory() {
 // One CSV per UTC day. Raw read timestamps remain attached to every row.
 extern uint32_t bootCount;
 std::atomic<int> oilRateHundredths{0};
+bool maintenanceAuthorized(WebServer& web);
 bool writeCsv(uint32_t timestamp, const char* source, const char* metric, float value, const char* unit, const char* context,bool relative) {
     if (sdMaintenance || !sdReady || (lastSdFailure && millis() - lastSdFailure < 30000)) return false;
     const time_t epoch = timestamp;
@@ -237,7 +238,6 @@ void logHardware(HeatingMetric* metrics, ProbeReading& first, ProbeReading& seco
 
     for (size_t i = 0; i < heatingMetricCount; ++i) {
         const auto& metric = metrics[i];
-        if(metric.address==0x0808 && !exhaustSensorConfirmed(metrics,millis()))continue;
         if (!metric.fresh(millis()) || metric.receivedAt == hardwareLogged[i]) continue;
         char key[12];
         snprintf(key, sizeof(key), "0x%04X", metric.address);
@@ -296,20 +296,22 @@ void sendHardware(WebServer& web) {
         };
         char part[384];
         snprintf(part, sizeof(part), "{\"optolink\":{\"syncs\":%lu,\"responses\":%lu,\"timeouts\":%lu,"
-                 "\"rejected\":%lu},\"sd\":{\"ready\":%s,\"errors\":%lu},\"fields\":[",
+                 "\"rejected\":%lu,\"profile_known\":%s},\"sd\":{\"ready\":%s,\"errors\":%lu},\"fields\":[",
                  static_cast<unsigned long>(heating.syncs), static_cast<unsigned long>(heating.responses),
-                 static_cast<unsigned long>(heating.timeouts), static_cast<unsigned long>(heating.rejected),
+                 static_cast<unsigned long>(heating.timeouts), static_cast<unsigned long>(heating.rejected), hardwareProfileMask ? "true" : "false",
                  cardReady ? "true" : "false", errors);
         emit(part);
         for (size_t i = 0; i < heatingMetricCount; ++i) {
             const auto& metric = heatingMetrics[i];
+            if(hardwareProfileMask && !(metric.profiles&hardwareProfileMask))continue;
             char value[40] = "null";
-            if (metric.fresh(snapshotAt) && (metric.address!=0x0808 || exhaustSensorConfirmed(heatingMetrics,snapshotAt)))
+            if (metric.fresh(snapshotAt))
                 snprintf(value, sizeof(value), "%.4f", metric.value);
             snprintf(part, sizeof(part), "%s{\"id\":%u,\"name\":\"%s\",\"unit\":\"%s\","
-                     "\"address\":\"0x%04X\",\"binary\":%s,\"interval\":%lu,\"value\":%s,\"age\":%ld}",
+                     "\"address\":\"0x%04X\",\"binary\":%s,\"interval\":%lu,\"value\":%s,\"state\":\"%s\",\"age\":%ld}",
                      i ? "," : "", unsigned(i), metric.name, metric.unit, metric.address,
                      metric.binary() ? "true" : "false", (unsigned long)(metric.interval/1000), value,
+                     metric.fresh(snapshotAt) ? "current" : !metric.attempted ? "unread" : metric.receivedAt ? "stale" : "communication_error",
                      metric.receivedAt ? static_cast<long>((snapshotAt - metric.receivedAt) / 1000) : -1L);
             emit(part);
         }

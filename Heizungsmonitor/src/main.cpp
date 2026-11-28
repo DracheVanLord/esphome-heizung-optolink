@@ -271,6 +271,12 @@ void setup() {
     bootCount=prefs.getUInt("boots",0)+1; prefs.putUInt("boots",bootCount);
     offsets[0]=prefs.getInt("offset4",0); offsets[1]=prefs.getInt("offset27",0);
     oilRateHundredths=prefs.getInt("oil_lph100",0);
+    maintenanceKey=prefs.getString("maint_key");
+    if(!maintenanceKey.length()){
+        char key[33];snprintf(key,sizeof key,"%08lx%08lx%08lx%08lx",(unsigned long)esp_random(),(unsigned long)esp_random(),(unsigned long)esp_random(),(unsigned long)esp_random());
+        maintenanceKey=key;prefs.putString("maint_key",maintenanceKey);
+    }
+    Serial.print("Wartungsschluessel: ");Serial.println(maintenanceKey);
     registerOperations();
     server.on("/", HTTP_GET, [] {
         String encodings = server.header("Accept-Encoding");

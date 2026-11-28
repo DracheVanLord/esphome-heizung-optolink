@@ -1,4 +1,8 @@
 #pragma once
+String maintenanceKey;
+bool maintenanceAuthorized(WebServer& web){
+    return maintenanceKey.length() && web.header("X-Maintenance-Key")==maintenanceKey;
+}
 static uint32_t lastEventAt;
 static String eventText;
 void noteEvent(const char* message,const char* metric,int value) {
@@ -27,6 +31,7 @@ void collectTask(void*) {
 void refreshView() {
     xSemaphoreTake(readingsLock,portMAX_DELAY);
     memcpy(heatingMetrics,liveMetrics,sizeof liveMetrics);
+    hardwareProfileMask=uartReader.profileMask;
     heating.syncs=uartReader.syncs; heating.responses=uartReader.responses;
     heating.timeouts=uartReader.timeouts; heating.rejected=uartReader.rejected;
     heating.lastResponse=uartReader.lastResponse; heating.lastRejectedAt=uartReader.lastRejectedAt;
@@ -123,7 +128,7 @@ String probeJson(const ProbeReading& p) {
 void systemReport() {
     String j; j.reserve(1800);
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
-    j=String("{\"version\":\"2.2.2\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
+    j=String("{\"version\":\"2.3.0\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
       ",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load()+
       ",\"rssi\":"+WiFi.RSSI()+",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
       ",\"largestHeapBlock\":"+ESP.getMaxAllocHeap()+",\"sd\":"+(sdReady?"true":"false")+

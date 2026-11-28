@@ -14,6 +14,8 @@ input,button,select{font:inherit;border:1px solid #49636d;border-radius:10px;pad
 @media(max-width:580px){main{padding:22px 14px 30px}header{align-items:flex-start;flex-direction:column;gap:16px}.connection{text-align:left;width:100%;display:flex;align-items:center;gap:12px}.connection p{font-size:10px;margin:0}.brand-mark{width:44px;height:44px;border-radius:13px}.eyebrow{font-size:9px}section{padding:18px 14px;border-radius:17px}.section-head{gap:12px}h2{font-size:18px}.room-grid{grid-template-columns:1fr 1fr}.room-grid .card:first-child{grid-column:1/-1}.room-grid .card:first-child strong{font-size:52px}.room-grid .card strong{font-size:32px}.card{padding:14px 12px}.card strong{font-size:27px}.card>small:first-child{font-size:11px}.value-note{font-size:10px}.series-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.series-option{font-size:10px;padding:9px 8px;gap:7px}.series-option .series-unit{display:none}#checks-list{grid-template-columns:1fr}.health{padding:14px}.health strong{font-size:12px}.health summary::after{font-size:10px}.period-control{width:100%;justify-content:space-between}.period-control select{flex:1;max-width:240px}canvas{height:270px}#hardware-points .card strong{font-size:22px}}
 @media(prefers-reduced-motion:no-preference){button,.button-link,.series-option{transition:background .18s,border-color .18s,filter .18s}}
 .sd-diagnostics{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}#probe-results{padding-left:18px;font-size:11px;color:var(--muted);line-height:1.7}#probe-results li{margin-top:6px}
+details>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:8px 0;font-size:16px}details>summary::-webkit-details-marker{display:none}details>summary::before,#series-picker>summary::before{content:'›';display:inline-block;font-size:24px;line-height:1;transform:rotate(0deg)}details[open]>summary::before,#series-picker[open]>summary::before{content:'›';transform:rotate(90deg)}details[open]>summary{margin-bottom:16px}.health summary::after{content:none!important}section:has(>details:not([open])){padding-block:14px}.section-head:empty{display:none}.category-count{margin-left:auto;color:var(--muted);font-size:12px}.code-tools{margin:14px 0;display:flex;gap:10px;flex-wrap:wrap}.code-tools input{width:min(100%,28em)}dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;max-width:min(800px,94vw);max-height:85vh;overflow:auto}dialog::backdrop{background:#0009}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line)}td button{background:transparent;color:var(--mint);padding:0;min-height:24px}.series-category{margin-top:14px}.category-count{font-weight:400}.series-category summary{font-size:13px}
+[hidden]{display:none!important}.health summary{justify-content:flex-start}.health summary>div{flex:1}
 </style>
 <main>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div></header>
@@ -39,7 +41,7 @@ input,button,select{font:inherit;border:1px solid #49636d;border-radius:10px;pad
 <div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><p class="series-group-title">Live · Raum &amp; Anlage</p><div id="series-live" class="series-grid"></div></div></details></div>
 <div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve aus. Sobald echte Messpunkte vorliegen, erscheinen sie hier.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
 <section><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
-<div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><h3>Analyse als JSON</h3><div class="export-tools"><label for="json-period">Zeitraum</label><select id="json-period"><option value="1">Letzte 24 Stunden</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 365 Tage</option><option value="previous">Voriges Kalenderjahr (UTC)</option><option value="custom">Datum von/bis (UTC)</option></select><span id="json-dates" hidden><label>Von <input type="date" id="json-from"></label> <label>Bis einschließlich <input type="date" id="json-through"></label></span><button type="button" id="json-download">Analyse-JSON herunterladen</button><button type="button" id="json-stop" hidden>Abbrechen</button></div><p id="json-status" class="section-info" role="status">Messwerte, Codierstände und beobachtete Einstellungsänderungen</p><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></section>
+<div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><h3>Analyse als JSON</h3><div class="export-tools"><label for="json-period">Zeitraum</label><select id="json-period"><option value="1">Letzte 24 Stunden</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 365 Tage</option><option value="previous">Voriges Kalenderjahr (UTC)</option><option value="custom">Datum von/bis (UTC)</option></select><span id="json-dates" hidden><label>Von <input type="date" id="json-from"></label> <label>Bis einschließlich <input type="date" id="json-through"></label></span><button type="button" id="json-download">Analyse-JSON herunterladen</button><button type="button" id="json-stop" hidden>Abbrechen</button></div><p id="json-status" class="section-info" role="status">Messwerte, Codierstände und beobachtete Einstellungsänderungen</p><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div></section>
 <section><div class="section-head"><div><p class="eyebrow">Konfiguration</p><h2>Öl-Schätzung</h2></div></div><form id="settings"><label for="rate">Durchsatz bei laufendem Brenner (l/h)</label><input id="rate" type="number" min="0.01" max="100" step="0.01" required value="2.50"><button>Speichern</button></form><p id="saved" class="muted" role="status">Geschätzter Verbrauch aus Brennerlaufzeit und eingestelltem Durchsatz.</p><small>Aufgezeichnete Brennerlaufzeit × Durchsatz. Der Verbrauch ist eine Schätzung. Ein geänderter Durchsatz berechnet den erfassten Zeitraum neu.</small></section></div>
 <footer><span>Heizungsmonitor · ESP32</span><span>Lokal im WLAN · Messwerte bleiben bei dir</span></footer>
 <section><details id="service-panel"><summary>Systemdiagnose und Fühlerkalibrierung</summary>
@@ -50,10 +52,26 @@ input,button,select{font:inherit;border:1px solid #49636d;border-radius:10px;pad
 <button id="code-read">Aktuelle Codierungen lesen</button> <button id="code-export">JSON herunterladen</button> <button id="code-save">Stand auf SD sichern</button>
 <p id="code-state" role="status"></p><div style="overflow:auto"><table><thead><tr><th>Code / Adresse</th><th>Bedeutung</th><th>Werk¹</th><th>Referenz</th><th>Gelesen</th><th>Vergleich</th><th>Zeit</th></tr></thead><tbody id="code-body"></tbody></table></div>
 <p>¹ Variantenabhängiger Datenbankwert. Ein Strich steht für eine fehlende oder uneindeutige Angabe.</p></details></section>
-</main>
+<section><details id="maintenance-panel"><summary>Wartung</summary><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><p>Alle gespeicherten Messdaten auf der Karte werden gelöscht.</p><label>Wartungsschlüssel vom USB-Monitor <input id="maintenance-key" type="password" autocomplete="off"></label> <label>Zur Bestätigung FORMATIEREN eingeben <input id="format-word" autocomplete="off"></label><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></details></section></main>
 <script>
 'use strict';
 const el = id => document.getElementById(id);
+function restoreDisclosure(details,id,initial=false){
+ details.id ||= id;
+ try{const v=localStorage.getItem('panel:'+details.id);details.open=v===null?initial:v==='true';}catch{details.open=initial;}
+ details.addEventListener('toggle',()=>{try{localStorage.setItem('panel:'+details.id,String(details.open));}catch{};if(details.open)requestAnimationFrame(()=>{if(typeof draw==='function')draw();});});
+}
+document.querySelectorAll('main>section,.bottom-grid>section').forEach((section,index)=>{
+ if(section.querySelector(':scope>details'))return;
+ const title=section.querySelector('h2');if(!title)return;
+ const details=document.createElement('details'),summary=document.createElement('summary');
+ summary.textContent=title.textContent;title.remove();
+ while(section.firstChild)details.append(section.firstChild);
+ details.prepend(summary);section.append(details);
+ restoreDisclosure(details,'section-'+index,section.classList.contains('chart-panel') || summary.textContent.includes('Raum') || summary.textContent.includes('Heizung'));
+});
+document.querySelectorAll('details[id]').forEach(d=>{if(!d.id.startsWith('section-'))restoreDisclosure(d,d.id,false);});
+
 const fmt = (value, digits) => value.toLocaleString('de-DE', {
   minimumFractionDigits: digits, maximumFractionDigits: digits
 });
@@ -335,7 +353,7 @@ function addSeries(name, unit, kind, archiveKey, getPoints, selected = false, in
     saveChartPreferences();
     draw();
   });
-  const color = palette[series.length % palette.length];
+  const color = palette[[...archiveKey].reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,0)%palette.length];
   const label = document.createElement('label');
   label.className = 'series-option';
   label.style.setProperty('--series-color', color);
@@ -703,6 +721,10 @@ function startLiveData() {
 }
 function renderHardware(state) {
     hardwareState = state;
+    const available=new Set(state.fields.map(f=>f.address));
+    for(let i=series.length-1;i>=0;i--)if(series[i].archiveKey.startsWith('0x') || series[i].archiveKey.startsWith('GPIO')){
+      if(!available.has(series[i].archiveKey)){series[i].input.closest('label').remove();series.splice(i,1);}
+    }
     const h = state.optolink;
     el('hardware-status').textContent = h.responses
       ? 'Optolink · ' + h.responses + ' gültige Antworten · ' + h.timeouts + ' Zeitüberschreitungen'
@@ -725,16 +747,11 @@ function renderHardware(state) {
       if(field.address==='0x00F8' && Number.isInteger(field.value))value.textContent='0x'+field.value.toString(16).toUpperCase().padStart(4,'0');
       const age = document.createElement('small');
       age.textContent = field.devices != null ? field.devices + ' Sensor(en) erkannt'
-        : field.age >= 0 ? 'Letzte gültige Antwort vor ' + duration(field.age) : 'Warte auf Messwert';
-      if(field.address==='0x0808'){
-        const status=state.fields.find(f=>f.address==='0x083E')?.value;
-        age.textContent=status==null?'Abgassensor noch nicht bestätigt · Sensorstatus wird gelesen':
-          ['Abgassensor meldet OK','Abgassensor meldet Kurzschluss','Abgassensor meldet Unterbrechung','Abgassensor meldet Referenzfehler','Abgassensor meldet Referenzfehler','Abgassensor meldet Referenzfehler','Abgassensor laut Regelung nicht vorhanden'][status] || 'Abgassensorstatus unklar';
-      }
-      if(field.address!=='0x0808' && field.value==null && field.age>=0)age.textContent="Veraltet · letzte Messung vor "+duration(field.age);
+        : field.age >= 0 ? 'Letzte gültige Antwort vor ' + duration(field.age) : field.state==='communication_error' ? 'Kommunikationsfehler · erneute Abfrage folgt' : 'Noch nicht abgefragt';
+      if(field.value==null && field.age>=0)age.textContent="Veraltet · letzte Messung vor "+duration(field.age);
       card.append(age);
       cards.append(card);
-      if (!hardwareFieldsAdded && field.address !== '0x00F8') {
+      if (field.address !== '0x00F8' && !series.some(s=>s.archiveKey===field.address)) {
         addSeries(field.name, field.unit, field.binary ? 'binary' : field.address==='0x3301' ? 'state' : ['0x088A','0x08A7','0x7574'].includes(field.address) ? 'counter' : 'numeric',field.address,
           () => hardwareRows.filter(row => row[1] === field.id).map(row => [row[0], row[2]]),
           field.address === '0x0802' || field.address === '0x080C' || field.address === 'GPIO4', field.interval || 60);
@@ -745,9 +762,11 @@ function renderHardware(state) {
     for (const [id, address] of [['flow','0x080C'], ['outside','0x0800'],
         ['returnTemp','GPIO4'], ['probe2','GPIO27'], ['starts','0x088A'], ['runtime','0x08A7']]) {
       const field = byAddress(address);
-      if (field) setValue(el(id), field.value, field.unit);
+      el(id).closest('.card').hidden = !field && h.profile_known;
+      if (field) {setValue(el(id), field.value, field.unit);if(field.value==null)el(id).parentElement.querySelector('.value-note').textContent=field.state==='communication_error'?'Kommunikationsfehler':'Noch nicht abgefragt';}
     }
     const burner = byAddress('0x0842');
+    el('burner').closest('.card').hidden=!burner && h.profile_known;
     setValue(el('burner'), burner?.value == null ? null : Boolean(burner.value));
     const hours = hardwareRows.filter(row => row[1] === byAddress('0x08A7')?.id);
     liveBurnerRuntime = hours.length >= 2 && hours.at(-1)[2] >= hours[0][2] ? hours.at(-1)[2] - hours[0][2] : null;
@@ -902,8 +921,8 @@ setInterval(() => {
 }, 5000);
 async function sdRequest(action, token) {
   const response = await fetch('/api/sd/' + action, {
-    method:'POST', headers:{'X-Heizungsmonitor':'sd-format', 'Content-Type':'application/x-www-form-urlencoded'},
-    body:new URLSearchParams(token ? {token} : {}), cache:'no-store', signal:AbortSignal.timeout(15000)
+    method:'POST', headers:{'X-Maintenance-Key':el('maintenance-key').value,'X-Heizungsmonitor':'sd-format', 'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({...token?{token}:{},confirmation:el("format-word").value}), cache:'no-store', signal:AbortSignal.timeout(15000)
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'SD-Anfrage fehlgeschlagen.');
@@ -922,6 +941,7 @@ async function runSdFormat(request, confirm) {
 }
 let sdDialogOpen = false;
 el('format-sd').addEventListener('click', async () => {
+  if(el('format-word').value!=='FORMATIEREN' || !el('maintenance-key').value){el('format-status').textContent='Wartungsschlüssel und FORMATIEREN erforderlich.';return;}
   if (sdDialogOpen) return;
   sdDialogOpen = true; el('format-sd').disabled = true;
   const status = el('format-status'); status.dataset.state = 'pending'; status.textContent = 'Prüfe die eingelegte Karte …';

@@ -79,15 +79,6 @@ Diagnostic checkSdCard() {
 }
 
 bool startupFinished = false;
-Diagnostic checkExhaustSensor(){
-    const auto& status=heatingMetrics[heatingMetricCount-1];
-    if(!status.fresh(millis()))return {"Abgassensor","pending","Warte auf den Sensorstatus der KW2 (0x083E)."};
-    const char* labels[]={"OK","Kurzschluss","Unterbrechung","Referenzfehler","Referenzfehler","Referenzfehler","nicht vorhanden"};
-    const unsigned code=unsigned(status.value);
-    if(code>=7)return {"Abgassensor","warning","Sensorstatus ungueltig."};
-    return {"Abgassensor",code==0?"ok":"warning",String("Regelung meldet: ")+labels[code]+
-        ". Temperaturadresse 0x0808, Sensoranschluss 15."};
-}
 
 String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
     const bool clockReady = time(nullptr) >= 1704067200;
@@ -95,7 +86,6 @@ String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
         checkProbe(probe1, temperatureName1, expectProbe1),
         checkProbe(probe2, temperatureName2, expectProbe2),
         checkOptolink(),
-        checkExhaustSensor(),
         checkGovee(receiver),
         checkSdCard(),
         {"Uhrzeit für die Aufzeichnung", clockReady ? "ok" : millis() < 90000 ? "pending" : "error",
