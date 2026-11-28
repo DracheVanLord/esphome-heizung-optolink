@@ -32,7 +32,7 @@ HeatingMetric heatingMetrics[] = {
     {"Kesselsolltemperatur", "°C", 0x5502, 2, true, 10, 0, 130, 300000, 15},
     {"Warmwasserspeicher", "°C", 0x0804, 2, true, 10, 0, 100, 120000, 15},
     {"Vorlauf 17B", "°C", 0x080C, 2, true, 10, 0, 130, 120000, 15},
-    {"Warmwasser-Solltemperatur", "°C", 0x6300, 1, false, 1, 30, 95, 600000, 15},
+    {"Warmwasser-Solltemperatur", "°C", 0x6300, 1, false, 1, 10, 95, 600000, 15},
     {"Brennerfreigabe", "Status", 0x0842, 1, false, 1, 0, 1, 30000, 15},
     {"Brennerstörung D1", "Status", 0x0883, 1, false, 1, 0, 1, 120000, 15},
     {"Sammelstörung", "Status", 0x0847, 1, false, 1, 0, 1, 120000, 15},
@@ -48,6 +48,8 @@ HeatingMetric heatingMetrics[] = {
     {"Raumsoll HK1", "°C", 0x2306, 1, false, 1, 3, 37, 600000, 15},
     {"Raumsoll HK2", "°C", 0x3306, 1, false, 1, 3, 37, 300000, 15},
     {"Ölverbrauch laut Regelung", "l", 0x7574, 4, false, 1000, 0, 4294967, 1800000, 15},
+    {"Raumsoll reduziert HK1", "°C", 0x2307, 1, false, 1, 3, 37, 600000, 15},
+    {"Raumsoll reduziert HK2", "°C", 0x3307, 1, false, 1, 3, 37, 300000, 15},
 };
 constexpr size_t heatingMetricCount = sizeof(heatingMetrics) / sizeof(heatingMetrics[0]);
 

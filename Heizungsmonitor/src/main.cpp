@@ -257,10 +257,11 @@ void sendRoom() {
 }
 
 #include "operations.h"
+#include "control_api.h"
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.3.2");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.3.3");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -279,6 +280,7 @@ void setup() {
     }
     Serial.print("Wartungsschluessel: ");Serial.println(maintenanceKey);
     registerOperations();
+    registerControlRoutes();
     server.on("/", HTTP_GET, [] {
         String encodings = server.header("Accept-Encoding");
         encodings.toLowerCase();

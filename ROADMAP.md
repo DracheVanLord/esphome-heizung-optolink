@@ -13,7 +13,7 @@ Stand 28.11.2026. Statuswerte sind Backlog, Planned, In Progress, Testing, Done 
 | 2 | Niedrig | Interaktiver Zoom | Backlog | Nach stabiler Zeitraumauswahl bewerten |
 | 3 | Hoch | Codiersuche, Kategorien, Details | Testing | Zentrale Dokumentationsdaten, bestehende Leseabfrage erhalten |
 | 3 | Hoch | Verifizierte Werkvorgaben und Optionen | Testing | KW2-Serviceanleitung, unbekannte Angaben kennzeichnen |
-| 4 | Mittel | Vorbereitete Heizungssteuerung | Planned | Werte lesen, Entwürfe, Bestätigung und serverseitige Sperre |
+| 4 | Mittel | Vorbereitete Heizungssteuerung | Testing | Werte lesen, Entwürfe, Bestätigung und serverseitige Sperre |
 | 4 | Hoch | Reale authentifizierte Schreibvorgänge | Blocked | Ausdrückliche Freigabe für Hardwaretests und Nachweis stabiler Kommunikation erforderlich |
 | 5 | Mittel | Vorbereiteter Expertenmodus | Planned | Positivliste, Grenzen und simulationsbasierte Prüfung |
 | 5 | Hoch | Reale Codieränderungen | Blocked | Phase 4 verifiziert, sichere freigegebene Adressen und ausdrückliche Testfreigabe erforderlich |
@@ -51,3 +51,13 @@ Softwaretests für Quellenbereiche, bekannte/bedingte Werkwerte, Kategorien, Suc
 Bekannte Dokumentationslücke: B5 auf Seite 106 nennt überlappende Größer-Bedingungen. Keine stillschweigende Reparatur als vermeintlich verifizierte Heizlogik. Neuere, in dieser Anleitung nicht beschriebene Codierungen bleiben ohne erfundene Optionen. Alle Codier-Schreibzugriffe sind gesperrt.
 
 Phase-3-Browserprüfung: ESP nach USB-Diagnose erreichbar; SD bereit, Govee-Messungen und SD-Schreibaufgabe aktiv, keine KW-Antworten. Suche nach 0x7790 reduziert die Liste auf eine Zeile. Detaildialog zeigt Werk-Rohwert 128, manuelle Referenz 10, Umrechnung ×10 Minuten, Quellenlink Seite 102 und Schreibsperre. Geladenes Geräteprofil wird am PC korrekt als unbestätigt angezeigt. Kein Live-Wert wurde aus einem Referenzwert erzeugt. Weiterer Test an der Heizung bleibt erforderlich.
+
+## Phase 4: Simulation der normalen Steuerung
+
+Sieben feste Schlüssel für normale/reduzierte Raum-Sollwerte A1/M2, Warmwasser-Soll, Neigung und Niveau M2. Zusätzliche reduzierte Raum-Sollwerte werden lesend erfasst. Adressen und Ein-Byte-Formate gegen vcontrold xml/300/vito.xml und die KW2-Datenlisten abgeglichen. Keine tatsächlichen F4-Schreibbefehle implementiert oder versendet. Quellenvergleich bestätigt das allgemeine KW2-Schreibschema 01 F4; das ist ausdrücklich keine Bestätigung eines erfolgreichen Schreibens an diesem Gerät.
+
+Vorschau standardmäßig aus, Browserentwürfe separat gespeichert, Wartungsschlüssel nur im aktuellen Eingabefeld. Serverseitig: strenge Origin-Prüfung, eigener Header, Besitzer-Schlüssel, Positivliste, Ganzzahlprüfung, Bereich, Schrittweite, ausdrückliches SIMULIEREN. HTTP-POST auf /api/control/apply bleibt immer 423; GET kann nichts übertragen. Simulationsereignisse als control_sim im SD-Protokoll und Analyse-JSON ausdrücklich als nicht übertragene Entwürfe beschrieben. Keine Rückleseverifikation vorgetäuscht: angezeigt wird der zuletzt frisch empfangene Wert.
+
+Native Softwareprüfung: unbekannte Schlüssel, ungültige Schritte, Grenzen und alle 65.536 realen Schreibadressen abgewiesen. JavaScript-Tests erfolgreich. Firmware-Build und Prüfung auf dem Gerät laufen. Reales Read-before/write/read-after mit Transaktionssicherung, Vergleich und kontrolliertem Rollback bleibt Blocked: echte Kommunikation am Aufstellort plus ausdrückliche Testfreigabe fehlen. Ein NVS-Schalter kann die Sperre nicht aufheben.
+
+Phase-4-Prüfung: erfolgreicher Einzelbuild RAM 20,6 %, Flash 68,6 %; App-Partition übertragen und Prüfsumme bestätigt. Ein überlappender lokaler Build war zuvor wegen fehlender Objektdatei fehlgeschlagen; gestoppt und einzeln erfolgreich wiederholt. Geräte-API-Tests bestehen: fehlende Anmeldung und fremder Origin 403, falsche Schlüssel/Werte/Schritte/Bestätigung 400, echte Übertragung 423, GET 404, erlaubte Simulation 200 mit transmitted=false. Im Browser Standardmodus aus, Entwurf hervorgehoben, Entwurf nach Neuladen erhalten und Modus wieder aus; Testentwurf anschließend verworfen. Keine Heizungsparameter verändert. Layoutabstände nach der Sichtprüfung korrigiert. Der weiterhin laufende Govee-/SD-Betrieb ist sichtbar.

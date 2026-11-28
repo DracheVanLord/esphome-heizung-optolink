@@ -17,6 +17,8 @@ input,button,select{font:inherit;border:1px solid #49636d;border-radius:10px;pad
 details>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:8px 0;font-size:16px}details>summary::-webkit-details-marker{display:none}details>summary::before,#series-picker>summary::before{content:'›';display:inline-block;font-size:24px;line-height:1;transform:rotate(0deg)}details[open]>summary::before,#series-picker[open]>summary::before{content:'›';transform:rotate(90deg)}details[open]>summary{margin-bottom:16px}.health summary::after{content:none!important}section:has(>details:not([open])){padding-block:14px}.section-head:empty{display:none}.category-count{margin-left:auto;color:var(--muted);font-size:12px}.code-tools{margin:14px 0;display:flex;gap:10px;flex-wrap:wrap}.code-tools input{width:min(100%,28em)}dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;max-width:min(800px,94vw);max-height:85vh;overflow:auto}dialog::backdrop{background:#0009}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line)}td button{background:transparent;color:var(--mint);padding:0;min-height:24px}.series-category{margin-top:14px}.category-count{font-weight:400}.series-category summary{font-size:13px}
 input[type=datetime-local]{width:19em;max-width:100%}[hidden]{display:none!important}.health summary{justify-content:flex-start}.health summary>div{flex:1}
 .factory-difference td:nth-child(3){color:var(--mint);font-weight:700}.current-option{color:var(--mint);font-weight:700}.code-tools input[type=checkbox]{width:16px}progress{width:100%;accent-color:var(--mint)}#code-detail p{line-height:1.65}#code-body td{font-size:12px;vertical-align:top}#code-body td:nth-child(2){min-width:170px}
+.control-dirty{border-color:var(--mint)}#control-fields input[type=number]{width:100%;margin-block:8px}#control-fields .code-tools{gap:8px}#control-panel input[type=checkbox]{width:16px}#control-panel button:disabled{cursor:not-allowed}
+#control-fields .control-observed,#control-fields label{display:block;margin-top:8px}#control-fields label{white-space:nowrap}#control-fields .control-current{font-size:28px;min-height:40px;margin:8px 0}#control-fields .value-note{display:none}
 </style>
 <main>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div></header>
@@ -53,6 +55,7 @@ input[type=datetime-local]{width:19em;max-width:100%}[hidden]{display:none!impor
 <p id="code-state" role="status"></p><div style="overflow:auto"><table><thead><tr><th>Code / Adresse</th><th>Bedeutung</th><th>Werk · Anleitung¹</th><th>Referenz</th><th>Gelesen</th><th>Vergleich</th><th>Zeit</th></tr></thead><tbody id="code-body"></tbody></table></div>
 <p class="section-info">¹ KW2-Serviceanleitung 9/2002. Abweichende Geräte-, Kessel- oder Zubehörvarianten können andere Vorgaben haben. „Unbekannt“ bedeutet nicht eindeutig belegt. Referenz: manuell dokumentierter Stand vom 26.11.2026. Zum Öffnen der Optionen eine Adresse anklicken.</p></details></section>
 <dialog id="code-dialog" aria-labelledby="code-detail-title"><button id="code-detail-close" type="button">Schließen</button><div id="code-detail"></div></dialog>
+<section><details id="control-panel"><summary>Heizungssteuerung <span class="category-count">SIMULATION · Übertragung gesperrt</span></summary><p>Aktuelle Werte stammen aus der Regelung, sobald eine gültige Antwort vorliegt. Entwürfe ändern keine Heizungseinstellung.</p><label><input type="checkbox" id="control-mode"> Simulationsmodus für die Eingabe aktivieren</label><p><label>Wartungsschlüssel vom USB-Monitor <input type="password" id="control-key" autocomplete="off"></label></p><div id="control-fields" class="grid"></div><p id="control-result" role="status"></p><button disabled type="button" title="Hardwaretests und ausdrückliche Freigabe fehlen">An Heizung übertragen · gesperrt</button></details></section>
 <section><details id="maintenance-panel"><summary>Wartung</summary><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><p>Alle gespeicherten Messdaten auf der Karte werden gelöscht.</p><label>Wartungsschlüssel vom USB-Monitor <input id="maintenance-key" type="password" autocomplete="off"></label> <label>Zur Bestätigung FORMATIEREN eingeben <input id="format-word" autocomplete="off"></label><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></details></section></main>
 <script>
 'use strict';
@@ -108,6 +111,7 @@ const time = new Intl.DateTimeFormat('de-DE', {
   hour: '2-digit', minute: '2-digit'
 });
 const stamp = seconds => time.format(seconds * 1000);
+const fullStamp=seconds=>new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(seconds*1000);
 function setValue(node, value, unit = '') {
   node.classList.toggle('is-empty', value == null);
   node.replaceChildren();
@@ -259,7 +263,7 @@ async function archiveFetch(url,controller,read){
   const timeout=setTimeout(()=>controller.abort(),30000);
   try {
     const res=await fetch(url,{cache:'no-store',signal:controller.signal});
-    if(!res.ok)throw Error(res.status===503?'SD-Karte nicht bereit':'Lesefehler ('+res.status+')');
+    if(!res.ok)throw Object.assign(Error(res.status===503?'SD-Karte nicht bereit':'Lesefehler ('+res.status+')'),{status:res.status});
     return await res[read]();
   } finally {clearTimeout(timeout);}
 }
@@ -309,8 +313,7 @@ async function loadArchive(){
   try{
     if(full)state.textContent='Messwerte von der SD-Karte werden geladen …';
     if(!archivedRoomRows){
-      const res=await fetch('/api/sd/room-backup',{cache:'no-store',signal:controller.signal});
-      if(res.ok)archivedRoomRows=decodeRoomBackup(await res.arrayBuffer());
+      try{archivedRoomRows=decodeRoomBackup(await archiveFetch('/api/sd/room-backup',controller,'arrayBuffer'));}catch(e){if(e.status!==404)throw e;}
     }
     for(let until=last;until>=first;){
       const from=full?Math.max(first,until-30*daySeconds):until;
@@ -382,7 +385,7 @@ picker.addEventListener('toggle', () => { if (series.length) saveChartPreference
 const curveGroups=[
  ['Raumklima · Govee H5179',['room_temperature','room_humidity','room_battery']],
  ['Brenner und Heizkessel',['0x0802','0x5502','0x0842','0x088A','0x08A7','0x7574','0x0883','0x0847']],
- ['Heizkreis und Mischer',['0x080C','GPIO27','0x2906','0x3906','0x3305','0x3304','0x3301','0x2306','0x3306']],
+ ['Heizkreis und Mischer',['0x080C','GPIO27','0x2906','0x3906','0x3305','0x3304','0x3301','0x2306','0x3306','0x2307','0x3307']],
  ['Warmwasser und Zirkulation',['0x0804','0x6300','GPIO4','0x0845','0x0846']],
  ['Außentemperatur',['0x0800','0x5527']]
 ];
@@ -422,7 +425,7 @@ function addSeries(name, unit, kind, archiveKey, getPoints, selected = false, in
   label.append(input, title, suffix);
   el('series-live').append(label);
   series.push({key, name, unit, kind, archiveKey, getPoints, input, color, maxGap:Math.max(180,intervalSeconds*3+30),
-    step:kind==='binary' || kind==='counter' || ['0x5502','0x6300','0x3304','0x3305','0x3301','0x2306','0x3306'].includes(archiveKey)});
+    step:kind==='binary' || kind==='counter' || ['0x5502','0x6300','0x3304','0x3305','0x3301','0x2306','0x3306','0x2307','0x3307'].includes(archiveKey)});
   groupCurves();
 }
 function counterPeriod(points,start,end,interval){
@@ -512,7 +515,7 @@ function displayTrace(item,raw,resolution){
 }
 function draw() {
   renderPeriodTotals();
-  if(el('chart-range')){const w=chartWindow();el('chart-range').textContent='Berlin · '+stamp(w.start)+' bis '+stamp(w.end)+(periodSelect.value==='custom'?' · fester Ausschnitt':'');}
+  if(el('chart-range')){const w=chartWindow();el('chart-range').textContent='Berlin · '+(typeof fullStamp==='function'?fullStamp(w.start):stamp(w.start))+' bis '+(typeof fullStamp==='function'?fullStamp(w.end):stamp(w.end))+(periodSelect.value==='custom'?' · fester Ausschnitt':'');}
   const selected = series.filter(item => item.input.checked);
   el('series-count').textContent = selected.length + ' ausgewählt';
   const {start,end} = chartWindow();
@@ -1182,6 +1185,7 @@ async function exportAnalysis(start,end,signal,write,progress){
   const roomFallback=new Map((backup?decodeRoomBackup(backup):[]).filter(p=>p[0]>=start && p[0]<end).map(([t,c,h])=>[t,{room_temperature:c,room_humidity:h}]));
   const meta={schema:'kw2-heating-archive/1',exported_utc:utcIso(Math.floor(Date.now()/1000)),
     range:{from_inclusive_utc:utcIso(start),until_exclusive_utc:utcIso(end)},display_timezone:'Europe/Berlin',
+    simulation_events:{source:'control_sim',meaning:'Nur validierter Entwurf, keine Übertragung an die Regelung',value:'angefragter Wert',offset_column:'zuletzt bekannter alter Wert, sonst leer'},
     installation:{controller:'Vitotronic 200 KW2',boiler:'Vitola 200',burner:'Vitoflame 22 kW',storage:'Vitocell 100 CHA 160 l',room_sensor:'Govee H5179'},
     exporting_firmware:system.version,
     manual_reference_settings:{provenance:'Manuell mitgeteilte Anlagenreferenz, Aktivierungszeit unbekannt.',room_normal_C:20,room_reduced_C:16,hot_water_C:60,
@@ -1316,6 +1320,52 @@ async function loadCodeFile(name){
   }
   return storedCodes.get(name);
 }
+let controlState=null,controlDrafts={};
+try{controlDrafts=JSON.parse(localStorage.getItem('heizungsmonitor.control-drafts')) || {};}catch{}
+function saveControlDrafts(){try{localStorage.setItem('heizungsmonitor.control-drafts',JSON.stringify(controlDrafts));}catch{}}
+async function previewControl(spec,input){
+ if(!input.checkValidity() || !input.value){el('control-result').textContent='Bitte einen Wert im angezeigten Bereich eingeben.';return;}
+ if(!el('control-mode').checked){el('control-result').textContent='Simulationsmodus ist nicht aktiviert.';return;}
+ if(!el('control-key').value){el('control-result').textContent='Wartungsschlüssel erforderlich.';return;}
+ if(!confirm('Nur simulieren: '+spec.name+'\nZuletzt gelesen: '+(spec.value??'Unbekannt')+' '+spec.unit+'\nEntwurf: '+input.value+' '+spec.unit+'\nEs wird nichts an die Heizung übertragen.'))return;
+ try{
+  const r=await fetch('/api/control/preview',{method:'POST',headers:{'X-Heizungsmonitor':'control','X-Maintenance-Key':el('control-key').value},body:new URLSearchParams({key:spec.key,tenths:Math.round(Number(input.value)*10),confirmation:'SIMULIEREN'}),signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw Error((await r.text()).slice(0,180));
+  const result=await r.json();if(!result.simulated || result.transmitted!==false)throw Error('Unerwartete Antwort');
+  el('control-result').textContent='SIMULATION erfolgreich geprüft · keine Übertragung · Protokoll als Simulation vorgemerkt.';
+ }catch(e){el('control-result').textContent='Prüfung fehlgeschlagen · '+e.message;}
+}
+function renderControl(){
+ if(!controlState)return;
+ const enabled=el('control-mode').checked;
+ for(const spec of controlState.controls.filter(s=>!s.expert)){
+  let card=el('control-'+spec.key);
+  if(!card){
+   card=document.createElement('div');card.className='card';card.id='control-'+spec.key;
+   const title=document.createElement('small');title.textContent=spec.name;
+   const current=document.createElement('strong');current.className='control-current';
+   const age=document.createElement('small');age.className='control-observed';
+   const label=document.createElement('label');label.textContent='Neuer Entwurf · '+spec.unit+' ';
+   const input=document.createElement('input');input.type='number';input.min=spec.minimum;input.max=spec.maximum;input.step=spec.step;input.placeholder='Neuer Wert';input.value=controlDrafts[spec.key]??'';
+   input.oninput=()=>{controlDrafts[spec.key]=input.value;saveControlDrafts();card.classList.toggle('control-dirty',input.value!=='');};label.append(input);
+   const limits=document.createElement('small');limits.textContent=spec.minimum+' bis '+spec.maximum+' '+spec.unit+' · Schritt '+spec.step;
+   const actions=document.createElement('div');actions.className='code-tools';
+   const preview=document.createElement('button');preview.textContent='Entwurf prüfen';preview.onclick=()=>previewControl(controlState.controls.find(s=>s.key===spec.key),input);
+   const discard=document.createElement('button');discard.textContent='Verwerfen';discard.onclick=()=>{input.value='';delete controlDrafts[spec.key];saveControlDrafts();card.classList.remove('control-dirty');};
+   actions.append(preview,discard);card.append(title,current,age,label,limits,actions);el('control-fields').append(card);
+  }
+  setValue(card.querySelector('.control-current'),spec.value,spec.unit);
+  card.querySelector('.control-observed').textContent=spec.at?'Zuletzt gelesen · '+serviceTime(spec.at):'Keine aktuelle Geräteantwort';
+  card.querySelector('input').disabled=!enabled;card.querySelector('button').disabled=!enabled;
+  card.classList.toggle('control-dirty',card.querySelector('input').value!=='');
+ }
+}
+async function showControl(){
+ if(!el('control-panel').open)return;
+ try{const r=await fetch('/api/control',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error(String(r.status));controlState=await r.json();renderControl();}
+ catch(e){el('control-result').textContent='Steuerungsstatus nicht erreichbar · '+e.message;}
+}
+el('control-mode').onchange=renderControl;el('control-panel').addEventListener('toggle',showControl);setInterval(showControl,15000);
 let codingDocs=null,codingDocsRequest;
 async function loadCodingDocs(){
  if(codingDocs)return codingDocs;
@@ -1354,8 +1404,8 @@ function renderCodes(){
  const d=codeData,available=codingRows(d),rows=codingRows(d,el('code-search').value.trim(),el('code-category').value,el('code-diff').checked);
  const received=available.filter(x=>x.value!==null),diffs=received.filter(x=>x.factory!==null && x.value!==Number(x.factory));
  const at=Math.max(0,...d.values.map(v=>v[1]||0));
- el('code-device').textContent=(d.profile || 'Profil noch unbestätigt')+' · '+Number(d.device||0).toString(16).toUpperCase()+' / '+Number(d.revision||0).toString(16).toUpperCase();
- el('code-counts').textContent=available.length+' Adressen · '+received.length+' gelesen · '+diffs.length+' Werkabweichungen · '+rows.length+' angezeigt · letzte gültige Messung: '+serviceTime(at);
+ el('code-device').textContent=(/^V200KW2(?:_[456])?$/.test(d.profile)?d.profile:'Profil noch unbestätigt')+' · '+Number(d.device||0).toString(16).toUpperCase()+' / '+Number(d.revision||0).toString(16).toUpperCase();
+ el('code-counts').textContent=available.length+(/^V200KW2(?:_[456])?$/.test(d.profile)?' verfügbare Adressen · ':' Katalogeinträge · Profil nicht bestätigt · ')+received.length+' gelesen · '+diffs.length+' Werkabweichungen · '+rows.length+' angezeigt · letzte gültige Messung: '+serviceTime(at);
  el('code-progress').hidden=!d.active;el('code-progress').max=available.length;el('code-progress').value=available.filter(x=>x.i<d.position).length;
  el('code-body').replaceChildren(...rows.map(({row,i,value:v,factory:def})=>{
   const [k,a,name,,ref]=row,info=codeInfo(row),tr=document.createElement('tr'),prior=previousCodes[a];
