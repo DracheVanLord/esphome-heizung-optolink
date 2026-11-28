@@ -19,6 +19,7 @@ input[type=datetime-local]{width:19em;max-width:100%}[hidden]{display:none!impor
 .factory-difference td:nth-child(3){color:var(--mint);font-weight:700}.current-option{color:var(--mint);font-weight:700}.code-tools input[type=checkbox]{width:16px}progress{width:100%;accent-color:var(--mint)}#code-detail p{line-height:1.65}#code-body td{font-size:12px;vertical-align:top}#code-body td:nth-child(2){min-width:170px}
 .control-dirty{border-color:var(--mint)}#control-fields input[type=number]{width:100%;margin-block:8px}#control-fields .code-tools{gap:8px}#control-panel input[type=checkbox]{width:16px}#control-panel button:disabled{cursor:not-allowed}
 #control-fields .control-observed,#control-fields label{display:block;margin-top:8px}#control-fields label{white-space:nowrap}#control-fields .control-current{font-size:28px;min-height:40px;margin:8px 0}#control-fields .value-note{display:none}
+#expert-panel input[type=checkbox]{width:16px}#expert-value{margin-top:8px}#expert-options{line-height:1.8}#expert-panel button:disabled{cursor:not-allowed}#expert-card{max-width:700px}
 </style>
 <main>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div></header>
@@ -56,6 +57,7 @@ input[type=datetime-local]{width:19em;max-width:100%}[hidden]{display:none!impor
 <p class="section-info">¹ KW2-Serviceanleitung 9/2002. Abweichende Geräte-, Kessel- oder Zubehörvarianten können andere Vorgaben haben. „Unbekannt“ bedeutet nicht eindeutig belegt. Referenz: manuell dokumentierter Stand vom 26.11.2026. Zum Öffnen der Optionen eine Adresse anklicken.</p></details></section>
 <dialog id="code-dialog" aria-labelledby="code-detail-title"><button id="code-detail-close" type="button">Schließen</button><div id="code-detail"></div></dialog>
 <section><details id="control-panel"><summary>Heizungssteuerung <span class="category-count">SIMULATION · Übertragung gesperrt</span></summary><p>Aktuelle Werte stammen aus der Regelung, sobald eine gültige Antwort vorliegt. Entwürfe ändern keine Heizungseinstellung.</p><label><input type="checkbox" id="control-mode"> Simulationsmodus für die Eingabe aktivieren</label><p><label>Wartungsschlüssel vom USB-Monitor <input type="password" id="control-key" autocomplete="off"></label></p><div id="control-fields" class="grid"></div><p id="control-result" role="status"></p><button disabled type="button" title="Hardwaretests und ausdrückliche Freigabe fehlen">An Heizung übertragen · gesperrt</button></details></section>
+<section><details id="expert-panel"><summary>Expertenmodus · Codierentwürfe <span class="category-count">SIMULATION · alle Schreibzugriffe gesperrt</span></summary><p>Nur die dokumentierte Codierung 73 ist für eine Entwurfsprüfung vorbereitet. Sicherheitsfunktionen, Anlagenbegrenzungen und unbekannte Codierungen bleiben gesperrt.</p><label><input type="checkbox" id="expert-mode"> Expertenprüfung für diese Sitzung aktivieren</label><p><label>Wartungsschlüssel vom USB-Monitor <input type="password" id="expert-key" autocomplete="off"></label></p><div class="card" id="expert-card"><small>73 / 0x6773 · Zirkulationsintervalle</small><p id="expert-current"></p><label>Neuer Rohwert <input type="number" id="expert-value" min="0" max="7" step="1" placeholder="0 bis 7"></label><div class="code-tools"><button type="button" id="expert-preview" disabled>Expertenentwurf prüfen</button><button type="button" id="expert-discard">Verwerfen</button></div><ul id="expert-options"></ul></div><p id="expert-result" role="status"></p><button disabled type="button">Codierung übertragen · gesperrt</button></details></section>
 <section><details id="maintenance-panel"><summary>Wartung</summary><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><p>Alle gespeicherten Messdaten auf der Karte werden gelöscht.</p><label>Wartungsschlüssel vom USB-Monitor <input id="maintenance-key" type="password" autocomplete="off"></label> <label>Zur Bestätigung FORMATIEREN eingeben <input id="format-word" autocomplete="off"></label><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></details></section></main>
 <script>
 'use strict';
@@ -1324,16 +1326,18 @@ let controlState=null,controlDrafts={};
 try{controlDrafts=JSON.parse(localStorage.getItem('heizungsmonitor.control-drafts')) || {};}catch{}
 function saveControlDrafts(){try{localStorage.setItem('heizungsmonitor.control-drafts',JSON.stringify(controlDrafts));}catch{}}
 async function previewControl(spec,input){
- if(!input.checkValidity() || !input.value){el('control-result').textContent='Bitte einen Wert im angezeigten Bereich eingeben.';return;}
- if(!el('control-mode').checked){el('control-result').textContent='Simulationsmodus ist nicht aktiviert.';return;}
- if(!el('control-key').value){el('control-result').textContent='Wartungsschlüssel erforderlich.';return;}
+ const resultNode=el(spec.expert?'expert-result':'control-result'),modeNode=el(spec.expert?'expert-mode':'control-mode'),keyNode=el(spec.expert?'expert-key':'control-key');
+ if(!input.checkValidity() || !input.value){resultNode.textContent='Bitte einen Wert im angezeigten Bereich eingeben.';return;}
+ if(!modeNode.checked){resultNode.textContent='Simulationsmodus ist nicht aktiviert.';return;}
+ if(!keyNode.value){resultNode.textContent='Wartungsschlüssel erforderlich.';return;}
  if(!confirm('Nur simulieren: '+spec.name+'\nZuletzt gelesen: '+(spec.value??'Unbekannt')+' '+spec.unit+'\nEntwurf: '+input.value+' '+spec.unit+'\nEs wird nichts an die Heizung übertragen.'))return;
+ if(spec.expert && !confirm('Zusätzliche Expertenbestätigung · nur Simulation\nCodierung 73: '+(spec.value??'Unbekannt')+' → '+input.value+'\nKeine Änderung an der Heizung.'))return;
  try{
-  const r=await fetch('/api/control/preview',{method:'POST',headers:{'X-Heizungsmonitor':'control','X-Maintenance-Key':el('control-key').value},body:new URLSearchParams({key:spec.key,tenths:Math.round(Number(input.value)*10),confirmation:'SIMULIEREN'}),signal:AbortSignal.timeout(8000)});
+  const r=await fetch('/api/control/preview',{method:'POST',headers:{'X-Heizungsmonitor':'control','X-Maintenance-Key':keyNode.value},body:new URLSearchParams({key:spec.key,tenths:Math.round(Number(input.value)*10),confirmation:'SIMULIEREN',expert_confirmation:spec.expert?'EXPERTE':''}),signal:AbortSignal.timeout(8000)});
   if(!r.ok)throw Error((await r.text()).slice(0,180));
   const result=await r.json();if(!result.simulated || result.transmitted!==false)throw Error('Unerwartete Antwort');
-  el('control-result').textContent='SIMULATION erfolgreich geprüft · keine Übertragung · Protokoll als Simulation vorgemerkt.';
- }catch(e){el('control-result').textContent='Prüfung fehlgeschlagen · '+e.message;}
+  resultNode.textContent='SIMULATION erfolgreich geprüft · keine Übertragung · Protokoll als Simulation vorgemerkt.';
+ }catch(e){resultNode.textContent='Prüfung fehlgeschlagen · '+e.message;}
 }
 function renderControl(){
  if(!controlState)return;
@@ -1360,12 +1364,34 @@ function renderControl(){
   card.classList.toggle('control-dirty',card.querySelector('input').value!=='');
  }
 }
+let controlRequest;
+async function loadControls(){
+ if(!controlRequest)controlRequest=fetch('/api/control',{cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error(String(r.status));return r.json();}).finally(()=>controlRequest=null);
+ controlState=await controlRequest;return controlState;
+}
 async function showControl(){
  if(!el('control-panel').open)return;
- try{const r=await fetch('/api/control',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error(String(r.status));controlState=await r.json();renderControl();}
- catch(e){el('control-result').textContent='Steuerungsstatus nicht erreichbar · '+e.message;}
+ try{await loadControls();renderControl();}catch(e){el('control-result').textContent='Steuerungsstatus nicht erreichbar · '+e.message;}
 }
 el('control-mode').onchange=renderControl;el('control-panel').addEventListener('toggle',showControl);setInterval(showControl,15000);
+function renderExpert(){
+ const spec=controlState?.controls.find(s=>s.expert);if(!spec)return;
+ el('expert-current').textContent='Zuletzt gelesen: '+(spec.value??'Keine aktuelle Geräteantwort')+(spec.at?' · '+serviceTime(spec.at):'');
+ el('expert-value').disabled=!el('expert-mode').checked;el('expert-preview').disabled=!el('expert-mode').checked;
+ el('expert-card').classList.toggle('control-dirty',el('expert-value').value!=='');
+ const options=codingDocs?.codes['73']?.options || [];
+ el('expert-options').replaceChildren(...options.map(([v,meaning])=>{const item=document.createElement('li');item.textContent=v+' · '+meaning+(spec.value===Number(v)?' · Aktuell':'');if(spec.value===Number(v))item.className='current-option';return item;}));
+}
+async function showExpert(){
+ if(!el('expert-panel').open)return;
+ try{await Promise.all([loadControls(),loadCodingDocs()]);renderExpert();}catch(e){el('expert-result').textContent='Expertenstatus nicht erreichbar · '+e.message;}
+}
+el('expert-value').value=controlDrafts.circ_interval??'';
+el('expert-value').oninput=()=>{controlDrafts.circ_interval=el('expert-value').value;saveControlDrafts();renderExpert();};
+el('expert-preview').onclick=()=>{const spec=controlState?.controls.find(s=>s.expert);if(spec)previewControl(spec,el('expert-value'));};
+el('expert-discard').onclick=()=>{el('expert-value').value='';delete controlDrafts.circ_interval;saveControlDrafts();renderExpert();};
+el('expert-mode').onchange=renderExpert;el('expert-panel').addEventListener('toggle',showExpert);setInterval(showExpert,15000);
+window.addEventListener('pageshow',()=>{el('control-mode').checked=false;el('expert-mode').checked=false;renderControl();renderExpert();});
 let codingDocs=null,codingDocsRequest;
 async function loadCodingDocs(){
  if(codingDocs)return codingDocs;
@@ -1432,7 +1458,7 @@ async function showCodeDetail(index){
   const link=document.createElement('a');link.href=codingDocs.source.url+'#page='+info.page;link.target='_blank';link.rel='noopener';link.textContent=codingDocs.source.title+' · Seite '+info.page;root.append(link);
  }
  line('Gültigkeit und offene Angaben',codingDocs.source.scope+' Konkrete Auswirkungen auf deine Anlage und nicht beschriebene Abhängigkeiten sind nicht verifiziert.');
- line('Schreibzugriff','Gesperrt. Für diese Codieradresse ist keine reale Schreibfreigabe hinterlegt.');
+ line('Schreibzugriff','Gesperrt. Für diese Codieradresse ist keine reale Schreibfreigabe hinterlegt.'+(row[1]==='0x6773'?' Für Codierung 73 ist eine getrennte Simulation im Expertenmodus verfügbar.':''));
  el('code-dialog').showModal();
 }
 el('code-detail-close').onclick=()=>el('code-dialog').close();

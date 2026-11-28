@@ -12,6 +12,17 @@ bool controlSample(const ControlSpec& spec,float& value,uint32_t& at) {
     for(const auto& metric:heatingMetrics)if(metric.address==spec.address){
         at=epochAt(metric.receivedAt);value=metric.value;return metric.fresh(millis());
     }
+    if(spec.expert){
+        bool valid=false;
+        xSemaphoreTake(readingsLock,portMAX_DELAY);
+        for(int i=0;i<codingCount;++i)if(codingRegisters[i].address==spec.address){
+            const auto sample=uartReader.codes[i];value=sample.value;at=epochAt(sample.at);
+            valid=uartReader.profileMask && sample.at && millis()-sample.at<=1800000;
+            break;
+        }
+        xSemaphoreGive(readingsLock);
+        return valid;
+    }
     at=0;return false;
 }
 void controlStatus() {
@@ -39,6 +50,9 @@ void controlPreview() {
     }
     if(server.arg("confirmation")!="SIMULIEREN"){
         server.send(400,"text/plain","Simulationsbestätigung fehlt.");return;
+    }
+    if(spec->expert && server.arg("expert_confirmation")!="EXPERTE"){
+        server.send(400,"text/plain","Zusätzliche Expertenbestätigung fehlt.");return;
     }
     float before=0;uint32_t at=0;const bool known=controlSample(*spec,before,at);
     const auto now=time(nullptr);

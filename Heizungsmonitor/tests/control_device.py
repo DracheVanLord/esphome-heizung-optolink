@@ -44,4 +44,9 @@ request('/api/control/apply', expected=404)
 result = request('/api/control/preview', valid)
 assert result['simulated'] is True and result['transmitted'] is False
 assert result['validated'] is True
+expert = {**valid, 'key': 'circ_interval', 'tenths': '50'}
+request('/api/control/preview', expert, expected=400)
+request('/api/control/preview', {**expert, 'expert_confirmation': 'EXPERTE', 'tenths': '80'}, expected=400)
+result = request('/api/control/preview', {**expert, 'expert_confirmation': 'EXPERTE'})
+assert result['simulated'] is True and result['transmitted'] is False
 print('Owner authentication, CSRF, input validation, permanent write lock and simulation passed.')

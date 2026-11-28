@@ -1,6 +1,7 @@
 """Read-only smoke test for the local dashboard, histories, coding view and SD."""
 import argparse
 import gzip
+import datetime
 import hashlib
 import http.client
 import json
@@ -38,12 +39,30 @@ def fetch(path):
             conn.close()
 
 
+def csv_body(date, required=None):
+    day = int(datetime.datetime.fromisoformat(date).replace(tzinfo=datetime.UTC).timestamp())
+    entries = json.loads(fetch('/api/sd/days?first=' + str(day) + '&days=1'))
+    assert entries and entries[0][0] == day
+    size = required if required is not None else entries[0][1]
+    assert entries[0][1] >= size
+    result = bytearray()
+    for offset in range(0, size, 8192):
+        count = min(8192, size-offset)
+        chunk = fetch(f'/api/export?date={date}&offset={offset}&bytes={count}')
+        assert len(chunk) == count
+        result.extend(chunk)
+    return bytes(result)
+
+
 initial = json.loads(fetch("/api/system"))
-assert initial["version"] == "2.2.2"
+assert initial["version"] == "2.3.4"
 assert len(initial["probes"]) == 2 and len(initial["writes"]) >= 3
 assert b'code-panel' in fetch("/")
 fields = json.loads(fetch("/api/hardware"))["fields"]
 assert len(fields) >= 24
+assert not any(f["address"] in ["0x0808", "0x083E"] for f in fields)
+assert len(json.loads(fetch("/api/codes/docs"))["codes"]) == 88
+assert json.loads(fetch("/api/control"))["writes_enabled"] is False
 codes = json.loads(fetch("/api/codes"))
 assert len(codes["values"]) == 133
 if initial["sd"]:
@@ -60,14 +79,14 @@ if args.boot:
     body = fetch("/api/export?boot=" + str(args.boot))
     assert b"room_temperature" in body and b"room_humidity" in body
 if args.csv:
-    body = fetch("/api/export?date=" + args.csv.stem)
+    body = csv_body(args.csv.stem)
     assert body == args.csv.read_bytes()
     print("identical historical CSV, sha256", hashlib.sha256(body).hexdigest(), flush=True)
 if args.append_csv:
-    body = fetch("/api/export?date=" + args.append_csv.stem)
     saved = args.append_csv.read_bytes()
+    body = csv_body(args.append_csv.stem, len(saved))
     assert body.startswith(saved)
-    print("verified original bytes", len(saved), "appended bytes", len(body)-len(saved), flush=True)
+    print("verified original prefix bytes", len(saved), flush=True)
 final = json.loads(fetch("/api/system"))
 assert final["boots"] == initial["boots"] and final["up"] >= initial["up"]
 print({key: final[key] for key in ("up", "heap", "minHeap", "writes", "queue", "disconnects")})

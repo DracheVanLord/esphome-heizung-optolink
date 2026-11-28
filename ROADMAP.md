@@ -7,7 +7,7 @@ Stand 28.11.2026. Statuswerte sind Backlog, Planned, In Progress, Testing, Done 
 | 0 | Hoch | Bestand und Sicherung | Done | Version 2.2.2, COM6, SD verfügbar, am PC keine KW-Antworten |
 | 1 | Hoch | Datenpunktfilter und Entfernung Abgas | Testing | Profilbasierte Unterstützung, externe Fühler immer erhalten, Historie erhalten |
 | 1 | Hoch | Wartungsbereich und Formatierbestätigung | Testing | Formatierung auf echter Karte ist von allen Tests ausgeschlossen |
-| 1 | Hoch | Gespeicherte aufklappbare Bereiche | Done | Desktop, Mobilansicht und Neuladen prüfen |
+| 1 | Hoch | Gespeicherte aufklappbare Bereiche | Testing | Desktop, Mobilansicht und Neuladen prüfen |
 | 2 | Hoch | Kurvenkategorien und Zeiträume | Testing | Bestehenden SD-Loader und Canvas-Darstellung erweitern |
 | 2 | Hoch | Frei wählbarer Zeitraum | Testing | Zeitzone und Grenzen prüfen |
 | 2 | Niedrig | Interaktiver Zoom | Backlog | Nach stabiler Zeitraumauswahl bewerten |
@@ -15,7 +15,7 @@ Stand 28.11.2026. Statuswerte sind Backlog, Planned, In Progress, Testing, Done 
 | 3 | Hoch | Verifizierte Werkvorgaben und Optionen | Testing | KW2-Serviceanleitung, unbekannte Angaben kennzeichnen |
 | 4 | Mittel | Vorbereitete Heizungssteuerung | Testing | Werte lesen, Entwürfe, Bestätigung und serverseitige Sperre |
 | 4 | Hoch | Reale authentifizierte Schreibvorgänge | Blocked | Ausdrückliche Freigabe für Hardwaretests und Nachweis stabiler Kommunikation erforderlich |
-| 5 | Mittel | Vorbereiteter Expertenmodus | Planned | Positivliste, Grenzen und simulationsbasierte Prüfung |
+| 5 | Mittel | Vorbereiteter Expertenmodus | Testing | Positivliste, Grenzen und simulationsbasierte Prüfung |
 | 5 | Hoch | Reale Codieränderungen | Blocked | Phase 4 verifiziert, sichere freigegebene Adressen und ausdrückliche Testfreigabe erforderlich |
 
 ## Bereits umgesetzt
@@ -61,3 +61,22 @@ Vorschau standardmäßig aus, Browserentwürfe separat gespeichert, Wartungsschl
 Native Softwareprüfung: unbekannte Schlüssel, ungültige Schritte, Grenzen und alle 65.536 realen Schreibadressen abgewiesen. JavaScript-Tests erfolgreich. Firmware-Build und Prüfung auf dem Gerät laufen. Reales Read-before/write/read-after mit Transaktionssicherung, Vergleich und kontrolliertem Rollback bleibt Blocked: echte Kommunikation am Aufstellort plus ausdrückliche Testfreigabe fehlen. Ein NVS-Schalter kann die Sperre nicht aufheben.
 
 Phase-4-Prüfung: erfolgreicher Einzelbuild RAM 20,6 %, Flash 68,6 %; App-Partition übertragen und Prüfsumme bestätigt. Ein überlappender lokaler Build war zuvor wegen fehlender Objektdatei fehlgeschlagen; gestoppt und einzeln erfolgreich wiederholt. Geräte-API-Tests bestehen: fehlende Anmeldung und fremder Origin 403, falsche Schlüssel/Werte/Schritte/Bestätigung 400, echte Übertragung 423, GET 404, erlaubte Simulation 200 mit transmitted=false. Im Browser Standardmodus aus, Entwurf hervorgehoben, Entwurf nach Neuladen erhalten und Modus wieder aus; Testentwurf anschließend verworfen. Keine Heizungsparameter verändert. Layoutabstände nach der Sichtprüfung korrigiert. Der weiterhin laufende Govee-/SD-Betrieb ist sichtbar.
+
+## Phase 5: Experten-Simulation
+
+Separater, standardmäßig deaktivierter Expertenmodus. Einzige Vorschau-Adresse: 73 / 0x6773, 0–7 ganzzahlig. Zusätzliche Expertenbestätigung wird auch auf dem ESP geprüft. Alle realen Codier-Schreibadressen bleiben gesperrt; die vollständigen 133 Einträge sind in SCHREIBZUGRIFF.md aufgeführt. Brennersicherheit, Anlagenbegrenzungen, Frostschutz, Reset und unbekannte Adressen erhalten keinen freien Schreibzugriff. Fachwerte ohne sichere Protokollzuordnung sind ausgeschlossen; für 0x6762 wurde ein Ein-/Zwei-Byte-Konflikt zwischen Quellen dokumentiert.
+
+Native Tests der Wertebereiche und vollständigen Schreibsperre sowie JavaScript-Tests beider Bestätigungswege erfolgreich. Abschlussstand 2.3.4 kompiliert: RAM 20,6 %, Flash 68,9 %. Aufspielen und abschließende Geräte-/Browserprüfungen laufen. Reale Hardwaretransaktionen bleiben Blocked, unabhängig von der fertigen Vorschau.
+
+## Noch ausstehende Feldprüfungen
+
+- Gerätekennung und alle profilbezogenen Mess-/Codieradressen am angeschlossenen Lesekopf prüfen.
+- Mehrtägiger Aufstellort-Test einschließlich WLAN-Verlust, NTP-Ausfall und Wiederanlauf; keine eindeutige rückwirkende Ursache des alten Ausfalls behaupten.
+- Echte Smartphonebedienung und großes mehrjähriges SD-Archiv; vorhandene Daten und Software-Fixtures ersetzen diese Feldtests nicht.
+- Reale Schreibtransaktionen erst nach gesonderter ausdrücklicher Hardwarefreigabe entwickeln und testen. Keine Parameter während dieser Entwicklung verändert.
+
+Abschlussprüfung 2.3.4: alle normalen und Experten-API-Schutztests auf dem ESP erfolgreich. Bytevergleich der unveränderten Tagesdatei 27.11. und der ursprünglichen 789.064 Bytes vom 28.11. erfolgreich. Die heutige Datei wuchs auf 794.595 Bytes, beide Simulationsereignisse eindeutig als control_sim vorhanden. Bestehende Fühler-Offsets gegenüber der Sicherung unverändert. Während der Prüfungen Govee-/SD-Schreiben ohne Fehler oder verworfene Zeilen, Queue leer, keine WLAN-Trennung/kein Neustart während des Archivtests.
+
+Netzwerk-Stautest: 20 Statusabfragen, maximal 1,448 Sekunden, unterbrochene WebSocket-Kopfzeile 0,204 Sekunden, vollständiges gzip-Dashboard 37.510 Bytes / 1,649 Sekunden. Ein absichtlich stockender Transfer wurde abgebrochen, kein Neustart. Die bisherige maximale Web-Hauptschleifenpause betrug allerdings 10.061 ms; HTTP-Header-Timeouts werden gesondert untersucht. Unabhängige Erfassung war nicht betroffen.
+
+Browserprüfung des Expertenbereichs und Mobilansicht noch offen: Computer Use wurde beim Wechsel der Browser-Testansicht automatisch beendet, da die Browseradresse nicht zuverlässig feststellbar war. Keine Umgehung versucht. Desktopbereiche, Codiersuche/-details und normale Entwürfe wurden zuvor tatsächlich bedient. APIs/JavaScript sind separat geprüft; das ersetzt keine Smartphoneprüfung.

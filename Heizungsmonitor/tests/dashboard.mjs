@@ -189,3 +189,18 @@ for(const d of Object.values(docs.codes)){
  if(d.range)assert.ok(d.range[0]<=d.range[1]);
 }
 console.log('Coding documentation, source pages, scoped defaults and search/filter passed');
+
+const previewSource=script.slice(script.indexOf('async function previewControl('),script.indexOf('function renderControl('));
+async function previewScenario(expert,answers,key='fixture-owner-key'){
+ const nodes=new Map(),requests=[],prompts=[];
+ const el=id=>{if(!nodes.has(id))nodes.set(id,{value:key,checked:true,textContent:''});return nodes.get(id);};
+ const preview=vm.runInNewContext(previewSource+'previewControl;',{el,URLSearchParams,AbortSignal,confirm(text){prompts.push(text);return answers.shift();},fetch:async(url,options)=>{requests.push({url,options});return {ok:true,json:async()=>({simulated:true,transmitted:false})};}});
+ await preview({expert,key:expert?'circ_interval':'normal_m2',name:'Fixture',value:19,unit:'°C'},{value:'20',checkValidity:()=>true});
+ return {nodes,requests,prompts};
+}
+let simulated=await previewScenario(false,[false]);assert.equal(simulated.requests.length,0);
+simulated=await previewScenario(true,[true,false]);assert.equal(simulated.requests.length,0);assert.equal(simulated.prompts.length,2);
+simulated=await previewScenario(true,[true,true]);assert.equal(simulated.requests.length,1);assert.equal(simulated.requests[0].url,'/api/control/preview');
+assert.equal(simulated.requests[0].options.body.get('expert_confirmation'),'EXPERTE');
+simulated=await previewScenario(false,[true],'');assert.equal(simulated.requests.length,0);
+console.log('Normal/expert simulation confirmations and no real apply request passed');

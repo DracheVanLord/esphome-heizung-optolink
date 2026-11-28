@@ -20,6 +20,8 @@ constexpr ControlSpec controlSpecs[] = {
     {"hot_water","Warmwasser-Soll","°C",0x6300,100,600,10},
     {"slope_m2","Heizkennlinienneigung · M2","",0x3305,2,35,1},
     {"level_m2","Heizkennlinienniveau · M2","K",0x3304,-130,400,10},
+    // Candidate only: manual p.100, KW2 DP lists, one unsigned byte.
+    {"circ_interval","73 · Zirkulationsintervalle","Rohwert",0x6773,0,70,10,true},
 };
 inline const ControlSpec* findControl(const char* key) {
     for(const auto& spec:controlSpecs)if(!strcmp(spec.key,key))return &spec;

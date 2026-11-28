@@ -18,5 +18,9 @@ int main() {
     assert(validControlValue(level,-130));
     assert(!validControlValue(level,-131));
     assert(!validControlValue(*findControl("hot_water"),610));
+    const auto& expert=*findControl("circ_interval");
+    assert(expert.expert && expert.address==0x6773);
+    assert(validControlValue(expert,0) && validControlValue(expert,70));
+    assert(!validControlValue(expert,71) && !validControlValue(expert,80));
     puts("Control preview positive list, integer ranges and all 65536 hardware write denials passed.");
 }
