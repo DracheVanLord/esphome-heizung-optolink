@@ -117,6 +117,7 @@ String newSdTicket() {
 }
 
 void prepareSdFormat(WebServer& web) {
+    DiskGuard guard;
     if (!sdRequestAllowed(web)) return;
     sdFormatGuard.clear();
     sdMaintenance.store(true);
@@ -158,6 +159,7 @@ void confirmSdFormat(WebServer& web) {
 }
 
 void startSdFormat(WebServer& web) {
+    DiskGuard guard;
     if (!sdRequestAllowed(web)) return;
     if (!sdFormatGuard.consume(web.arg("token").c_str(), millis())) {
         sdJsonError(web, 409, "Beide Bestätigungen erforderlich. Bitte von vorn beginnen.");

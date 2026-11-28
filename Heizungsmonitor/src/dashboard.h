@@ -34,12 +34,22 @@ input,button,select{font:inherit;border:1px solid #49636d;border-radius:10px;pad
 <div class="card"><small>Öl geschätzt seit Erfassung</small><strong id="oil">—</strong></div>
 </div><p id="hardware-status" class="section-info" role="status">Optolink und Temperaturfühler werden geprüft …</p></section>
 <section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">Aktuell · 15 Minuten</option><option value="3600">Letzte Stunde</option><option value="86400" selected>Letzter Tag</option><option value="604800">Letzte Woche</option><option value="2592000">Letzter Monat · 30 Tage</option><option value="31536000">Letztes Jahr · 365 Tage</option></select></div></div>
+<div class="grid period-totals" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="card"><small>Brennerstarts im Zeitraum</small><strong id="period-starts">—</strong><small id="period-starts-note"></small></div><div class="card"><small>Brennerstunden im Zeitraum</small><strong id="period-hours">—</strong><small id="period-hours-note"></small></div><div class="card"><small>Ölverbrauch im Zeitraum · Regelung</small><strong id="period-oil">—</strong><small id="period-oil-note"></small></div></div>
+<div class="export-tools"><label for="archive-date">Einzelnen SD-Tag anzeigen (UTC)</label><input type="date" id="archive-date"><button type="button" id="archive-live" hidden>Zum laufenden Zeitraum</button></div><p class="section-info" id="archive-status" role="status"></p>
 <div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><p class="series-group-title">Live · Raum &amp; Anlage</p><div id="series-live" class="series-grid"></div></div></details></div>
 <div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve aus. Sobald echte Messpunkte vorliegen, erscheinen sie hier.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
 <section><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
-<div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></section>
-<section><div class="section-head"><div><p class="eyebrow">Konfiguration</p><h2>Öl-Schätzung</h2></div></div><form id="settings"><label for="rate">Durchsatz bei laufendem Brenner (l/h)</label><input id="rate" type="number" min="0.01" max="100" step="0.01" required value="2.50"><button>Speichern</button></form><p id="saved" class="muted" role="status">Annahme 2,50 l/h. Die Einstellung gilt für diesen Browser.</p><small>Aufgezeichnete Brennerlaufzeit × Durchsatz. Der Verbrauch ist eine Schätzung. Ein geänderter Durchsatz berechnet den erfassten Zeitraum neu.</small></section></div>
+<div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><h3>Analyse als JSON</h3><div class="export-tools"><label for="json-period">Zeitraum</label><select id="json-period"><option value="1">Letzte 24 Stunden</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 365 Tage</option><option value="previous">Voriges Kalenderjahr (UTC)</option><option value="custom">Datum von/bis (UTC)</option></select><span id="json-dates" hidden><label>Von <input type="date" id="json-from"></label> <label>Bis einschließlich <input type="date" id="json-through"></label></span><button type="button" id="json-download">Analyse-JSON herunterladen</button><button type="button" id="json-stop" hidden>Abbrechen</button></div><p id="json-status" class="section-info" role="status">Messwerte, Codierstände und beobachtete Einstellungsänderungen</p><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></section>
+<section><div class="section-head"><div><p class="eyebrow">Konfiguration</p><h2>Öl-Schätzung</h2></div></div><form id="settings"><label for="rate">Durchsatz bei laufendem Brenner (l/h)</label><input id="rate" type="number" min="0.01" max="100" step="0.01" required value="2.50"><button>Speichern</button></form><p id="saved" class="muted" role="status">Geschätzter Verbrauch aus Brennerlaufzeit und eingestelltem Durchsatz.</p><small>Aufgezeichnete Brennerlaufzeit × Durchsatz. Der Verbrauch ist eine Schätzung. Ein geänderter Durchsatz berechnet den erfassten Zeitraum neu.</small></section></div>
 <footer><span>Heizungsmonitor · ESP32</span><span>Lokal im WLAN · Messwerte bleiben bei dir</span></footer>
+<section><details id="service-panel"><summary>Systemdiagnose und Fühlerkalibrierung</summary>
+<p id="system-health" class="section-info"></p><a id="boot-export" hidden>Messungen vor der Uhrzeitsynchronisation herunterladen</a><div id="system-writes"></div><div id="calibration"></div><p id="service-result" role="status"></p><ul id="system-events"></ul></details></section>
+<section><details id="code-panel"><summary>Codierungsebene 2 · KW2</summary>
+<p>Lesekataloge für frühe KW2 und die Varianten _4, _5 und _6. Die Abfrage wählt anhand der Gerätekennung den passenden KW2-Lesekatalog. Referenzwerte stammen vom 26.11.2026. Werte und Vergleiche verwenden den Rohwert der Codierung.</p>
+<div class="export-tools"><label for="code-source">Codierstand anzeigen</label><select id="code-source"><option value="">Letzte Geräteabfrage</option></select></div>
+<button id="code-read">Aktuelle Codierungen lesen</button> <button id="code-export">JSON herunterladen</button> <button id="code-save">Stand auf SD sichern</button>
+<p id="code-state" role="status"></p><div style="overflow:auto"><table><thead><tr><th>Code / Adresse</th><th>Bedeutung</th><th>Werk¹</th><th>Referenz</th><th>Gelesen</th><th>Vergleich</th><th>Zeit</th></tr></thead><tbody id="code-body"></tbody></table></div>
+<p>¹ Variantenabhängiger Datenbankwert. Ein Strich steht für eine fehlende oder uneindeutige Angabe.</p></details></section>
 </main>
 <script>
 'use strict';
@@ -59,16 +69,20 @@ el('rate').value = rate;
 function showOil() {
   setValue(el('oil'), liveBurnerRuntime === null ? null : Number((liveBurnerRuntime * rate).toFixed(3)), 'l');
 }
-el('settings').addEventListener('submit', event => {
-  event.preventDefault();
-  rate = el('rate').valueAsNumber;
-  showOil();
-  try {
-    localStorage.setItem('heizungsmonitor.oilRate', String(rate));
-    el('saved').textContent = 'In diesem Browser gespeichert.';
-  } catch {
-    el('saved').textContent = 'Für diese Sitzung übernommen. Browserspeicher ist nicht verfügbar.';
-  }
+let rateEdited=false;
+el('rate').oninput=()=>{rateEdited=true;};
+fetch('/api/oil-rate',{cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>r.json()).then(n=>{
+  if(!rateEdited && Number.isInteger(n) && n>0){rate=n/100;el('rate').value=rate;showOil();}
+}).catch(()=>{});
+el('settings').addEventListener('submit',async event=>{
+  event.preventDefault();rateEdited=true;
+  const input=el('rate').valueAsNumber;
+  try{
+    await serviceRequest('oil-rate',{hundredths:Math.round(input*100)});
+    rate=input;showOil();
+    try{localStorage.setItem('heizungsmonitor.oilRate',String(rate));}catch{}
+    el('saved').textContent='Auf dem ESP gespeichert · für das SD-Protokoll vorgemerkt.';
+  }catch(e){el('saved').textContent='Speichern fehlgeschlagen · '+e.message;}
 });
 const time = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit',
@@ -126,18 +140,193 @@ if (Array.from(periodSelect.options).some(option => option.value === preferences
   periodSelect.value = preferences.period;
 }
 const picker = el('series-picker');
+const archiveDate = el('archive-date');
+archiveDate.value = preferences.archiveDate || '';
+const archive = new Map();
+const bootArchives=new Map(), clockAnchors=new Map();
+let archivedRoomRows=null;
+function decodeRoomBackup(buffer){
+  if(buffer.byteLength%8)throw Error('Raumarchiv unvollständig');
+  const view=new DataView(buffer),rows=[];
+  for(let i=0;i<buffer.byteLength;i+=8){
+    const t=view.getUint32(i,true);
+    if(t>=1704067200)rows.push([t,view.getInt16(i+4,true)/100,view.getUint16(i+6,true)/100]);
+  }
+  return rows;
+}
+const daySeconds = 86400;
+const utcDay = t => Math.floor(t/daySeconds)*daySeconds;
+let archiveRequest, archiveTimer, lastWindow = '';
+function chartWindow(){
+  if(archiveDate.value){
+    const start=Date.parse(archiveDate.value+'T00:00:00Z')/1000;
+    return {start,end:start+daySeconds-1};
+  }
+  const end=Math.floor(Date.now()/1000);
+  return {start:end-Number(periodSelect.value),end};
+}
+function archiveLine(day,line){
+  const [iso,source,metric,raw]=line.split(',');
+  let key;
+  if(source==='optolink' && /^0x[0-9a-f]{4}$/i.test(metric))key='0x'+metric.slice(2).toUpperCase();
+  else if(source==='ds18b20' && /^probe_gpio(4|27)$/.test(metric))key='GPIO'+metric.slice(10);
+  else if(source==='govee' && ['room_temperature','room_humidity','room_battery'].includes(metric))key=metric;
+  else return;
+  if(!raw?.trim() || !iso.endsWith('Z'))return;
+  const t=Date.parse(iso)/1000,v=Number(raw);
+  if(!Number.isFinite(t) || !Number.isFinite(v))return;
+  if(!day.series.has(key))day.series.set(key,new Map());
+  const rows=day.series.get(key);
+  if(!day.hourly){rows.set(t,v);return;}
+  const hour=Math.floor(t/3600)*3600, bin=rows.get(hour);
+  if(!bin)rows.set(hour,{sum:v,count:1,t,v,from:t});
+  else {bin.sum+=v;bin.count++;bin.from=Math.min(bin.from,t);if(t>=bin.t){bin.t=t;bin.v=v;}}
+}
+function chartPoints(item,start,end){
+  const points=new Map();
+  if(archivedRoomRows && (item.archiveKey==='room_temperature' || item.archiveKey==='room_humidity')){
+    const col=item.archiveKey==='room_temperature'?1:2;
+    for(const row of archivedRoomRows)if(row[0]>=start && row[0]<=end)points.set(row[0],[row[0],row[col]]);
+  }
+  for(const [t,v] of item.getPoints())if(t>=start && t<=end)points.set(t,[t,v]);
+  for(const day of bootArchives.values()){
+    for(const [t,v] of day.series.get(item.archiveKey) || [])if(t>=start && t<=end)points.set(t,[t,v]);
+  }
+  for(const [date,day] of archive){
+    if(date>end || date+daySeconds<=start)continue;
+    const values=day.series.get(item.archiveKey);
+    if(!values)continue;
+    for(const [time,value] of values){
+      const t=day.hourly?value.t:time;
+      if(t<start || t>end)continue;
+      if(!day.hourly)points.set(t,[t,value]);
+      else points.set(t,[t,item.kind==='numeric'?value.sum/value.count:value.v,value.count,true,{from:value.from}]);
+    }
+  }
+  return [...points.values()].filter(p=>{
+    if(p[3])return true;
+    const day=archive.get(utcDay(p[0]));
+    return !day?.hourly || !day.series.get(item.archiveKey)?.has(Math.floor(p[0]/3600)*3600);
+  }).sort((a,b)=>a[0]-b[0]);
+}
+async function archiveFetch(url,controller,read){
+  const timeout=setTimeout(()=>controller.abort(),20000);
+  try {
+    const res=await fetch(url,{cache:'no-store',signal:controller.signal});
+    if(!res.ok)throw Error(res.status===503?'SD-Karte nicht bereit':'Lesefehler ('+res.status+')');
+    return await res[read]();
+  } finally {clearTimeout(timeout);}
+}
+async function loadDatedBootFiles(start,end,controller){
+  const files=await fileInventory(controller.signal);
+  for(const [name,size] of files){
+    const boot=/^boot-(\d+)\.csv$/.exec(name)?.[1];
+    if(!boot || !files.has('clock-'+boot+'.json'))continue;
+    if(!clockAnchors.has(boot)){
+      const anchor=await archiveFetch('/api/sd/document?name=clock-'+boot+'.json',controller,'json');
+      if(anchor.boot!==Number(boot) || !Number.isFinite(anchor.utc_epoch_s+anchor.uptime_s))continue;
+      clockAnchors.set(boot,anchor);
+    }
+    const anchor=clockAnchors.get(boot),zero=anchor.utc_epoch_s-anchor.uptime_s;
+    if(zero>end || anchor.utc_epoch_s<start){bootArchives.delete(boot);continue;}
+    if(bootArchives.get(boot)?.size===size)continue;
+    const day={size,series:new Map(),hourly:false};let tail='';
+    for(let offset=0;offset<size;){
+      const count=Math.min(32768,size-offset);
+      const b=await archiveFetch('/api/export?boot='+boot+'&offset='+offset+'&bytes='+count,controller,'arrayBuffer');
+      if(b.byteLength!==count)throw Error('Startdatei unvollständig');
+      const lines=(tail+new TextDecoder().decode(b)).split('\n');tail=lines.pop();
+      for(const l of lines){
+        const comma=l.indexOf(','),uptime=l.slice(0,comma);
+        if(comma>0 && /^\d+$/.test(uptime))archiveLine(day,utcIso(zero+Number(uptime))+l.slice(comma));
+      }
+      offset+=count;
+    }
+    bootArchives.set(boot,day);
+  }
+}
+async function loadArchive(){
+  archiveRequest?.abort();
+  const controller=new AbortController();
+  archiveRequest=controller;
+  const {start,end}=chartWindow(),first=utcDay(start)-daySeconds,last=utcDay(end);
+  const signature=[first,last,periodSelect.value,archiveDate.value].join('/');
+  const full=signature!==lastWindow;
+  const state=el('archive-status');
+  for(const day of archive.keys())if(day<first || day>last)archive.delete(day);
+  let daysRead=0;
+  try{
+    if(full)state.textContent='Messwerte von der SD-Karte werden geladen …';
+    if(!archivedRoomRows){
+      const res=await fetch('/api/sd/room-backup',{cache:'no-store',signal:controller.signal});
+      if(res.ok)archivedRoomRows=decodeRoomBackup(await res.arrayBuffer());
+    }
+    for(let until=last;until>=first;){
+      const from=full?Math.max(first,until-30*daySeconds):until;
+      const files=await archiveFetch('/api/sd/days?first='+from+'&days='+((until-from)/daySeconds+1),controller,'json');
+      const present=new Set(files.map(f=>f[0]));
+      for(let t=from;t<=until;t+=daySeconds)if(!present.has(t))archive.delete(t);
+      for(const [t,size] of files.reverse()){
+        const hourly=end-start>7*daySeconds && t>first && t<last-2*daySeconds;
+        let day=archive.get(t);
+        if(!day || day.hourly!==hourly || day.offset>size){
+          day={series:new Map(),offset:0,tail:'',hourly};
+          archive.set(t,day);
+        }
+        const date=new Date(t*1000).toISOString().slice(0,10);
+        while(day.offset<size){
+          const count=Math.min(32768,size-day.offset);
+          const bytes=await archiveFetch('/api/export?date='+date+'&offset='+day.offset+'&bytes='+count,controller,'arrayBuffer');
+          if(bytes.byteLength!==count)throw Error('Dateiausschnitt unvollständig');
+          if(controller!==archiveRequest)return;
+          // CSV keys, numbers and timestamps are ASCII. A split UTF-8 unit is unused.
+          const lines=(day.tail+new TextDecoder().decode(bytes)).split('\n');
+          day.tail=lines.pop();
+          for(const line of lines)archiveLine(day,line);
+          day.offset+=count;
+          await new Promise(resolve=>setTimeout(resolve,10));
+        }
+        if(full){daysRead++;state.textContent='SD-Karte · '+daysRead+' Tagesdatei(en) geladen';draw();}
+      }
+      if(!full)break;
+      until=from-daySeconds;
+    }
+    await loadDatedBootFiles(start,end,controller);
+    lastWindow=signature;
+    state.textContent=archive.size?'SD-Verlauf · '+archive.size+' UTC-Tagesdatei(en)'+
+      ([...archive.values()].some(d=>d.hourly)?' · ältere volle Tage stündlich (Mittelwert bzw. letzter Zustand/Zähler)':' · einzelne Messpunkte'):
+      'Für diesen Zeitraum liegt keine Tagesdatei auf der SD-Karte.';
+    draw();
+  }catch(e){
+    if(controller===archiveRequest)state.textContent='SD-Verlauf unvollständig · '+(controller.signal.aborted?'Zeitüberschreitung':e.message)+'. Erneuter Versuch folgt.';
+  }finally{
+    if(controller===archiveRequest)archiveTimer=setTimeout(loadArchive,60000);
+  }
+}
+function scheduleArchive(){
+  clearTimeout(archiveTimer);
+  archiveRequest?.abort();
+  archiveRequest=null;
+  lastWindow='';
+  periodSelect.disabled=Boolean(archiveDate.value);
+  el('archive-live').hidden=!archiveDate.value;
+  archiveTimer=setTimeout(loadArchive,50);
+}
+archiveDate.addEventListener('change',()=>{scheduleArchive();saveChartPreferences();draw();});
+el('archive-live').onclick=()=>{archiveDate.value='';scheduleArchive();saveChartPreferences();draw();};
+scheduleArchive();
 picker.open = preferences.open === true;
 function saveChartPreferences() {
   try {
     localStorage.setItem(preferencesKey, JSON.stringify({
-      period: periodSelect.value,
+      period: periodSelect.value, archiveDate: archiveDate.value,
       open: picker.open,
       series: series.filter(item => item.input.checked).map(item => item.key)
     }));
   } catch {}
 }
 picker.addEventListener('toggle', () => { if (series.length) saveChartPreferences(); });
-function addSeries(name, unit, kind, getPoints, selected = false) {
+function addSeries(name, unit, kind, archiveKey, getPoints, selected = false, intervalSeconds = 60) {
   const input = document.createElement('input');
   input.type = 'checkbox';
   const key = 'live:' + name;
@@ -154,16 +343,101 @@ function addSeries(name, unit, kind, getPoints, selected = false) {
   const suffix = document.createElement('span'); suffix.className = 'series-unit'; suffix.textContent = unit;
   label.append(input, title, suffix);
   el('series-live').append(label);
-  series.push({key, name, unit, kind, getPoints, input, color});
+  series.push({key, name, unit, kind, archiveKey, getPoints, input, color, maxGap:Math.max(180,intervalSeconds*3+30),
+    step:kind==='binary' || kind==='counter' || ['0x5502','0x6300','0x3304','0x3305','0x3301','0x2306','0x3306'].includes(archiveKey)});
+}
+function counterPeriod(points,start,end,interval){
+ const sorted=points.filter(p=>Number.isFinite(p[1]) && p[0]<=end).sort((a,b)=>a[0]-b[0]);
+ let first=sorted.findLast(p=>p[0]<=start);
+ if(!first)first=sorted.find(p=>p[0]>=start);
+ if(!first)return null;
+ const window=sorted.filter(p=>p[0]>=first[0]);
+ if(window.length<2)return null;
+ let total=0,resets=0;
+ for(let i=1;i<window.length;i++){
+   const delta=window[i][1]-window[i-1][1];
+   if(delta>=0)total+=delta;else resets++;
+ }
+ const last=window.at(-1),tolerance=interval+30;
+ return {value:Math.max(0,total),resets,first:first[0],last:last[0],
+   incomplete:first[0]>start+tolerance || start-first[0]>tolerance || end-last[0]>tolerance};
+}
+function renderPeriodTotals(){
+ const {start,end}=chartWindow();
+ for(const [address,id,unit,digits] of [['0x088A','period-starts','Starts',0],['0x08A7','period-hours','h',2],['0x7574','period-oil','l',3]]){
+   const item=series.find(s=>s.archiveKey===address);
+   const result=item?counterPeriod(chartPoints(item,start-daySeconds,end),start,end,(item.maxGap-30)/3):null;
+   setValue(el(id),result?Number(result.value.toFixed(digits)):null,unit);
+   el(id+'-note').textContent=!result?'Mindestens zwei gespeicherte Zählerstände nötig':
+     (result.resets?'Zählerabfall erkannt · positive Zunahmen · ':result.incomplete?'Teilzeitraum · ':'')+
+     stamp(result.first)+' bis '+stamp(result.last);
+ }
+}
+function displayResolution(span){
+  if(span<=3600)return 60;
+  if(span<=86400)return 300;
+  if(span<=7*86400)return 1800;
+  if(span<=30*86400)return 10800;
+  return 86400;
+}
+function resolutionLabel(seconds){
+  if(seconds<3600)return seconds/60+(seconds===60?' Minute':' Minuten');
+  if(seconds<86400)return seconds/3600+(seconds===3600?' Stunde':' Stunden');
+  return seconds/86400+(seconds===86400?' Tag':' Tage');
+}
+function displayBucket(t,width){
+  if(width!==86400)return Math.floor(t/width)*width;
+  // The year view groups complete Berlin calendar dates, including DST days.
+  const formatter=displayBucket.formatter ||= new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'
+  });
+  const parts=Object.fromEntries(formatter.formatToParts(t*1000).map(p=>[p.type,p.value]));
+  const utc=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))/1000;
+  const offsetHour=Number(formatter.formatToParts(utc*1000).find(p=>p.type==='hour').value);
+  return utc-offsetHour*3600;
+}
+function displayDate(t){
+  const formatter=displayDate.formatter ||= new Intl.DateTimeFormat('de-DE',{
+    timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'
+  });
+  return formatter.format(t*1000);
+}
+function displayTrace(item,raw,resolution){
+  let cut=0;
+  if(item.archiveKey==='0x7574'){
+    for(let i=1;i<raw.length;i++)if(raw[i][1]<raw[i-1][1])cut=i;
+  }
+  const source=raw.slice(cut),points=[];
+  let segment=0,previous,group;
+  for(const p of source){
+    const sourceWidth=p[3]===true?3600:0;
+    const width=Math.max(resolution,sourceWidth);
+    const gap=Math.max(item.maxGap,sourceWidth*2,previous?.[3]===true?7200:0);
+    const counterDrop=previous && item.kind==='counter' && p[1]<previous[1];
+    const interrupted=previous && (p[0]-previous[0]>gap || counterDrop);
+    const bucket=displayBucket(p[0],width);
+    const count=p[2] || 1;
+    if(!group || group.bucket!==bucket || group.segment!==segment){
+      if(previous && (counterDrop || (interrupted && p[0]-previous[0]>Math.max(gap,width*1.5))))segment++;
+      group={bucket,segment,from:sourceWidth?(p[4]?.from ?? Math.floor(p[0]/3600)*3600):p[0],to:p[0],
+        sum:0,count:0,value:p[1],width,hasGap:false};
+      points.push([p[0],p[1],count,width,group]);
+    } else if(interrupted)group.hasGap=true;
+    group.sum+=p[1]*count;group.count+=count;group.value=p[1];group.to=p[0];
+    const view=points.at(-1);
+    view[0]=p[0];view[1]=item.kind==='numeric'?group.sum/group.count:group.value;view[2]=group.count;
+    previous=p;
+  }
+  return {...item,points,resetAt:cut?raw[cut][0]:null,omitted:cut};
 }
 function draw() {
+  renderPeriodTotals();
   const selected = series.filter(item => item.input.checked);
   el('series-count').textContent = selected.length + ' ausgewählt';
-  const end = Math.floor(Date.now() / 1000);
-  const start = end - Number(el('period-select').value);
+  const {start,end} = chartWindow();
+  const resolution=displayResolution(end-start);
   const traces = selected.map((item, index) => {
-    const points = item.getPoints().filter(([t]) => t >= start && t <= end);
-    return {...item, points, index};
+    return {...displayTrace(item,chartPoints(item,start,end),resolution),index};
   });
   const legend = el('chart-legend');
   legend.replaceChildren();
@@ -173,7 +447,8 @@ function draw() {
     let info = trace.name;
     if (!trace.points.length) info += ' · keine Daten';
     else if (trace.kind === 'numeric') {
-      const average = trace.points.reduce((total, point) => total + point[1], 0) / trace.points.length;
+      const total = trace.points.reduce((n,p) => n+(p[2] || 1),0);
+      const average = trace.points.reduce((sum,p) => sum+p[1]*(p[2] || 1),0)/total;
       info += ' · Ø ' + fmt(average, 1) + (trace.unit ? ' ' + trace.unit : '');
     }
     li.textContent = info;
@@ -203,6 +478,10 @@ function draw() {
       if (axis.key === '%') {
         Object.assign(axis, {min: 0, max: 100});
       } else {
+        if(axis.min===axis.max){
+          const margin=axis.key==='Starts'?2:Math.max(1,Math.abs(axis.min)*0.02);
+          axis.min-=margin;axis.max+=margin;
+        }
         const span = Math.max(axis.max - axis.min, axis.key === 'Starts' ? 4 : 1);
         const magnitude = 10 ** Math.floor(Math.log10(span / 4));
         for (const factor of [1, 2, 2.5, 5, 10, 20]) {
@@ -271,10 +550,10 @@ function draw() {
     ctx.beginPath();
     trace.points.forEach(([t, value], i) => {
       const previous = trace.points[i - 1];
-      if (!previous || t - previous[0] > 180) {
+      if (!previous || trace.points[i][4].segment!==previous[4].segment) {
         ctx.moveTo(x(t), y(value));
       } else {
-        if (trace.kind === 'binary') ctx.lineTo(x(t), y(previous[1]));
+        if (trace.step) ctx.lineTo(x(t), y(previous[1]));
         ctx.lineTo(x(t), y(value));
       }
     });
@@ -282,9 +561,9 @@ function draw() {
     ctx.setLineDash([]);
     for (let i = 0; i < trace.points.length; i++) {
       const [t, value] = trace.points[i];
-      const maxGap = 180;
-      if ((!i || t - trace.points[i-1][0] > maxGap) &&
-          (i === trace.points.length-1 || trace.points[i+1][0] - t > maxGap)) {
+      const segment=trace.points[i][4].segment;
+      if ((!i || segment!==trace.points[i-1][4].segment) &&
+          (i === trace.points.length-1 || segment!==trace.points[i+1][4].segment)) {
         ctx.beginPath();
         ctx.arc(x(t), y(value), 3, 0, Math.PI * 2);
         ctx.fill();
@@ -294,11 +573,15 @@ function draw() {
   const notes = ['Berlin · ' + stamp(first) + ' bis ' + stamp(end)];
   if (first > start + 600) notes.push('Nur der verfügbare Teil des Zeitraums ist dargestellt');
   if (axes.size > 1) notes.push('Jede Einheit hat ihre eigene Höhenskala');
-  notes.push('Lücken kennzeichnen fehlende Messpunkte');
+  notes.push('Darstellung in Fenstern von '+resolutionLabel(resolution)+' · Temperaturen als Mittelwert, Zustände und Zähler als letzter Stand');
+  const oil=traces.find(t=>t.archiveKey==='0x7574' && t.resetAt);
+  if(oil)notes.push('Ölkurve ab Zählerabfall am '+stamp(oil.resetAt)+' · frühere Stände im JSON-Export');
+  notes.push('Linien verbinden Messpunkte innerhalb ihres Abfrageintervalls. Längere Ausfälle bleiben als Lücke sichtbar');
   el('chartHint').textContent = notes.join(' · ');
   chartState = {
-    visible, x, w, left, right, chartStart, end,
-    times: [...new Set(visible.flatMap(trace => trace.points.map(point => point[0])))].sort((a,b) => a-b)
+    visible, x, w, left, right, chartStart, end,resolution,
+    times: [...new Set(visible.flatMap(trace => trace.points.map(point =>
+      Math.min(end,displayBucket(point[0],resolution)+resolution/2))))].sort((a,b) => a-b)
   };
   if (inspectedTime != null) {
     if (inspectedTime >= chartStart && inspectedTime <= end) inspect(inspectedTime);
@@ -331,16 +614,21 @@ function inspect(target) {
   guide.style.left = marker + 'px';
   const title = document.createElement('strong');
   title.style.cssText = 'font-size:inherit;margin:0 0 4px';
-  title.textContent = stamp(time);
+  title.textContent = chartState.resolution===86400?displayDate(time):stamp(time);
   tip.replaceChildren(title);
   for (const trace of visible) {
-    const [t, value] = trace.points[nearestIndex(trace.points, time, point => point[0])];
-    if (Math.abs(t - time) > 90) continue;
+    const [t,value,count,width,detail] = trace.points[nearestIndex(trace.points,time,point=>point[0])];
     const row = document.createElement('div');
     row.style.color = trace.color;
     const shown = display(trace.kind === 'binary' ? Boolean(value) : value, trace.unit);
-    row.textContent = trace.name + ' · ' + shown
-      + (t !== time ? ' (' + stamp(t) + ')' : '');
+    const averaged=trace.kind==='numeric' && (count>1 || width>60);
+    row.textContent=trace.name+(averaged?' · Ø ('+resolutionLabel(width)+')':'')+' · '+shown;
+    const when=document.createElement('small');
+    when.style.cssText='display:block;color:var(--muted);margin-top:3px';
+    when.textContent=averaged?count+(count===1?' Messung · ':' Messungen · ')+stamp(detail.from)+' bis '+stamp(detail.to):
+      (trace.step && count>1?'Letzter Stand · ':'Messung · ')+stamp(detail.to);
+    if(detail.hasGap)when.textContent+=' · Datenlücke im Fenster';
+    row.append(when);
     tip.append(row);
   }
   tip.hidden = false;
@@ -405,8 +693,9 @@ async function updateStatus() {
   }
 }
 function startLiveData() {
-  addSeries('Raumtemperatur', '°C', 'numeric', () => roomRows.map(row => [row[0], row[1]]), true);
-  addSeries('Raumluftfeuchtigkeit', '%', 'numeric', () => roomRows.map(row => [row[0], row[2]]));
+  addSeries('Raumtemperatur', '°C', 'numeric', 'room_temperature', () => roomRows.map(row => [row[0], row[1]]), true);
+  addSeries('Govee-Batteriestand','%','numeric','room_battery',()=>[]);
+  addSeries('Raumluftfeuchtigkeit', '%', 'numeric', 'room_humidity', () => roomRows.map(row => [row[0], row[2]]));
   draw();
   refreshRoomHistory();
   updateStatus();
@@ -433,15 +722,22 @@ function renderHardware(state) {
       const value = document.createElement('strong');
       card.append(label, value);
       setValue(value, field.binary && field.value !== null ? Boolean(field.value) : field.value, field.unit);
+      if(field.address==='0x00F8' && Number.isInteger(field.value))value.textContent='0x'+field.value.toString(16).toUpperCase().padStart(4,'0');
       const age = document.createElement('small');
       age.textContent = field.devices != null ? field.devices + ' Sensor(en) erkannt'
         : field.age >= 0 ? 'Letzte gültige Antwort vor ' + duration(field.age) : 'Warte auf Messwert';
+      if(field.address==='0x0808'){
+        const status=state.fields.find(f=>f.address==='0x083E')?.value;
+        age.textContent=status==null?'Abgassensor noch nicht bestätigt · Sensorstatus wird gelesen':
+          ['Abgassensor meldet OK','Abgassensor meldet Kurzschluss','Abgassensor meldet Unterbrechung','Abgassensor meldet Referenzfehler','Abgassensor meldet Referenzfehler','Abgassensor meldet Referenzfehler','Abgassensor laut Regelung nicht vorhanden'][status] || 'Abgassensorstatus unklar';
+      }
+      if(field.address!=='0x0808' && field.value==null && field.age>=0)age.textContent="Veraltet · letzte Messung vor "+duration(field.age);
       card.append(age);
       cards.append(card);
       if (!hardwareFieldsAdded && field.address !== '0x00F8') {
-        addSeries(field.name, field.unit, field.binary ? 'binary' : field.unit === 'Starts' ? 'counter' : 'numeric',
+        addSeries(field.name, field.unit, field.binary ? 'binary' : field.address==='0x3301' ? 'state' : ['0x088A','0x08A7','0x7574'].includes(field.address) ? 'counter' : 'numeric',field.address,
           () => hardwareRows.filter(row => row[1] === field.id).map(row => [row[0], row[2]]),
-          field.address === '0x080C' || field.address === 'GPIO4');
+          field.address === '0x0802' || field.address === '0x080C' || field.address === 'GPIO4', field.interval || 60);
       }
     }
     hardwareFieldsAdded = true;
@@ -453,7 +749,7 @@ function renderHardware(state) {
     }
     const burner = byAddress('0x0842');
     setValue(el('burner'), burner?.value == null ? null : Boolean(burner.value));
-    const hours = hardwareRows.filter(row => row[1] === byAddress('0x08A7').id);
+    const hours = hardwareRows.filter(row => row[1] === byAddress('0x08A7')?.id);
     liveBurnerRuntime = hours.length >= 2 && hours.at(-1)[2] >= hours[0][2] ? hours.at(-1)[2] - hours[0][2] : null;
     showOil();
     draw();
@@ -484,6 +780,7 @@ function updateExportLink() {
 exportDate.addEventListener('change', updateExportLink);
 updateExportLink();
 periodSelect.addEventListener('change', () => {
+  scheduleArchive();
   saveChartPreferences();
   hideInspection();
   draw();
@@ -691,5 +988,288 @@ refreshSdProbe();
 startLiveData();
 refreshRoom();
 refreshDiagnostics();
+
+
+const catalog=[["A0","0x27A0","Fernbedienung · A1","0",null],["A2","0x27A2","Vorrang der Speicherladung · A1","2",null],["A3","0x27A3","Frostschutzgrenze · A1","2",null],["A4","0x27A4","KeineFrostschutzfunktionA1M1 · A1","0",null],["A5","0x27A5","Sparschaltung nach Außentemperatur · A1","5",null],["A6","0x27A6","Erweiterte Sparschaltung · A1","36",null],["A7","0x27A7","Mischersparfunktion · A1","0",null],["A9","0x27A9","Pumpenstillstand bei Absenkung · A1","0",null],["B0","0x27B0","RaumaufschaltungA1M1 · A1","0",null],["B2","0x27B2","RaumeinflussA1M1 · A1","8",null],["B5","0x27B5","RaumSommerspar_GWGA1M1 · A1","0",null],["B6","0x27B6","SchnellkorrekturA1M1 · A1","0",null],["B7","0x27B7","EinschaltoptimierungA1M1 · A1","0",null],["B8","0x27B8","AufheizgradientA1M1 · A1","10",null],["B9","0x27B9","LernenEinschaltA1M1 · A1","0",null],["C0","0x27C0","AusschaltoptimierungA1M1 · A1","0",null],["C1","0x27C1","AbsenkzeitA1M1 · A1",null,null],["C2","0x27C2","LernenAusschaltA1M1 · A1","0",null],["C5","0x27C5","Mindestvorlauftemperatur · A1","20",null],["C8","0x27C8","BegrenzungRaumeinflussA1M1 · A1","31",null],["D5","0x27D5","WirkungExtBA_UmschaltungA1M1 · A1","0",null],["E1","0x27E1","OffsetRT_SolltemperaturA1M1 · A1","1",null],["E2","0x27E2","RT_KorrekturFernbedienungA1M1 · A1","50",null],["E5","0x27E5","Erkennung drehzahlgeregelter Pumpe · A1","0",null],["E6","0x27E6","DPumpeMaxDrehzahlA1M1 · A1","100",null],["E7","0x27E7","DPumpeMinDrehzahlA1M1 · A1","20",null],["E8","0x27E8","DPumpeDrehzahlNebenbetriebA1M1 · A1","0",null],["E9","0x27E9","DPumpeMinDrehzahlReduziertA1M1 · A1","20",null],["F2","0x27F2","Dauer des Partybetriebs · A1","0",null],["F8","0x27F8","StartModTRSollredA1 · A1","-5",null],["F9","0x27F9","EndeModTRSollredA1 · A1","-14",null],["FA","0x27FA","UeberhoehungVTSollA1 · A1","20",null],["FB","0x27FB","DauerUeberhoehungVTSollA1 · A1",null,null],["A0","0x37A0","Fernbedienung · M2","0","0"],["A2","0x37A2","Vorrang der Speicherladung · M2","2","1"],["A3","0x37A3","Frostschutzgrenze · M2","2","2"],["A4","0x37A4","KeineFrostschutzfunktionM2 · M2","0",null],["A5","0x37A5","Sparschaltung nach Außentemperatur · M2","5","5"],["A6","0x37A6","Erweiterte Sparschaltung · M2","36","17"],["A7","0x37A7","Mischersparfunktion · M2","0","1"],["A9","0x37A9","Pumpenstillstand bei Absenkung · M2","0","0"],["B0","0x37B0","RaumaufschaltungM2 · M2","0",null],["B2","0x37B2","RaumeinflussM2 · M2","8",null],["B5","0x37B5","RaumSommerspar_GWGM2 · M2","0",null],["B6","0x37B6","SchnellkorrekturM2 · M2","0",null],["B7","0x37B7","EinschaltoptimierungM2 · M2","0",null],["B8","0x37B8","AufheizgradientM2 · M2","10",null],["B9","0x37B9","LernenEinschaltM2 · M2","0",null],["C0","0x37C0","AusschaltoptimierungM2 · M2","0",null],["C1","0x37C1","AbsenkzeitM2 · M2",null,null],["C2","0x37C2","LernenAusschaltM2 · M2","0",null],["C4","0x37C4","Regelverhalten des Mischers · M2","1","1"],["C5","0x37C5","Mindestvorlauftemperatur · M2","20","20"],["C6","0x37C6","Maximalvorlauftemperatur · M2",null,"65"],["C7","0x37C7","KonfOptmierteMischerregelungM2 · M2","0",null],["C8","0x37C8","BegrenzungRaumeinflussM2 · M2","31",null],["C9","0x37C9","OptMiRegMitAufheizphaseM2 · M2","0",null],["D5","0x37D5","WirkungExtBA_UmschaltungM2 · M2","0",null],["E1","0x37E1","OffsetRT_SolltemperaturM2 · M2","1",null],["E2","0x37E2","RT_KorrekturFernbedienungM2 · M2","50",null],["E5","0x37E5","Erkennung drehzahlgeregelter Pumpe · M2","0","0"],["E6","0x37E6","DPumpeMaxDrehzahlM2 · M2","100",null],["E7","0x37E7","DPumpeMinDrehzahlM2 · M2","20",null],["E8","0x37E8","DPumpeDrehzahlNebenbetriebM2 · M2","0",null],["E9","0x37E9","DPumpeMinDrehzahlReduziertM2 · M2","20",null],["F1","0x37F1","Temperaturprogramm · M2","0","0"],["F2","0x37F2","Dauer des Partybetriebs · M2","0","0"],["F8","0x37F8","StartModTRSollredM2 · M2","-5",null],["F9","0x37F9","EndeModTRSollredM2 · M2","-14",null],["FA","0x37FA","UeberhoehungVTSollM2 · M2","20",null],["FB","0x37FB","DauerUeberhoehungVTSollM2 · M2",null,null],["02","0x5702","Brennertyp","0","0"],["03","0x5703","Öl- oder Gasbetrieb","0","0"],["04","0x5704","Schalthysterese des Kessels","0","1"],["05","0x5705","Kesseltemperaturdifferenz","8","5"],["06","0x5706","Maximale Kesseltemperatur","85","85"],["10","0x5710","ZuschaltintegralHeizbetrieb","20",null],["11","0x5711","ZuschaltintegralSpeicherladung","20",null],["12","0x5712","Abschaltintegral","20",null],["13","0x5713","Ausschaltdifferenz","6",null],["15","0x5715","LaufzeitStellantriebBrenner","15",null],["16","0x5716","OffsetModBrenner","6",null],["17","0x5717","KrModBrenner","12",null],["18","0x5718","TnModBrenner","300",null],["1A","0x571A","AnfoptModBrenner","6",null],["1C","0x571C","StartverzoegerungBrenner","120",null],["1F","0x571F","Abgastemperatur für Wartung","0","0"],["21","0x5721","Brennerstunden für Wartung","0","0"],["23","0x5723","Wartungsintervall","0","0"],["24","0x5724","Wartungsanzeige","0","0"],["26","0x5726","Verbrauch Brennerstufe 1",null,"25"],["28","0x5728","Intervallzündung","0","0"],["29","0x5729","VerbrauchBrenner2",null,null],["32","0x5732","KonfKT_SolltemperaturExtern","70",null],["33","0x5733","BrenneranforderungExtern","0",null],["55","0x6755","Regelverfahren der Speicherladung","0","1"],["56","0x6756","Einstellbereich Warmwasser-Sollwert","0","0"],["58","0x6758","Zweiter Warmwasser-Sollwert","0","0"],["59","0x6759","Einschaltdifferenz der Speicherladung","0","6"],["60","0x6760","Kesselüberhöhung bei Speicherladung","20","20"],["61","0x6761","Einschalten der Speicherladepumpe","0","0"],["62","0x6762","Nachlauf der Speicherladepumpe","10","10"],["64","0x6764","Warmwasser bei Partybetrieb","2","2"],["66","0x6766","Zugriff auf Warmwasser-Sollwert","4","0"],["67","0x6767","WW_Soll3","40",null],["70","0x6770","Relaisausgang der Zirkulationspumpe","0","0"],["71","0x6771","Zirkulation bei erstem Warmwasser-Sollwert","0","0"],["72","0x6772","Zirkulation bei zweitem Warmwasser-Sollwert","0","0"],["73","0x6773","Einschaltintervall der Zirkulationspumpe","0","5"],["74","0x6774","ZPumpeKurzzeit","5",null],["75","0x6775","Zirkulationspumpe im Sparbetrieb","0","0"],["00","0x7700","Anlagenschema","1","4"],["54","0x7754","Solar_Info","0",null],["7C","0x777C","ResetRegelung","0",null],["7F","0x777F","Ein- oder Mehrfamilienhaus","1","1"],["80","0x7780","Verzögerung der Störmeldung",null,"1"],["81","0x7781","Uhrfunktion","1","1"],["82","0x7782","Monat der Sommerzeitumstellung","3","3"],["83","0x7783","Woche der Sommerzeitumstellung","5","5"],["84","0x7784","Wochentag der Sommerzeitumstellung","7","7"],["85","0x7785","Monat der Winterzeitumstellung","10","10"],["86","0x7786","Woche der Winterzeitumstellung","5","5"],["87","0x7787","Wochentag der Winterzeitumstellung","7","7"],["88","0x7788","CelsiusFahrenheit","0",null],["89","0x7789","Teilnehmerkennung am KM-BUS","1","1"],["8A","0x778A","Anzeigebedingungen für Codierungen","175","175"],["8E","0x778E","Zugriff auf Störmeldungen","4","4"],["90","0x7790","Zeitkonstante der Außentemperatur",null,"10"],["92","0x7792","Erweiterungsmodul M4","0","0"],["93","0x7793","Wartungsanzeige im Speicherbetrieb","0","0"],["94","0x7794","Erkennung Anschlusserweiterung","0","0"],["95","0x7795","Erkennung Kommunikationsmodul","0","0"],["9D","0x779D","KennungKAE0_10V","0",null]];
+const serviceTime=t=>t?new Date(t*1000).toLocaleString('de-DE'):'–';
+const utcIso=t=>new Date(t*1000).toISOString().replace('.000Z','Z');
+function exportRange(selection,now,from,through){
+  if(selection==='previous'){
+    const year=new Date(now*1000).getUTCFullYear();
+    return [Date.UTC(year-1,0,1)/1000,Date.UTC(year,0,1)/1000];
+  }
+  if(selection==='custom'){
+    const a=Date.parse(from+'T00:00:00Z')/1000,b=Date.parse(through+'T00:00:00Z')/1000+86400;
+    if(!Number.isFinite(a+b) || b<=a)throw Error('Bitte gültiges Anfangs- und Enddatum wählen.');
+    return [a,b];
+  }
+  return [now-Number(selection)*86400,now+1];
+}
+function settingsTimeline(files,start,end){
+  const observations=new Map(),snapshots=[];
+  for(const {name,saved,doc} of files){
+    if(!Array.isArray(doc.addresses) || !Array.isArray(doc.values) || doc.addresses.length!==doc.values.length)throw Error('Codierstand unlesbar: '+name);
+    const readings=[];let touches=false;
+    doc.addresses.forEach((addr,i)=>{
+      const address='0x'+addr.toString(16).toUpperCase().padStart(4,'0'),[v,t]=doc.values[i];
+      readings.push([address,v,t?utcIso(t):null]);
+      if(v===null || !Number.isFinite(v) || !Number.isFinite(t) || t<=0 || t>=end)return;
+      touches ||= t>=start;
+      const key=doc.profile+'/'+doc.revision+'/'+address;
+      if(!observations.has(key))observations.set(key,[]);
+      observations.get(key).push({profile:doc.profile,revision:doc.revision,address,value:v,t,file:name});
+    });
+    if(touches || (saved>=start && saved<end))snapshots.push({file:name,saved_utc:utcIso(saved),profile:doc.profile,revision:doc.revision,readings});
+  }
+  const baseline=[],changes=[];
+  for(const items of observations.values()){
+    items.sort((a,b)=>a.t-b.t);
+    let prev;
+    for(const item of items){
+      if(item.t>=start && prev && prev.value!==item.value){
+        changes.push({profile:item.profile,revision:item.revision,address:item.address,old_value:prev.value,new_value:item.value,
+          last_observed_old_utc:utcIso(prev.t),first_observed_new_utc:utcIso(item.t),old_file:prev.file,new_file:item.file});
+      }
+      prev=item;
+    }
+    const before=items.filter(v=>v.t<start).at(-1);
+    if(before)baseline.push({profile:before.profile,revision:before.revision,address:before.address,value:before.value,observed_utc:utcIso(before.t),file:before.file});
+  }
+  changes.sort((a,b)=>a.first_observed_new_utc.localeCompare(b.first_observed_new_utc));
+  return {last_observations_before_range:baseline,snapshot_columns:['address','raw_value','observed_utc'],snapshots,observed_changes:changes};
+}
+async function exportRead(url,signal,type='json',optional=false){
+  for(let attempt=0;;attempt++){
+    signal.throwIfAborted();
+    const c=new AbortController(),cancel=()=>c.abort();
+    signal.addEventListener('abort',cancel,{once:true});
+    const timeout=setTimeout(cancel,20000);
+    try{
+      const res=await fetch(url,{cache:'no-store',signal:c.signal});
+      if(optional && res.status===404)return null;
+      if(!res.ok)throw Error('SD-Lesefehler '+res.status);
+      return await res[type]();
+    }catch(e){
+      if(signal.aborted || attempt>=2)throw e;
+    }finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel);}
+  }
+}
+async function fileInventory(signal){
+  const inventory=new Map();
+  let cursor=0;
+  do{const page=await exportRead('/api/sd/inventory?skip='+cursor,signal);
+    for(const [name,size] of page.files)inventory.set(name,size);
+    cursor=page.next;
+  }while(cursor!==null);
+  return inventory;
+}
+async function exportAnalysis(start,end,signal,write,progress){
+  const get=(url,type,optional)=>exportRead(url,signal,type,optional);
+  const system=await get('/api/system'), hardware=await get('/api/hardware');
+  if(!system.sd)throw Error('SD-Karte nicht bereit.');
+  const inventory=await fileInventory(signal);
+  const days=[];
+  for(let first=utcDay(start);first<end;first+=31*daySeconds){
+    const count=Math.min(31,Math.ceil((end-first)/daySeconds));
+    days.push(...await get('/api/sd/days?first='+first+'&days='+count));
+  }
+  const codes=[],jobs=days.map(([t,size])=>{
+    const date=utcIso(t).slice(0,10);return {file:date+'.csv',size,query:'date='+date,basis:'utc'};
+  });
+  for(const [name,size] of inventory){
+    const matched=/^(codes|boot)-(\d+)\.(json|csv)$/.exec(name);
+    if(!matched)continue;
+    const id=Number(matched[2]);
+    if(matched[1]==='codes'){
+      // A stand can be saved later than its individual readings.
+      codes.push({name,saved:id,doc:await get('/api/sd/document?name='+name)});
+    }else{
+      const anchorName='clock-'+id+'.json';
+      const anchor=inventory.has(anchorName)?await get('/api/sd/document?name='+anchorName):null;
+      if(anchor && (anchor.boot!==id || !Number.isFinite(anchor.utc_epoch_s) || !Number.isFinite(anchor.uptime_s)))throw Error('Ungültiger Zeitanker: '+anchorName);
+      if(anchor && anchor.utc_epoch_s-anchor.uptime_s>=end)continue;
+      jobs.push({file:name,size,query:'boot='+id,basis:anchor?'reconstructed_from_boot_anchor':'unassigned_boot',anchor});
+    }
+  }
+  const backup=await get('/api/sd/room-backup','arrayBuffer',true);
+  const roomFallback=new Map((backup?decodeRoomBackup(backup):[]).filter(p=>p[0]>=start && p[0]<end).map(([t,c,h])=>[t,{room_temperature:c,room_humidity:h}]));
+  const meta={schema:'kw2-heating-archive/1',exported_utc:utcIso(Math.floor(Date.now()/1000)),
+    range:{from_inclusive_utc:utcIso(start),until_exclusive_utc:utcIso(end)},display_timezone:'Europe/Berlin',
+    installation:{controller:'Vitotronic 200 KW2',boiler:'Vitola 200',burner:'Vitoflame 22 kW',storage:'Vitocell 100 CHA 160 l',room_sensor:'Govee H5179'},
+    exporting_firmware:system.version,
+    manual_reference_settings:{provenance:'Manuell mitgeteilte Anlagenreferenz, Aktivierungszeit unbekannt.',room_normal_C:20,room_reduced_C:16,hot_water_C:60,
+      heating_curve_slope:1.4,heating_curve_level_K:0,schedule_timezone:'Europe/Berlin',
+      heating_mon_fri:['05:30–08:00','15:00–21:30'],heating_sat_sun:['08:30–21:30'],hot_water_daily:['05:00–21:30'],circulation_daily:['05:00–21:30']},
+    measurement_columns:['utc','source','metric','value','unit','boot_uptime_s'],
+    metric_dictionary:hardware.fields.map(f=>({key:f.address.startsWith('GPIO')?'probe_gpio'+f.address.slice(4):f.address,name:f.name,unit:f.unit,binary:f.binary})),
+    other_metrics:{room_temperature:'Govee Raumtemperatur (degC)',room_humidity:'relative Feuchte (%)',room_battery:'Govee Batterie (%)',
+      calibration:'Angewandter Offset (K) des gleichzeitigen Rohrfühlerwerts. Rohwert = Messwert minus Offset. Ohne Offsetzeile ist die historische Korrektur unbekannt.',
+      calibration_event:'Vom Nutzer gespeicherter Fühleroffset (K), gültig ab der folgenden Wandlung.',
+      monitor:'burner_rate_lph ist die eingestellte Annahme in l/h, kein gemessener Verbrauch. Bei konfiguriertem Durchsatz auch zum Zeitstempel des Brennerstundenzählers protokolliert.',
+      system:'reset_reason = ESP-IDF Reset-Code; kw_responding,sd_ready,wifi_connected = 0/1; ble_start_failed = 1 bei Fehler.'},
+    coding_dictionary:catalog.map(([code,address,description,factory,ref])=>({code,address,description,factory,factory_profile:'V200KW2_6',manual_reference_2026_11_26:ref})),
+    analysis_notes:['Codierwerte sind Rohwerte. null = nicht ausgelesen. Manuelle Referenz und Werkvorgabe sind keine Messung.',
+      'Ein Codierstand wird beim Speichern archiviert. Ohne Auslesung ist der tatsächliche Änderungszeitpunkt unbekannt. Zwischenstände können fehlen.',
+      'Vergleiche Messungen vor last_observed_old_utc und nach first_observed_new_utc. Ein zeitlicher Zusammenhang beweist keine Ursache.',
+      'Unveränderte wiederholte Werte sind Beobachtungen. Fehlende Messungen sind keine Nullwerte. Zählerdifferenzen nur innerhalb plausibler Abschnitte auswerten.',
+      'unassigned_boot: Keine Kalenderzeit bestimmbar. Diese separaten Dateien gehören möglicherweise nicht zum Zeitraum. reconstructed_from_boot_anchor: UTC aus Startzeit und Laufzeit geschätzt.',
+      'sd_room_backup enthält frühere Flash-Messungen auf SD nur für Quellen/Zeitpunkte, für die eine Tages- oder zuordenbare Startdatei keinen Wert liefert.'],
+    settings:settingsTimeline(codes,start,end),available_daily_files:days.map(([t])=>utcIso(t).slice(0,10))};
+  await write(JSON.stringify(meta).slice(0,-1)+',"measurement_files":[');
+  let groupCount=0,dated=0,unassigned=0;
+  for(const job of jobs){
+    progress(job.file);
+    const decoder=new TextDecoder();let tail='',first=true,bad=0,buffer='';
+    const group={file:job.file,time_basis:job.basis,source_bytes:job.size};
+    if(job.anchor)group.time_anchor=job.anchor;
+    await write((groupCount++?',':'')+JSON.stringify(group).slice(0,-1)+',"rows":[');
+    const accept=line=>{
+      if(!line.trim() || /^(timestamp_utc|uptime_s),/.test(line))return;
+      const parts=line.trimEnd().split(',');const [stamp,src,key,val,unit]=parts;
+      if(parts.length!==5 || !src || !key || !val.trim() || !Number.isFinite(Number(val))){bad++;return;}
+      const relative=job.basis!=='utc',up=relative?Number(stamp):null;
+      if(relative && (!/^\d+$/.test(stamp) || !Number.isSafeInteger(up))){bad++;return;}
+      const t=relative?(job.anchor?job.anchor.utc_epoch_s-job.anchor.uptime_s+up:null):Date.parse(stamp)/1000;
+      if(t!==null && !Number.isFinite(t)){bad++;return;}
+      if(t!==null && (t<start || t>=end))return;
+      if(t===null)unassigned++;else dated++;
+      if(t!==null && src==='govee' && roomFallback.has(t))delete roomFallback.get(t)[key];
+      buffer+=(first?'':',')+JSON.stringify([t===null?null:utcIso(t),src,key,Number(val),unit,up]);first=false;
+    };
+    for(let offset=0;offset<job.size;){
+      const n=Math.min(32768,job.size-offset);
+      const bytes=await get('/api/export?'+job.query+'&offset='+offset+'&bytes='+n,'arrayBuffer');
+      if(bytes.byteLength!==n)throw Error('Datei hat sich verändert: '+job.file);
+      offset+=n;
+      const lines=(tail+decoder.decode(bytes,{stream:offset<job.size})).split('\n');tail=lines.pop();
+      for(const line of lines)accept(line);
+      if(buffer){await write(buffer);buffer='';}
+    }
+    if(tail)accept(tail);
+    await write(buffer+'],"malformed_rows":'+bad+'}');
+  }
+  const recovered=[];
+  for(const [t,values] of roomFallback)for(const [k,v] of Object.entries(values))recovered.push([utcIso(t),'govee',k,v,k==='room_temperature'?'degC':'pct',null]);
+  await write('],"sd_room_backup":'+JSON.stringify(recovered)+',"counts":'+JSON.stringify({dated_rows:dated,unassigned_rows:unassigned,additional_room_rows:recovered.length})+'}');
+  return {dated,unassigned,extra:recovered.length};
+}
+const exportPeriod=el('json-period');
+el('json-from').value=el('json-through').value=new Date().toISOString().slice(0,10);
+exportPeriod.onchange=()=>{el('json-dates').hidden=exportPeriod.value!=='custom';};
+let exportController=null;
+el('json-stop').onclick=()=>exportController?.abort();
+el('json-download').onclick=async()=>{
+  const state=el('json-status'),button=el('json-download'),stop=el('json-stop');
+  const controller=new AbortController();exportController=controller;
+  let stream;
+  try{
+    const [a,b]=exportRange(exportPeriod.value,Math.floor(Date.now()/1000),el('json-from').value,el('json-through').value);
+    const name='Heizungsanalyse-'+utcIso(a).slice(0,10)+'-bis-'+utcIso(b-1).slice(0,10)+'.json';
+    button.disabled=true;stop.hidden=false;state.textContent='SD-Dateien und Codierstände werden gelesen …';
+    if(window.showSaveFilePicker && window.isSecureContext){
+      const handle=await window.showSaveFilePicker({suggestedName:name});stream=await handle.createWritable();
+    }
+    const chunks=[],pending=[];let bytes=0;
+    const write=async text=>{
+      if(stream){await stream.write(text);return;}
+      pending.push(text);bytes+=text.length;
+      if(bytes>=262144){chunks.push(new Blob(pending));pending.length=0;bytes=0;}
+    };
+    const result=await exportAnalysis(a,b,controller.signal,write,f=>state.textContent='Lese '+f+' …');
+    controller.signal.throwIfAborted();
+    if(stream)await stream.close();
+    else{
+      const url=URL.createObjectURL(new Blob([...chunks,...pending],{type:'application/json'}));
+      const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+    state.textContent='Export fertig · '+(result.dated+result.extra)+' datierte Zeilen · '+result.unassigned+' Zeilen ohne Kalenderzeit.';
+  }catch(e){if(stream)await stream.abort().catch(()=>{});state.textContent=e.name==='AbortError'?'Export abgebrochen.':'Export fehlgeschlagen · '+e.message;}
+  finally{exportController=null;button.disabled=false;stop.hidden=true;}
+};
+async function serviceRequest(path,body){
+  const options={cache:'no-store',signal:AbortSignal.timeout(8000)};
+  if(body!==undefined)Object.assign(options,{method:'POST',headers:{'X-Heizungsmonitor':'settings'},body:new URLSearchParams(body)});
+  const r=await fetch('/api/'+path,options);
+  if(!r.ok)throw new Error((await r.text()).slice(0,140)||String(r.status));
+  return r;
+}
+async function showSystem(){
+ if(!el('service-panel').open)return;
+ try{
+ const d=await (await serviceRequest('system')).json();
+ el('system-health').textContent=`Firmware ${d.version} · Start ${serviceTime(d.bootUtc)} · Laufzeit ${d.up} s · Neustartgrund ${(["unbekannt","Einschalten","extern","Software","Panic","Interrupt-Watchdog","Task-Watchdog","Watchdog","Tiefschlaf","Unterspannung","SDIO"][d.reset]??d.reset)} · Starts ${d.boots} · WLAN ${d.wifi===3?'verbunden':'getrennt'} (${d.rssi} dBm), ${d.disconnects} Abbrüche · Heap ${d.heap} B (Minimum ${d.minHeap}, größter Block ${d.largestHeapBlock}) · SD ${d.sd?'bereit':'fehlt'} · frei / gesamt ${d.freeMiB??'–'} / ${d.totalMiB??'–'} MiB · Uhr ${d.clock?'synchronisiert':'wartet'} · Erfassung vor ${d.collectorAgeMs} ms, SD-Task vor ${d.writerAgeMs} ms · Warteschlange ${d.queue} · Optolink ${d.kwOk} Antworten, ${d.kwErrors} Fehler, zuletzt ${serviceTime(d.lastKW)} · Govee zuletzt ${serviceTime(d.lastGovee)}`;
+ el('boot-export').href='/api/export?boot='+d.boots;el('boot-export').hidden=!d.sd;
+ el('system-writes').replaceChildren(...d.writes.map(([ok,fail,lost,last],i)=>{const p=document.createElement('p');p.textContent=`${['Govee','Rohrfühler','Optolink','System'][i]} · ${ok} Zeilen geschrieben, ${fail} Schreibfehler, ${lost} abgewiesene Einreihungen · zuletzt ${serviceTime(last)}`;return p;}));
+ el('system-events').replaceChildren(...d.events.map(e=>{const li=document.createElement('li');li.textContent=e;return li;}));
+ d.probes.forEach((v,i)=>{const pin=[4,27][i],id='cal-'+pin;
+ if(!el(id)){const box=document.createElement('div');box.innerHTML='<h3></h3><p></p><label>Offset (K) <input type="number" min="-20" max="20" step="0.1"></label> <button>Speichern</button> <button>Auf 0 setzen</button>';box.id=id;box.querySelector('h3').textContent=['Warmwasser Zirkulationsrücklauf','Heizung Rücklauf'][i];const input=box.querySelector('input');input.value=v.configured;
+ box.querySelectorAll('button').forEach((b,n)=>b.onclick=async()=>{if(n)input.value=0;if(!input.checkValidity()||input.value==='')return;try{await serviceRequest('calibrate',{pin,tenths:Math.round(Number(input.value)*10)});el('service-result').textContent='Gespeichert. Gilt ab der nächsten Messung.';}catch(e){el('service-result').textContent=e.message;}});
+ el('calibration').append(box);}
+ el(id).querySelector('p').textContent=`Roh ${v.raw??'–'} °C · korrigiert ${v.value??'–'} °C · angewendet ${v.offset} K · eingestellt ${v.configured} K`;});
+ }catch(e){el('system-health').textContent='Diagnose nicht erreichbar · '+e.message;}
+}
+let codeData=null,previousCodes={};
+const codeSource=el('code-source'), storedCodes=new Map();
+let codeGeneration=0;
+async function refreshCodeSources(){
+  const inventory=await fileInventory(new AbortController().signal);
+  const selected=codeSource.value;
+  codeSource.replaceChildren(new Option('Letzte Geräteabfrage',''));
+  for(const name of [...inventory.keys()].filter(n=>/^codes-\d+\.json$/.test(n)).sort().reverse()){
+    codeSource.add(new Option('SD · '+serviceTime(Number(name.slice(6,-5))),name));
+  }
+  if([...codeSource.options].some(o=>o.value===selected))codeSource.value=selected;
+}
+async function loadCodeFile(name){
+  if(!storedCodes.has(name)){
+    const doc=await exportRead('/api/sd/document?name='+name,new AbortController().signal);
+    if(!/^V200KW2(?:_[456])?$/.test(doc.profile) || !Array.isArray(doc.addresses) || doc.addresses.length!==doc.values.length)throw Error('Codierstand nicht lesbar');
+    const lookup=new Map(doc.addresses.map((a,i)=>[a,doc.values[i]]));
+    storedCodes.set(name,{...doc,values:catalog.map(r=>lookup.get(Number(r[1]))??[null,null])});
+  }
+  return storedCodes.get(name);
+}
+function codeStatus(d){
+ const revision=Number(d.revision||0).toString(16).toUpperCase().padStart(4,'0');
+ const device=Number(d.device||0).toString(16).toUpperCase().padStart(4,'0');
+ const received=d.values.filter(v=>v[0]!==null).length;
+ const states={
+   idle:'Abfrage noch nicht gestartet · Aktuelle Codierungen lesen drücken.',
+   identifying:'Gerätekennung wird gelesen …',
+   identity_timeout:'Gerätekennung: keine vollständige Antwort. Lesekopf prüfen und erneut lesen.',
+   identity_invalid:'Gerätekennung: Antwort unvollständig oder gestört. Erneut lesen.',
+   unsupported_profile:'Gerätekennung 0x'+device+' / 0x'+revision+' · noch kein zugeordneter Lesekatalog.',
+   scan_timeout:'Abfrage nach 10 Minuten beendet · '+received+' Werte empfangen.',
+   reading:'Lesen läuft · '+d.profile+' · '+received+' Werte empfangen.',
+   complete:'Abfrage beendet · '+d.profile+' · Kennung 0x'+device+' / 0x'+revision+' · '+received+' Werte empfangen.'
+ };
+ return states[d.state] || (d.active?'Abfrage läuft …':'Bitte Codierungen erneut lesen.');
+}
+async function showCodes(){
+ if(!el('code-panel').open)return;
+ const generation=++codeGeneration, name=codeSource.value;
+ try{
+ const d=name?await loadCodeFile(name):await (await serviceRequest('codes')).json();
+ const index=codeSource.selectedIndex;
+ const priorName=codeSource.options[index+1]?.value;
+ const prior=priorName?await loadCodeFile(priorName):null;
+ if(generation!==codeGeneration)return;
+ previousCodes=prior?Object.fromEntries(catalog.map((r,i)=>[r[1],prior.values[i][0]])):{};
+ codeData=d; el('code-save').disabled=!!name || d.active || !d.values.some(v=>v[0]!==null);
+ el('code-state').textContent=name?'Gespeicherter SD-Stand · '+serviceTime(Number(name.slice(6,-5)))+' · '+d.profile:codeStatus(d);
+ el('code-body').replaceChildren(...catalog.map(([k,a,name,def,ref],i)=>{const [v,t]=d.values[i];const tr=document.createElement('tr');const prev=previousCodes[a];
+ const diff=v!=null&&ref!=null&&Number(ref)!==v;
+ for(const x of [k+' / '+a,name,d.profile==='V200KW2_6'?def:null,ref,v,[d.supported?.[i]===false?'Im erkannten Geräteprofil nicht enthalten':'',diff?'Abweichung zur Referenz':'',v!=null&&prev!=null&&prev!==v?'vorher '+prev:''].filter(Boolean).join(' · '),serviceTime(t)]){const td=document.createElement('td');td.textContent=x??'–';tr.append(td);}if(diff)tr.style.fontWeight='bold';return tr;}));
+ }catch(e){el('code-state').textContent=e.message;}
+}
+el('code-read').onclick=async()=>{try{codeSource.value='';await serviceRequest('codes',{});await showCodes();}catch(e){el('code-state').textContent=e.message;}};
+el('code-export').onclick=()=>{if(!codeData)return;const rows=catalog.map(([code,address,meaning,factory,reference],i)=>({code,address,meaning,factory:codeData.profile==='V200KW2_6'?factory:null,reference,value:codeData.values[i][0],utc:codeData.values[i][1]}));const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({profile:codeData.profile,device:codeData.device,revision:codeData.revision,rows},null,2)],{type:'application/json'}));link.download='kw2-codierungen.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);};
+codeSource.onchange=showCodes;
+el('code-save').onclick=async()=>{try{const path=await (await serviceRequest('codes/save',{})).text();await refreshCodeSources();codeSource.value=path.split('/').pop();await showCodes();}catch(e){el('code-state').textContent=e.message;}};
+el('service-panel').ontoggle=showSystem;el('code-panel').ontoggle=async()=>{
+ if(!el('code-panel').open)return;
+ try{await refreshCodeSources();}catch{}await showCodes();
+};
+setInterval(showSystem,15000);setInterval(showCodes,15000);
 
 </script></html>)HTML";

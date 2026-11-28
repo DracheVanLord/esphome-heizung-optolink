@@ -4,6 +4,10 @@
 
 Die Aufgaben betreffen das lokale Webdashboard im Ordner [Heizungsmonitor](Heizungsmonitor/). Seine Optolink-Abfrage liest Heizungsdaten. Die separate ESPHome-Firmware im selben Repository kann laut [Projektbeschreibung](README.md) bereits das normale Raumsoll von Heizkreis 2 schreiben. Für den eigenständigen Heizungsmonitor ist die Bedienung über die Website ein langfristiges Ziel.
 
+**Ausgangspunkt in Version 2.2.2.** Codierstände lassen sich bereits lesen und auf SD sichern. Der Katalog enthält profilabhängige Werkangaben. Nr. 05–07 und 17 bauen darauf auf. [Betriebsanleitung](Heizungsmonitor/BETRIEB-2.1.md)
+
+Das Diagramm bietet bereits feste Zeiträume von 15 Minuten bis zu einem Jahr und die Auswahl eines einzelnen SD-Tages. Nr. 15 ergänzt vor allem die Zwischenstufen und einen frei wählbaren Ausschnitt mit Uhrzeiten. [SD-Verlauf und Zeitfenster](Heizungsmonitor/SD-ARCHIV.md)
+
 ## Geplant
 
 ### Messwerte und SD-Wartung

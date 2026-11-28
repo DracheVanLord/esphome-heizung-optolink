@@ -1,6 +1,10 @@
-# Hardware-Firmware 2.0 in Betrieb nehmen
+# Hardware-Firmware 2.2.2 in Betrieb nehmen
 
 Diese Fassung ergänzt die vorhandene Dashboard-Firmware um Optolink KW/VS1, zwei separat angeschlossene DS18B20 und einen optionalen microSD-Kartenleser.
+
+Die zusätzlichen Funktionen beschreibt [Betrieb mit Version 2.1](BETRIEB-2.1.md).
+
+Für Datenanzeige und Jahresdownload siehe [SD-Verlauf und Analyse-JSON](SD-ARCHIV.md).
 
 ## Anschlüsse
 
@@ -42,9 +46,9 @@ Die Firmware sendet ausschließlich KW-Leseanfragen. Adressen und Formate stamme
 
 Eine FAT32-formatierte Karte vor dem ESP32-Start einsetzen. Das Dashboard zeigt, ob das Modul erreichbar ist. Bei fehlender Karte funktionieren Optolink, Temperaturfühler und Govee weiter.
 
-Tagesdateien liegen unter `/logs/JJJJ-MM-TT.csv`. Sie enthalten UTC-Zeitstempel, Quelle, Datenpunkt, Wert und Einheit. Die Website bietet einen Download für den ausgewählten UTC-Tag. Optolink-Werte werden bei jeder neuen gültigen Antwort protokolliert, DS18B20- und Govee-Werte ungefähr einmal pro Minute. Neue CSV-Zeilen benötigen eine per NTP synchronisierte Uhr. Die SD-Karte wird nicht automatisch formatiert.
+Tagesdateien liegen unter `/logs/JJJJ-MM-TT.csv`. Sie enthalten UTC-Zeitstempel, Quelle, Datenpunkt, Wert und Einheit. Die Website bietet einen Download für den ausgewählten UTC-Tag. Optolink-Werte werden bei jeder neuen gültigen Antwort protokolliert, DS18B20- und Govee-Werte ungefähr einmal pro Minute. Vor der ersten Zeitsynchronisation schreibt der Logger in eine separate Startdatei mit Sekunden seit dem Einschalten. Die SD-Karte wird nicht automatisch formatiert.
 
-Der kombinierte Hardwaregraph zeigt die letzten 512 erfassten Messpunkte seit Start. Die vollständigen Tagesdateien bleiben auf microSD für den Export verfügbar. Der Govee-Verlauf wird zusätzlich wie bisher im internen Flash gehalten.
+Der kombinierte Hardwaregraph ergänzt die 512 jüngsten RAM-Messpunkte um die passenden SD-Tagesdateien. Die vollständigen Tagesdateien bleiben auf microSD für den Export verfügbar. Der Govee-Verlauf wird zusätzlich wie bisher im internen Flash gehalten.
 
 ## Prüfstand
 
@@ -94,7 +98,7 @@ Das Badge **LIVE · WEBSOCKET** zeigt eine aktive Verbindung. Nach Unterbrechung
 
 ## Oberfläche und Prüfungen dieser Erweiterung
 
-Die Messwertkarten halten Zahl und Einheit zusammen. Fehlende Messwerte erscheinen als Strich mit einer kleinen Statuszeile. Die farbigen Kurvenfelder zeigen die echten Datenpunkte. Die Farben bleiben auch beim Abwählen anderer Kurven stabil. Zeitraum, Auswahl, Öl-Durchsatz und geöffnete Status-/Hardwarebereiche werden lokal im Browser behalten. Die Website und Firmware enthalten ausschließlich echte Messdaten. Bei fehlenden Messungen bleibt der Verlauf leer.
+Die Messwertkarten halten Zahl und Einheit zusammen. Fehlende Messwerte erscheinen als Strich mit einer kleinen Statuszeile. Die farbigen Kurvenfelder zeigen die echten Datenpunkte. Die Farben bleiben auch beim Abwählen anderer Kurven stabil. Zeitraum, Auswahl und geöffnete Status-/Hardwarebereiche werden lokal im Browser behalten. Die Website und Firmware enthalten ausschließlich echte Messdaten. Bei fehlenden Messungen bleibt der Verlauf leer.
 
 CI prüft die JavaScript-Syntax, Abbruch in jeder der zwei Rückfragen, deren Reihenfolge, Anfragefehler und den Bestätigungsschutz einschließlich Ablauf und Wiederverwendung. Der Firmware-Build prüft die Einbindung beider Bibliotheken. Eine Formatierung auf einer echten Karte und Tests mit angeschlossener Heizung müssen separat durchgeführt werden. Die Prüfungen am Entwicklungsgerät löschen keine SD-Daten.
 

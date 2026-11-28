@@ -1,6 +1,5 @@
 #pragma once
-#include <BLEDevice.h>
-#include <esp_bt.h>
+#include <NimBLEDevice.h>
 #include <esp_timer.h>
 #include <cstring>
 #include <atomic>
@@ -11,36 +10,32 @@ struct RoomReading {
     char address[18];
 };
 
-class GoveeReceiver : public BLEAdvertisedDeviceCallbacks {
+class GoveeReceiver : public NimBLEAdvertisedDeviceCallbacks {
 public:
     bool begin() {
-        if (esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_IDLE) {
-            esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT);
-            esp_bt_controller_config_t config = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
-            config.mode = ESP_BT_MODE_BLE;
-            if (esp_bt_controller_init(&config) != ESP_OK ||
-                esp_bt_controller_enable(ESP_BT_MODE_BLE) != ESP_OK) return false;
-        }
-        BLEDevice::init("");
-        scan = BLEDevice::getScan();
+        NimBLEDevice::init("");
+        scan = NimBLEDevice::getScan();
+        scan->setMaxResults(0);
         scan->setActiveScan(true);
         scan->setInterval(100);
         // Leave airtime for the dashboard on the ESP32's shared 2.4 GHz radio.
         scan->setWindow(25);
-        scan->setAdvertisedDeviceCallbacks(this, true, false);
+        scan->setAdvertisedDeviceCallbacks(this, true);
         tick();
-        initialized = scanRunning.load();
-        return initialized;
+        return initialized.load();
     }
 
     void tick() {
-        const auto now = millis();
-        if (!scan || scanRunning.load() || (hasAttempted && now - lastAttempt < 21000)) return;
-        hasAttempted = true;
-        lastAttempt = now;
-        scanRunning.store(true);
-        if (!scan->start(20, [](BLEScanResults) { scanRunning.store(false); })) {
-            scanRunning.store(false);
+        const uint32_t now=millis();
+        if (!scan || (hasAttempted && now-lastAttempt<5000)) return;
+        const bool active=scan->isScanning();
+        const bool silent=now-lastPacketAt.load()>45000 && now-lastAttempt>45000;
+        if(active && !silent)return;
+        hasAttempted=true;
+        lastAttempt=now;
+        if(active)scan->stop();
+        if(scan->start(0,static_cast<void (*)(NimBLEScanResults)>(nullptr))){
+            initialized=true;
         }
     }
 
@@ -65,20 +60,21 @@ public:
 private:
     portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
     RoomReading reading{};
-    BLEScan* scan = nullptr;
-    static std::atomic<bool> scanRunning;
+    NimBLEScan* scan = nullptr;
+    std::atomic<uint32_t> lastPacketAt{0};
     std::atomic<unsigned> packetCount{0}, readingCount{0};
     uint32_t lastAttempt = 0;
     bool hasAttempted = false;
-    bool initialized = false;
+    std::atomic<bool> initialized{false};
     std::atomic<uint32_t> rejectedAt{0};
     std::string classicAddress, compactAddress;
 
-    void onResult(BLEAdvertisedDevice device) override {
+    void onResult(NimBLEAdvertisedDevice* device) override {
         ++packetCount;
+        lastPacketAt=millis();
         // Inspect each manufacturer block, including scan-response blocks.
-        const auto* payload = device.getPayload();
-        const auto size = device.getPayloadLength();
+        const auto* payload = device->getPayload();
+        const auto size = device->getPayloadLength();
         bool classicName = false, compactName = false;
         const uint8_t* classic = nullptr;
         const uint8_t* classicFallback = nullptr;
@@ -100,7 +96,7 @@ private:
             }
             pos += length;
         }
-        const auto address = device.getAddress().toString();
+        const auto address = device->getAddress().toString();
 #ifdef GOVEE_ADDRESS
         if (strcasecmp(address.c_str(), GOVEE_ADDRESS) != 0) return;
 #endif
@@ -130,7 +126,7 @@ private:
             rejectedAt.store(millis());
             return;
         }
-        RoomReading sample{temperature, humidity, battery, device.getRSSI(), esp_timer_get_time(), {}};
+        RoomReading sample{temperature, humidity, battery, device->getRSSI(), esp_timer_get_time(), {}};
         memcpy(sample.address, address.c_str(), sizeof(sample.address));
         portENTER_CRITICAL(&lock);
         if (!reading.received || strcmp(reading.address, sample.address) == 0) {
@@ -140,5 +136,3 @@ private:
         portEXIT_CRITICAL(&lock);
     }
 };
-
-std::atomic<bool> GoveeReceiver::scanRunning{false};

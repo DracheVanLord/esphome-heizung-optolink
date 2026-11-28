@@ -101,6 +101,7 @@ void finishSdProbe() {
 }
 
 bool beginSdProbe() {
+    DiskGuard guard;
     if (sdMaintenance) return false;
     sdFormatGuard.clear();
     sdMaintenance.store(true);
