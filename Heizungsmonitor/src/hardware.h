@@ -7,9 +7,19 @@
 #include <atomic>
 #include "heating.h"
 
-class TemperatureProbe {
+struct ProbeReading {
+    int gpio;
+    unsigned count = 0;
+    bool valid = false;
+    float value = NAN, raw = NAN;
+    int offsetTenths = 0;
+    uint32_t receivedAt = 0, readAttempts = 0;
+};
+extern SemaphoreHandle_t diskLock;
+struct DiskGuard { DiskGuard(){xSemaphoreTakeRecursive(diskLock,portMAX_DELAY);} ~DiskGuard(){xSemaphoreGiveRecursive(diskLock);} };
+class TemperatureProbe : public ProbeReading {
 public:
-    explicit TemperatureProbe(int pin) : gpio(pin), bus(pin), sensor(&bus) {}
+    explicit TemperatureProbe(int pin) : ProbeReading{pin}, bus(pin), sensor(&bus) {}
 
     void begin() {
         sensor.begin();
@@ -28,14 +38,16 @@ public:
         Serial.printf("DS18B20 GPIO%d: %u Fühler gefunden\n", gpio, count);
     }
 
-    void tick() {
+    void tick(int correction) {
         const uint32_t now = millis();
         if (converting && now - requestedAt >= 800) {
             const float measured = sensor.getTempC(address);
             ++readAttempts;
             valid = measured != DEVICE_DISCONNECTED_C && measured >= -55 && measured <= 125;
             if (valid) {
-                value = measured;
+                offsetTenths = correction;
+                raw = measured;
+                value = measured + offsetTenths / 10.0f;
                 receivedAt = now;
             }
             converting = false;
@@ -48,13 +60,6 @@ public:
             }
         }
     }
-
-    int gpio;
-    unsigned count = 0;
-    bool valid = false;
-    float value = NAN;
-    uint32_t receivedAt = 0;
-    uint32_t readAttempts = 0;
 
 private:
     OneWire bus;
@@ -76,14 +81,15 @@ size_t hardwareHistoryCount = 0, hardwareHistoryNext = 0;
 uint32_t hardwareSequence = 0;
 uint32_t hardwareRecorded[heatingMetricCount + 2]{};
 uint32_t hardwareLogged[heatingMetricCount + 2]{};
-bool sdReady = false;
+std::atomic<bool> sdReady{false};
 std::atomic<bool> sdMaintenance{false};
-uint32_t sdErrors = 0, lastSdFailure = 0;
-uint32_t lastSdSuccess = 0;
-bool sdStartupTestPassed = false;
+std::atomic<uint32_t> sdErrors{0}, lastSdFailure{0};
+std::atomic<uint32_t> lastSdSuccess{0};
+std::atomic<bool> sdStartupTestPassed{false};
 
-HeatingReader heating;
-TemperatureProbe probe1(temperaturePin1), probe2(temperaturePin2);
+HeatingStatus heating;
+TemperatureProbe sensor1(temperaturePin1), sensor2(temperaturePin2);
+ProbeReading probe1{temperaturePin1}, probe2{temperaturePin2};
 
 uint32_t sampleTimestamp(uint32_t receivedAt) {
     const time_t now = time(nullptr);
@@ -94,14 +100,25 @@ uint32_t sampleTimestamp(uint32_t receivedAt) {
 void mountSdCard(bool writeTest = true) {
     const bool previousTest = sdStartupTestPassed;
     sdStartupTestPassed = false;
-    sdReady = SD.begin(sdCsPin, SPI, 4000000) && SD.cardType() != CARD_NONE;
+    for(uint32_t frequency : {1000000u,400000u}) {
+        if(SD.begin(sdCsPin,SPI,frequency,"/sd",2,false) && SD.cardType()!=CARD_NONE){
+            sdReady=true;
+            break;
+        }
+        sdReady=false;
+        SD.end();
+        digitalWrite(sdCsPin,HIGH);
+        delay(200);
+    }
     if (!writeTest) {
         sdStartupTestPassed = sdReady && previousTest;
         return;
     }
     if (sdReady && !SD.exists("/logs")) sdReady = SD.mkdir("/logs");
     if (sdReady) {
-        const char* path = "/logs/.startup-test.tmp";
+        char path[48];
+        snprintf(path,sizeof(path),"/logs/.check-%08lx.tmp",(unsigned long)esp_random());
+        if (SD.exists(path)) return;
         const char marker[] = "ESP32-SD-CHECK";
         char readback[sizeof(marker)]{};
         auto test = SD.open(path, FILE_WRITE);
@@ -118,10 +135,13 @@ void mountSdCard(bool writeTest = true) {
 }
 
 void initializeHardware() {
-    heating.begin();
-    probe1.begin();
-    probe2.begin();
+
+    sensor1.begin();
+    sensor2.begin();
     SPI.begin(sdClockPin, sdMisoPin, sdMosiPin, sdCsPin);
+    pinMode(sdCsPin,OUTPUT);
+    digitalWrite(sdCsPin,HIGH);
+    delay(150);
     mountSdCard();
 }
 
@@ -140,6 +160,7 @@ void addHardwarePoint(uint16_t metric, uint32_t receivedAt, float value, uint32_
 void collectHardwareHistory() {
     for (size_t i = 0; i < heatingMetricCount; ++i) {
         const auto& metric = heatingMetrics[i];
+        if(metric.address==0x0808 && !exhaustSensorConfirmed(heatingMetrics,millis()))continue;
         if (metric.fresh(millis())) addHardwarePoint(i, metric.receivedAt, metric.value, 0);
     }
     if (probe1.valid) addHardwarePoint(heatingMetricCount, probe1.receivedAt, probe1.value, 60000);
@@ -147,22 +168,33 @@ void collectHardwareHistory() {
 }
 
 // One CSV per UTC day. Raw read timestamps remain attached to every row.
-bool logCsv(uint32_t timestamp, const char* source, const char* metric, float value, const char* unit) {
-    if (sdMaintenance || !sdReady || !timestamp || (lastSdFailure && millis() - lastSdFailure < 30000)) return false;
+extern uint32_t bootCount;
+std::atomic<int> oilRateHundredths{0};
+bool writeCsv(uint32_t timestamp, const char* source, const char* metric, float value, const char* unit, const char* context,bool relative) {
+    if (sdMaintenance || !sdReady || (lastSdFailure && millis() - lastSdFailure < 30000)) return false;
     const time_t epoch = timestamp;
     tm date{};
     gmtime_r(&epoch, &date);
     char path[32], stamp[24], line[192];
     strftime(path, sizeof(path), "/logs/%Y-%m-%d.csv", &date);
     strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%SZ", &date);
+    if(relative) {
+        snprintf(path,sizeof(path),"/logs/boot-%lu.csv",(unsigned long)bootCount);
+        snprintf(stamp,sizeof(stamp),"%lu",(unsigned long)timestamp);
+    }
     auto file = SD.open(path, FILE_APPEND);
     bool ok = bool(file);
     if (ok && file.size() == 0) {
-        const char* header = "timestamp_utc,source,metric,value,unit\n";
+        const char* header = relative ? "uptime_s,source,metric,value,unit\n" : "timestamp_utc,source,metric,value,unit\n";
         ok = file.print(header) == strlen(header);
     }
-    const int length = snprintf(line, sizeof(line), "%s,%s,%s,%.4f,%s\n",
+    int length = snprintf(line, sizeof(line), "%s,%s,%s,%.4f,%s\n",
                                 stamp, source, metric, value, unit);
+    if (context && *context) {
+        if(!strcmp(source,"optolink"))
+            length+=snprintf(line+length,sizeof(line)-length,"%s,monitor,burner_rate_lph,%s,l/h\n",stamp,context);
+        else length+=snprintf(line+length,sizeof(line)-length,"%s,calibration,%s_offset,%s,K\n",stamp,metric,context);
+    }
     if (ok) ok = file.write(reinterpret_cast<const uint8_t*>(line), length) == size_t(length);
     file.close();
     if (!ok) {
@@ -175,24 +207,56 @@ bool logCsv(uint32_t timestamp, const char* source, const char* metric, float va
     return ok;
 }
 
-void logHardware() {
-    if (sdMaintenance || !sdReady || heating.busy()) return;
+struct CsvRecord {
+    uint32_t stamp;
+    const char* source;
+    char key[24];
+    float value;
+    const char* unit;
+    char offset[10];
+    bool relative;
+};
+QueueHandle_t csvQueue;
+struct WriteStats { std::atomic<uint32_t> ok{0}, failed{0}, last{0}, dropped{0}; };
+WriteStats writes[4];
+int sourceIndex(const char* source) {
+    if(!strcmp(source,"govee"))return 0;
+    if(!strcmp(source,"ds18b20") || !strcmp(source,"calibration_event"))return 1;
+    return !strcmp(source,"optolink") ? 2 : 3;
+}
+bool logCsv(uint32_t stamp,const char* source,const char* key,float value,const char* unit,const char* offset="",uint32_t sampleMs=0) {
+    if (!isfinite(value)) return false;
+    CsvRecord row{stamp?stamp:sampleMs/1000,source,{},value,unit,{},stamp==0};
+    strlcpy(row.key,key,sizeof(row.key));
+    strlcpy(row.offset,offset,sizeof(row.offset));
+    if (csvQueue && xQueueSend(csvQueue,&row,0)==pdTRUE) return true;
+    ++writes[sourceIndex(source)].dropped;
+    return true; // Account for this sample once when the bounded buffer is full.
+}
+void logHardware(HeatingMetric* metrics, ProbeReading& first, ProbeReading& second) {
+
     for (size_t i = 0; i < heatingMetricCount; ++i) {
-        const auto& metric = heatingMetrics[i];
+        const auto& metric = metrics[i];
+        if(metric.address==0x0808 && !exhaustSensorConfirmed(metrics,millis()))continue;
         if (!metric.fresh(millis()) || metric.receivedAt == hardwareLogged[i]) continue;
         char key[12];
         snprintf(key, sizeof(key), "0x%04X", metric.address);
-        if (logCsv(sampleTimestamp(metric.receivedAt), "optolink", key, metric.value, metric.unit)) {
+        char context[10]={};
+        const int rate=oilRateHundredths;
+        if(metric.address==0x08A7 && rate>0)snprintf(context,sizeof context,"%.2f",rate/100.0);
+        if (logCsv(sampleTimestamp(metric.receivedAt), "optolink", key, metric.value, metric.unit,context,metric.receivedAt)) {
             hardwareLogged[i] = metric.receivedAt;
         }
     }
-    TemperatureProbe* probes[] = {&probe1, &probe2};
+    ProbeReading* probes[] = {&first, &second};
     for (size_t i = 0; i < 2; ++i) {
         const auto& probe = *probes[i];
         const size_t id = heatingMetricCount + i;
         if (!probe.valid || (hardwareLogged[id] && probe.receivedAt - hardwareLogged[id] < 60000)) continue;
         const char* key = i == 0 ? "probe_gpio4" : "probe_gpio27";
-        if (logCsv(sampleTimestamp(probe.receivedAt), "ds18b20", key, probe.value, "degC")) {
+        char offset[10];
+        snprintf(offset,sizeof(offset),"%.1f", probe.offsetTenths/10.0);
+        if (logCsv(sampleTimestamp(probe.receivedAt), "ds18b20", key, probe.value, "degC",offset,probe.receivedAt)) {
             hardwareLogged[id] = probe.receivedAt;
         }
     }
@@ -216,40 +280,58 @@ void sendBuffer(WebServer& web, const char* contentType, const char* content, si
 }
 
 void sendHardware(WebServer& web) {
-    String json;
-    json.reserve(6500);
-    char part[384];
-    snprintf(part, sizeof(part), "{\"optolink\":{\"syncs\":%lu,\"responses\":%lu,\"timeouts\":%lu,"
-             "\"rejected\":%lu},\"sd\":{\"ready\":%s,\"errors\":%lu},\"fields\":[",
-             static_cast<unsigned long>(heating.syncs), static_cast<unsigned long>(heating.responses),
-             static_cast<unsigned long>(heating.timeouts), static_cast<unsigned long>(heating.rejected),
-             sdReady ? "true" : "false", static_cast<unsigned long>(sdErrors));
-    json += part;
-    for (size_t i = 0; i < heatingMetricCount; ++i) {
-        const auto& metric = heatingMetrics[i];
-        char value[40] = "null";
-        if (metric.fresh(millis())) snprintf(value, sizeof(value), "%.4f", metric.value);
-        snprintf(part, sizeof(part), "%s{\"id\":%u,\"name\":\"%s\",\"unit\":\"%s\","
-                 "\"address\":\"0x%04X\",\"binary\":%s,\"value\":%s,\"age\":%ld}",
-                 i ? "," : "", unsigned(i), metric.name, metric.unit, metric.address,
-                 metric.binary() ? "true" : "false", value,
-                 metric.receivedAt ? static_cast<long>((millis() - metric.receivedAt) / 1000) : -1L);
-        json += part;
+    // Two passes over the immutable web snapshot avoid a large contiguous heap allocation.
+    size_t length=0;
+    const uint32_t snapshotAt=millis();
+    const bool cardReady=sdReady.load();
+    const unsigned long errors=sdErrors.load();
+    char block[1024];
+    size_t used=0;
+    for (unsigned pass=0; pass<2; ++pass) {
+        auto emit=[&](const char* text) {
+            size_t n=strlen(text);
+            if(!pass){length+=n;return;}
+            if(used+n>sizeof block){web.sendContent(block,used);used=0;}
+            memcpy(block+used,text,n);used+=n;
+        };
+        char part[384];
+        snprintf(part, sizeof(part), "{\"optolink\":{\"syncs\":%lu,\"responses\":%lu,\"timeouts\":%lu,"
+                 "\"rejected\":%lu},\"sd\":{\"ready\":%s,\"errors\":%lu},\"fields\":[",
+                 static_cast<unsigned long>(heating.syncs), static_cast<unsigned long>(heating.responses),
+                 static_cast<unsigned long>(heating.timeouts), static_cast<unsigned long>(heating.rejected),
+                 cardReady ? "true" : "false", errors);
+        emit(part);
+        for (size_t i = 0; i < heatingMetricCount; ++i) {
+            const auto& metric = heatingMetrics[i];
+            char value[40] = "null";
+            if (metric.fresh(snapshotAt) && (metric.address!=0x0808 || exhaustSensorConfirmed(heatingMetrics,snapshotAt)))
+                snprintf(value, sizeof(value), "%.4f", metric.value);
+            snprintf(part, sizeof(part), "%s{\"id\":%u,\"name\":\"%s\",\"unit\":\"%s\","
+                     "\"address\":\"0x%04X\",\"binary\":%s,\"interval\":%lu,\"value\":%s,\"age\":%ld}",
+                     i ? "," : "", unsigned(i), metric.name, metric.unit, metric.address,
+                     metric.binary() ? "true" : "false", (unsigned long)(metric.interval/1000), value,
+                     metric.receivedAt ? static_cast<long>((snapshotAt - metric.receivedAt) / 1000) : -1L);
+            emit(part);
+        }
+        ProbeReading* probes[] = {&probe1, &probe2};
+        for (size_t i = 0; i < 2; ++i) {
+            const auto& probe = *probes[i];
+            char value[32] = "null";
+            if (probe.valid) snprintf(value, sizeof(value), "%.4f", probe.value);
+            snprintf(part, sizeof(part), ",{\"id\":%u,\"name\":\"%s\",\"unit\":\"°C\","
+                     "\"address\":\"GPIO%d\",\"binary\":false,\"value\":%s,\"age\":%ld,\"devices\":%u}",
+                     unsigned(heatingMetricCount + i), i == 0 ? temperatureName1 : temperatureName2, probe.gpio, value,
+                     probe.receivedAt ? static_cast<long>((snapshotAt - probe.receivedAt) / 1000) : -1L, probe.count);
+            emit(part);
+        }
+        emit("]}");
+        if (!pass) {
+            web.sendHeader("Cache-Control","no-store");
+            web.setContentLength(length);
+            web.send(200,"application/json; charset=utf-8","");
+        }
     }
-    TemperatureProbe* probes[] = {&probe1, &probe2};
-    for (size_t i = 0; i < 2; ++i) {
-        const auto& probe = *probes[i];
-        char value[32] = "null";
-        if (probe.valid) snprintf(value, sizeof(value), "%.4f", probe.value);
-        snprintf(part, sizeof(part), ",{\"id\":%u,\"name\":\"%s\",\"unit\":\"°C\","
-                 "\"address\":\"GPIO%d\",\"binary\":false,\"value\":%s,\"age\":%ld,\"devices\":%u}",
-                 unsigned(heatingMetricCount + i), i == 0 ? temperatureName1 : temperatureName2, probe.gpio, value,
-                 probe.receivedAt ? static_cast<long>((millis() - probe.receivedAt) / 1000) : -1L, probe.count);
-        json += part;
-    }
-    json += "]}";
-    web.sendHeader("Cache-Control", "no-store");
-    sendBuffer(web, "application/json; charset=utf-8", json.c_str(), json.length());
+    if(used)web.sendContent(block,used);
 }
 
 void sendHardwareHistory(WebServer& web) {
@@ -279,13 +361,51 @@ void sendHardwareHistory(WebServer& web) {
     web.sendContent("]}");
 }
 
+std::atomic<bool> sdExporting{false};
+// The browser asks for at most one month of file sizes, then fetches small slices.
+// Each request finishes before another dashboard action needs the HTTP server.
+void archiveDays(WebServer& web) {
+    const String first=web.arg("first"), days=web.arg("days");
+    const unsigned long epoch=strtoul(first.c_str(),nullptr,10);
+    const int count=days.toInt();
+    if(String(epoch)!=first || epoch<1704067200UL || epoch>4102444800UL ||
+       epoch%86400 || count<1 || count>31 || String(count)!=days){
+        web.send(400,"text/plain","Zeitraum ungueltig");return;
+    }
+    String json="[";
+    for(int i=0;i<count;++i){
+        time_t t=epoch+86400UL*i;
+        tm utc{};gmtime_r(&t,&utc);
+        char path[32];strftime(path,sizeof path,"/logs/%Y-%m-%d.csv",&utc);
+        size_t bytes=0;
+        {
+            DiskGuard guard;
+            if(!sdReady || sdMaintenance){web.send(503,"text/plain","SD nicht bereit");return;}
+            if(SD.exists(path)){
+                auto file=SD.open(path,FILE_READ);
+                if(!file){web.send(503,"text/plain","Lesefehler");return;}
+                bytes=file.size();
+            }
+        }
+        if(bytes){
+            if(json.length()>1)json+=',';
+            json+="["+String((unsigned long)t)+","+String(bytes)+"]";
+        }
+    }
+    web.sendHeader("Cache-Control","no-store");
+    web.send(200,"application/json",json+"]");
+}
 void exportCsv(WebServer& web) {
+    // Web routes are serialized. Defer automatic remount until the open handle is closed.
+    struct ExportGuard {ExportGuard(){sdExporting=true;} ~ExportGuard(){sdExporting=false;}} exporting;
     const String date = web.arg("date");
     bool valid = date.length() == 10;
     for (unsigned i = 0; valid && i < date.length(); ++i) {
         valid = i == 4 || i == 7 ? date[i] == '-' : isDigit(date[i]);
     }
-    if (!valid) {
+    const String boot=web.arg("boot");
+    const bool relative=boot.length() && boot.length()<=10 && boot.toInt()>0 && String(boot.toInt())==boot;
+    if (!valid && !relative) {
         web.send(400, "text/plain; charset=utf-8", "Datum als JJJJ-MM-TT angeben.");
         return;
     }
@@ -293,19 +413,37 @@ void exportCsv(WebServer& web) {
         web.send(503, "text/plain; charset=utf-8", "microSD ist nicht verfügbar.");
         return;
     }
-    auto file = SD.open("/logs/" + date + ".csv", FILE_READ);
+    const String stem=relative?"boot-"+boot:date;
+    File file;
+    size_t left=0;
+    { DiskGuard guard; if(sdReady && !sdMaintenance) file=SD.open("/logs/"+stem+".csv",FILE_READ); if(file)left=file.size(); }
     if (!file) {
         web.send(404, "text/plain; charset=utf-8", "Für diesen UTC-Tag liegt keine CSV-Datei vor.");
         return;
     }
-    web.sendHeader("Content-Disposition", "attachment; filename=heizung-" + date + ".csv");
-    web.setContentLength(file.size());
+    if(web.hasArg("offset")){
+        const String offsetText=web.arg("offset"),limitText=web.arg("bytes");
+        const unsigned long offset=strtoul(offsetText.c_str(),nullptr,10);
+        const int limit=limitText.toInt();
+        if((!valid && !relative) || offsetText!=String(offset) || limitText!=String(limit) || limit<1 || limit>32768){
+            web.send(400,"text/plain","Ungueltiger Dateiausschnitt");return;
+        }
+        if(offset>=left){web.send(416,"text/plain","Dateigroesse geaendert");return;}
+        {DiskGuard guard;if(!file.seek(offset)){web.send(503,"text/plain","Lesefehler");return;}}
+        left=std::min(left-size_t(offset),size_t(limit));
+        web.sendHeader("Cache-Control","no-store");
+    } else web.sendHeader("Content-Disposition", "attachment; filename=heizung-" + stem + ".csv");
+    web.setContentLength(left);
     web.send(200, "text/csv; charset=utf-8", "");
     auto client = web.client();
     uint8_t buffer[512];
-    while (file.available() && client.connected()) {
-        const size_t count = file.read(buffer, sizeof(buffer));
+    while (left && client.connected()) {
+        size_t count;
+        { DiskGuard guard; count=file.read(buffer,std::min(left,sizeof buffer)); }
+        if(count>left)break;
+        left-=count;
         if (!count || boundedTcpWrite(client, buffer, count, httpWriteTimeoutMs) != count) break;
+        esp_task_wdt_reset();
         delay(1);
     }
     file.close();

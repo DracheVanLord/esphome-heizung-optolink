@@ -15,6 +15,8 @@
 #include "wifi_secrets.example.h"
 #endif
 
+#include <Preferences.h>
+#include <esp_task_wdt.h>
 #include "govee.h"
 #include "network_io.h"
 #include "hardware.h"
@@ -26,6 +28,16 @@
 BoundedWebServer server(80);
 GoveeReceiver govee;
 
+SemaphoreHandle_t readingsLock, diskLock;
+HeatingMetric liveMetrics[heatingMetricCount];
+HeatingReader uartReader(liveMetrics);
+std::atomic<int> offsets[2]{};
+std::atomic<uint32_t> collectorBeat{0}, writerBeat{0};
+std::atomic<uint32_t> wifiLosses{0};
+std::atomic<bool> bleStartFinished{false};
+bool pendingStartupSdProbe=false;
+uint32_t bootCount=0;
+Preferences prefs;
 bool online = false;
 uint32_t lastAttempt = 0;
 uint32_t lastLoopAt = 0, maxLoopPauseMs = 0, lastConsoleStatusAt = 0;
@@ -47,19 +59,22 @@ struct RoomPoint {
     uint16_t humidity;
 };
 
-constexpr size_t roomCapacity = 2880;
-RoomPoint roomHistory[roomCapacity];
+// Older rows are streamed from the existing LittleFS segments on request.
+constexpr size_t roomCapacity=128;
+RoomPoint roomHistory[roomCapacity]{};
+SemaphoreHandle_t roomFilesLock;
+uint32_t segmentGeneration[2]{};
 size_t roomNext = 0, roomCount = 0;
 int64_t lastStoredPacket = 0;
 constexpr uint32_t earliestValidTime = 1704067200;
-constexpr size_t segmentCapacity = roomCapacity / 2;
+constexpr size_t segmentCapacity = 1440;
 const char* const segments[] = {"/room-a.bin", "/room-b.bin"};
 size_t segmentCounts[2]{};
 int activeSegment = 0;
 bool storageReady = false;
 
 void addRoomPoint(const RoomPoint& point) {
-    roomHistory[roomNext] = point;
+    roomHistory[roomNext]=point;
     roomNext = (roomNext + 1) % roomCapacity;
     if (roomCount < roomCapacity) ++roomCount;
 }
@@ -69,7 +84,7 @@ uint32_t latestRoomTime() {
 }
 
 void loadRoomHistory() {
-    storageReady = LittleFS.begin();
+    storageReady = LittleFS.begin(false,"/littlefs",3);
     if (!storageReady) {
         const auto* partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA,
                                                         ESP_PARTITION_SUBTYPE_DATA_SPIFFS, "spiffs");
@@ -80,7 +95,7 @@ void loadRoomHistory() {
             blank = esp_partition_read(partition, offset, block, sizeof(block)) == ESP_OK;
             for (const auto byte : block) blank = blank && byte == 0xff;
         }
-        if (blank && LittleFS.format()) storageReady = LittleFS.begin();
+        if (blank && LittleFS.format()) storageReady = LittleFS.begin(false,"/littlefs",3);
     }
     if (!storageReady) {
         Serial.println("Raumverlauf: LittleFS konnte nicht gestartet werden.");
@@ -107,11 +122,17 @@ void loadRoomHistory() {
     }
 }
 
+struct RoomFilesGuard {
+    RoomFilesGuard(){xSemaphoreTake(roomFilesLock,portMAX_DELAY);}
+    ~RoomFilesGuard(){xSemaphoreGive(roomFilesLock);}
+};
 bool persistRoomPoint(const RoomPoint& point) {
+    RoomFilesGuard guard;
     if (!storageReady) return false;
     const int previous = activeSegment;
     const bool rotate = segmentCounts[previous] >= segmentCapacity;
     const int target = rotate ? 1 - previous : previous;
+    if(rotate) ++segmentGeneration[target];
     auto file = LittleFS.open(segments[target], rotate ? FILE_WRITE : FILE_APPEND);
     if (!file || file.write(reinterpret_cast<const uint8_t*>(&point), sizeof(point)) != sizeof(point)) {
         return false;
@@ -138,18 +159,32 @@ void importRoomHistory() {
 #endif
 }
 
+QueueHandle_t roomUpdates;
+uint32_t lastRoomEpoch=0;
 void recordRoom() {
     const auto room = govee.latest();
     if (!room.received || room.received == lastStoredPacket) return;
     const time_t now = time(nullptr);
-    if (now < earliestValidTime) return;
+    if (now < earliestValidTime) {
+        static int64_t offlinePacket=0;
+        if (!offlinePacket || room.received-offlinePacket>=60000000LL) {
+            const uint32_t ms=room.received/1000;
+            logCsv(0,"govee","room_temperature",room.temperature/100.0,"degC","",ms);
+            logCsv(0,"govee","room_humidity",room.humidity/100.0,"pct","",ms);
+            logCsv(0,"govee","room_battery",room.battery,"pct","",ms);
+            offlinePacket=room.received;
+        }
+        return;
+    }
     const auto seconds = static_cast<uint32_t>(now - (esp_timer_get_time() - room.received) / 1000000);
-    if (seconds < earliestValidTime || seconds < latestRoomTime() + 60) return;
+    if (seconds < earliestValidTime || seconds < lastRoomEpoch + 60) return;
     logCsv(seconds, "govee", "room_temperature", room.temperature / 100.0, "degC");
     logCsv(seconds, "govee", "room_humidity", room.humidity / 100.0, "pct");
+    logCsv(seconds,"govee","room_battery",room.battery,"pct");
     const RoomPoint point{seconds, static_cast<int16_t>(room.temperature), static_cast<uint16_t>(room.humidity)};
     if (!persistRoomPoint(point)) Serial.println("Raumverlauf: Messpunkt nur im RAM gespeichert.");
-    addRoomPoint(point);
+    xQueueOverwrite(roomUpdates,&point);
+    lastRoomEpoch=seconds;
     lastStoredPacket = room.received;
 }
 
@@ -159,27 +194,48 @@ void sendRoomHistory() {
                            time(nullptr) >= earliestValidTime ? "true" : "false",
                            storageReady ? "true" : "false");
     server.sendHeader("Cache-Control", "no-store");
-    size_t contentLength = used + 2;
-    for (size_t i = 0; i < roomCount; ++i) {
-        const auto& point = roomHistory[(roomNext + roomCapacity - roomCount + i) % roomCapacity];
-        contentLength += snprintf(nullptr, 0, "%s[%lu,%d,%u]", i ? "," : "",
-            static_cast<unsigned long>(point.seconds), static_cast<int>(point.temperature),
-            static_cast<unsigned>(point.humidity));
+    const size_t first=(roomNext+roomCapacity-roomCount)%roomCapacity;
+    const uint32_t cachedFrom=roomCount?roomHistory[first].seconds:UINT32_MAX;
+    size_t counts[2];uint32_t generations[2];int active;
+    {
+        RoomFilesGuard guard;
+        memcpy(counts,segmentCounts,sizeof counts);
+        memcpy(generations,segmentGeneration,sizeof generations);
+        active=activeSegment;
     }
-    server.setContentLength(contentLength);
-    server.send(200, "application/json", "");
-    for (size_t i = 0; i < roomCount && server.client().connected(); ++i) {
-        const auto& point = roomHistory[(roomNext + roomCapacity - roomCount + i) % roomCapacity];
-        if (used + 48 >= sizeof(part)) {
-            server.sendContent(part, used);
-            used = 0;
+    server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    server.send(200,"application/json","");
+    uint32_t previous=0;
+    auto append=[&](const RoomPoint& point){
+        if(point.seconds<earliestValidTime || point.seconds<=previous)return;
+        if(used+48>=sizeof part){server.sendContent(part,used);used=0;esp_task_wdt_reset();}
+        used+=snprintf(part+used,sizeof(part)-used,"%s[%lu,%d,%u]",previous?",":"",
+                       static_cast<unsigned long>(point.seconds),point.temperature,point.humidity);
+        previous=point.seconds;
+    };
+    for(int segment:{1-active,active}){
+        if(!counts[segment])continue;
+        File input;
+        {RoomFilesGuard guard;input=LittleFS.open(segments[segment],FILE_READ);}
+        size_t left=counts[segment];
+        while(left && server.client().connected()){
+            RoomPoint points[32];const size_t n=std::min(left,size_t(32));
+            bool ok;
+            {
+                RoomFilesGuard guard;
+                ok=generations[segment]==segmentGeneration[segment] && input &&
+                   input.read(reinterpret_cast<uint8_t*>(points),n*sizeof(RoomPoint))==n*sizeof(RoomPoint);
+            }
+            // Leave an incomplete response if the source changed during export.
+            if(!ok){auto client=server.client();::shutdown(client.fd(),SHUT_RDWR);return;}
+            for(size_t i=0;i<n;++i)if(points[i].seconds<cachedFrom)append(points[i]);
+            left-=n;
         }
-        used += snprintf(part + used, sizeof(part) - used, "%s[%lu,%d,%u]", i ? "," : "",
-                         static_cast<unsigned long>(point.seconds), point.temperature,
-                         static_cast<unsigned>(point.humidity));
     }
-    server.sendContent(part, used);
+    for(size_t i=0;i<roomCount;++i)append(roomHistory[(first+i)%roomCapacity]);
+    server.sendContent(part,used);
     server.sendContent("]}");
+    server.sendContent("");
 }
 
 void sendRoom() {
@@ -199,14 +255,23 @@ void sendRoom() {
     server.send(200, "application/json", json);
 }
 
+#include "operations.h"
+
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.0");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.2.2");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
-    if (!WIFI_SSID[0]) {
-        Serial.println("WLAN fehlt: include/wifi_secrets.h erstellen und neu flashen.");
-        return;
-    }
+    roomFilesLock=xSemaphoreCreateMutex();
+    readingsLock=xSemaphoreCreateMutex();
+    diskLock=xSemaphoreCreateRecursiveMutex();
+    csvQueue=xQueueCreate(48,sizeof(CsvRecord));
+    roomUpdates=xQueueCreate(1,sizeof(RoomPoint));
+    if (!roomFilesLock || !readingsLock || !diskLock || !csvQueue || !roomUpdates) {Serial.println("Start: zu wenig RAM"); ESP.restart();}
+    prefs.begin("heizmon");
+    bootCount=prefs.getUInt("boots",0)+1; prefs.putUInt("boots",bootCount);
+    offsets[0]=prefs.getInt("offset4",0); offsets[1]=prefs.getInt("offset27",0);
+    oilRateHundredths=prefs.getInt("oil_lph100",0);
+    registerOperations();
     server.on("/", HTTP_GET, [] {
         String encodings = server.header("Accept-Encoding");
         encodings.toLowerCase();
@@ -239,54 +304,75 @@ void setup() {
     server.on("/api/diagnostics", HTTP_GET, [] { sendDiagnostics(server, govee, storageReady); });
     server.on("/api/hardware/history", HTTP_GET, [] { sendHardwareHistory(server); });
     server.on("/api/export", HTTP_GET, [] { exportCsv(server); });
+    server.on("/api/sd/days", HTTP_GET, [] { archiveDays(server); });
     registerSdFormatRoutes(server);
     registerSdProbeRoutes(server);
-    WiFi.persistent(false);
-    WiFi.mode(WIFI_STA);
-    WiFi.setAutoReconnect(false);
-    WiFi.setHostname("heizungsmonitor");
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-    lastAttempt = millis();
-    configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
+    memcpy(liveMetrics,heatingMetrics,sizeof liveMetrics);
+    uartReader.begin();
     initializeHardware();
     loadRoomHistory();
     importRoomHistory();
-    Serial.println("WLAN-Verbindung gestartet.");
-    Serial.println(govee.begin() ? "Bluetooth-Scan gestartet." : "Bluetooth-Scan fehlgeschlagen.");
+    WiFi.persistent(false);
+    WiFi.mode(WIFI_STA);
+    WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t){++wifiLosses;}, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    WiFi.setAutoReconnect(true);
+    WiFi.setHostname("heizungsmonitor");
+    if (WIFI_SSID[0]) WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    lastAttempt = millis();
+    configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
+    Serial.println(WIFI_SSID[0] ? "WLAN-Verbindung gestartet." : "Offlinebetrieb ohne WLAN-Zugangsdaten.");
     Serial.printf("Freier Heap nach Hardware-Start: %u Bytes\n", ESP.getFreeHeap());
-    if (expectSdCard && !sdReady) beginSdProbe();
+    lastRoomEpoch=latestRoomTime();
+    pendingStartupSdProbe=expectSdCard && !sdReady;
+    esp_task_wdt_init(30,true);
+    esp_task_wdt_add(nullptr);
+    if (xTaskCreate(collectTask,"messungen",4096,nullptr,2,nullptr)!=pdPASS ||
+        xTaskCreate(writeTask,"sd-writer",4096,nullptr,1,nullptr)!=pdPASS) ESP.restart();
+    if(xTaskCreatePinnedToCore([](void*){
+        Serial.println(govee.begin() ? "Bluetooth-Scan gestartet." : "Bluetooth-Scan fehlgeschlagen.");
+        bleStartFinished=true;
+        for(;;){govee.tick();vTaskDelay(pdMS_TO_TICKS(1000));}
+    },"govee-scan",6144,nullptr,1,nullptr,0)!=pdPASS) {
+        bleStartFinished=true;
+        noteEvent("BLE-Start: zu wenig RAM","ble_start_failed",1);
+    }
 }
 
 void loop() {
     const uint32_t loopAt = millis();
     if (lastLoopAt) maxLoopPauseMs = std::max(maxLoopPauseMs, uint32_t(loopAt - lastLoopAt));
     lastLoopAt = loopAt;
-    finishSdFormat();
-    finishSdProbe();
-    govee.tick();
-    heating.tick();
-    if (!heating.busy()) {
-        probe1.tick();
-        probe2.tick();
-        recordRoom();
-        collectHardwareHistory();
-        logHardware();
+    if(pendingStartupSdProbe && bleStartFinished && loopAt>=10000){
+        pendingStartupSdProbe=false;
+        if(!sdReady && !sdMaintenance)beginSdProbe();
     }
+    if(sdFormatResult.load() || sdProbeDone.load()){ DiskGuard guard; finishSdFormat(); finishSdProbe(); }
+    refreshView();
+    static bool priorSd=true, priorKw=true;
+    const bool logHealthy=sdReady && !(lastSdFailure && lastSdFailure>=lastSdSuccess);
+    if (!sdMaintenance && priorSd!=logHealthy){noteEvent(logHealthy?"SD wieder bereit":"SD nicht bereit / Schreibfehler","sd_ready",logHealthy);priorSd=logHealthy;}
+    const bool kwHealthy=heating.lastResponse && millis()-heating.lastResponse<180000;
+    if(millis()>180000 && priorKw!=kwHealthy){noteEvent(kwHealthy?"KW antwortet":"KW ohne aktuelle Antwort","kw_responding",kwHealthy);priorKw=kwHealthy;}
+    RoomPoint point;
+    if(xQueueReceive(roomUpdates,&point,0)==pdTRUE) addRoomPoint(point);
+    collectHardwareHistory();
     if (WIFI_SSID[0]) {
         const bool connected = WiFi.status() == WL_CONNECTED;
         if (connected && !online) {
+            noteEvent("WLAN verbunden","wifi_connected",1);
             server.begin();
             beginRealtime();
             Serial.print("Dashboard: http://");
             Serial.println(WiFi.localIP());
         } else if (!connected && online) {
+            noteEvent("WLAN getrennt","wifi_connected",0);
             realtime.close();
             server.stop();
             Serial.println("WLAN getrennt.");
         }
         online = connected;
         if (online) {
-            const auto& latest = roomHistory[(roomNext + roomCapacity - 1) % roomCapacity];
+            const auto latest = roomCount ? roomHistory[(roomNext + roomCapacity - 1) % roomCapacity] : RoomPoint{};
             tickRealtime(govee, storageReady, roomCount ? latest.seconds : 0, latest.temperature, latest.humidity);
             server.handleClient();
         } else if (millis() - lastAttempt >= 30000UL) {
@@ -300,6 +386,10 @@ void loop() {
         Serial.printf("System: uptime=%llu s, heap=%u, wifi=%d, maxLoop=%lu ms, sendAborts=%lu\n",
             (unsigned long long)(esp_timer_get_time() / 1000000ULL), ESP.getFreeHeap(), int(WiFi.status()),
             (unsigned long)maxLoopPauseMs, (unsigned long)networkWriteAborts);
+        Serial.printf("Logger: SD=%d Govee=%lu Fühler=%lu KW=%lu Queue=%u Fehler=%lu Erfassung=%lu ms SD-Task=%lu ms\n",
+            int(sdReady.load()),(unsigned long)writes[0].ok.load(),(unsigned long)writes[1].ok.load(),(unsigned long)writes[2].ok.load(),
+            (unsigned)uxQueueMessagesWaiting(csvQueue),(unsigned long)sdErrors.load(),(unsigned long)(millis()-collectorBeat.load()),(unsigned long)(millis()-writerBeat.load()));
     }
+    esp_task_wdt_reset();
     delay(2);
 }
