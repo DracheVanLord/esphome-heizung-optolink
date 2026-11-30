@@ -1,6 +1,6 @@
 # Entwicklungsroadmap für den KW2-Heizungsmonitor
 
-**Stand 28.11.2026 · Dashboard 2.3.5 · Prüfplatztests durchgeführt · Feldprüfung offen**
+**Stand 30.11.2026 · Gerät 2.3.5 · Entwicklung 2.4.0 vorbereitet · Flashen und Gerätetests bis zum nächsten USB-Anschluss verschoben**
 
 Die Aufgaben betreffen das lokale Webdashboard im Ordner [Heizungsmonitor](Heizungsmonitor/). Seine Optolink-Abfrage liest Heizungsdaten. Die separate ESPHome-Firmware im selben Repository kann laut [Projektbeschreibung](README.md) bereits das normale Raumsoll von Heizkreis 2 schreiben. Für den eigenständigen Heizungsmonitor ist die Bedienung über die Website ein langfristiges Ziel.
 
@@ -179,3 +179,26 @@ Prüfergebnis 2.3.5: Build erfolgreich (RAM 20,6 %, Flash 68,9 %), USB-App-Über
 | 5 | df5e206 | Zusätzliche Expertenvorschau, Sperrliste und Tests in CI |
 
 Die zusätzliche HTTP-Korrektur ist in a417039 gesichert; 4afa30f führt die zwischenzeitliche GitHub-Roadmap zusammen. Öffentliche Quellen wurden auf lokale WLAN-Secrets, privaten Wartungsschlüssel und Build-Dateien geprüft; diese sind nicht enthalten. Die seit Entwicklungsbeginn zusätzlich im Fork veröffentlichten Roadmap-Änderungen werden beim Zusammenführen erhalten. Es erfolgt kein Force-Push.
+
+
+## Erweiterung 2.4: Anmeldung, Bedienung und Zeitprogramme (30.11.2026)
+
+Die bisherigen 17 Aufgaben und ihre offenen Feldtests bleiben bestehen. Quellen, Schutzmodell und begrenzte Recovery sind in [PASSWORT-UND-ZEITPLAENE.md](Heizungsmonitor/PASSWORT-UND-ZEITPLAENE.md) dokumentiert. Keine neue Aufgabe gilt allein aufgrund eines Builds als vollständig erledigt.
+
+| Nr. | Status | Aufgabe / Umsetzung und verbleibende Prüfung |
+| --- | --- | --- |
+| 18 | Software geprüft, Gerätetest offen | Authentifizierung vereinheitlicht; alte Schlüssel entfernt; 17 POST-Routen inventarisiert. NVS-Passwortdatensatz, PBKDF2, Sitzungen, CSRF und Origin-Prüfung; echte HTTP-/Lasttests nach USB-Update. |
+| 19 | Software geprüft, Gerätetest offen | Login/Logout, Passwort anzeigen, Passwort ändern, Fehlermeldungen, Ablauf und Fehlversuchsbegrenzung. Kein Standardpasswort; Besitzer vergibt sein Passwort erst im lokalen Dialog. |
+| 20 | Implementiert, Gerätetest offen | USB-Ersteinrichtung und begrenzte Passwortwiederherstellung mit lokalem Windows-Dialog. Kein öffentlicher Reset. Erhalt von WLAN, SD-Daten und Offsets am Gerät noch kontrollieren. |
+| 21 | Browser geprüft, Feldtest offen | Gemeinsame Layoutregeln, einheitliche Eingaben, umbruchfähige Beschriftungen, klare Fokusrahmen. Sieben Breiten 320–1920 px samt fokussierter Temperatur, Wochenplan-Editor, Login- und Codierdialog geprüft. Echter Smartphone-/Zoomtest offen. |
+| 22 | Recherche dokumentiert | Gerätekennung 2098/0002 lesend bestätigt; Quelleninventar Get/Set und Formate. Keine Vermutung wird als bestandener Geräteschreibtest bezeichnet. |
+| 23 | Lesen/Entwurf implementiert, Schreiben blockiert | Betriebsprogramme und Sparbetrieb A1/M2: neue lesende Datenpunkte und getrennte Entwurfsfelder. 03/04-Zuordnung und A1/M2-Konfiguration vor Schreibfreigabe klären. |
+| 24 | Lesen/Entwurf implementiert, Schreiben blockiert | Partybetrieb und Partytemperatur A1/M2. Dauer/automatisches Ende nicht aus Statusbit ableiten. Ferienprogramm: Backlog, kein bestätigtes Datumsprofil. |
+| 25 | Format softwaregeprüft, Gerätetest offen | Vier Tageszeitphasen, 8 Bytes, 10 Minuten, FF-Paare, 24:00, Montag–Sonntag und vier Adressbereiche. Keine modellfremden Adressen. Automatik-Modus/WW-Sonderphase/Umstellungsstunde noch nicht bestätigt. |
+| 26 | Implementiert, Gerätetest offen | Koordinierter lesender Wochenplanscan aller 28 Tagesadressen mit Timeout und Profilprüfung. Native Tests prüfen alle Adressen und fehlende Antworten. Echte Displaywerte vergleichen. |
+| 27 | Browser geprüft, Gerätetest offen | Drei farbige Wochenansichten, Heizkreisauswahl, Tageseditor, Kopieren, lokale Entwürfe, Verwerfen, Überlappungsprüfung; keine Live-Beispielpläne. Entwürfe per authentifizierter API prüfbar. |
+| 28 | Teilweise vorbereitet, blockiert | Transportvertrag für frisches Lesen, Sicherung, einmaliges Schreiben und Rücklesen am Fake getestet. Produktionsadapter, persistente Transaktionssicherung, Mehrtages-Teilfehler und reale Schreibfreigabe fehlen; beide Apply-Endpunkte bleiben 423. |
+| 29 | Software geprüft, Gerätetest offen | Sicherheits-/Fehlerprüfung und Regressionstests erweitert. Keine SD formatiert, keine historischen Daten verändert, keine Heizungsparameter geschrieben. |
+| 30 | Build bestanden | Öffentlicher 2.4-Build ohne WLAN-Geheimnisse kompiliert. Privater Build und Flash auf Wunsch bis USB-Anschluss verschoben. |
+| 31 | Vorbereitet, wartet auf Hardwaretermin | Auth-/Recovery-/NVS-/Last-/Wochenplan-Tests am ESP. Vor tatsächlichen Heizungsänderungen ausdrücklich konkrete Zustimmung einholen. |
+| 32 | Dokumentiert | README, Optolink-Beleginventar, Passwort-/HTTP-Risiken, Recovery und Prüfumfang aktualisiert. HTTPS technisch möglich, in dieser Architektur nicht umgesetzt. |
