@@ -6,6 +6,11 @@ on:
     paths:
       - 'Heizungsmonitor/**'
       - '.github/workflows/esp32-dashboard.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Heizungsmonitor/**'
+      - '.github/workflows/esp32-dashboard.yml'
   workflow_dispatch:
 
 permissions:
@@ -45,6 +50,11 @@ jobs:
           /tmp/network-write-test
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/control_policy.cpp -o /tmp/control-policy-test
           /tmp/control-policy-test
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/auth_schedule.cpp -o /tmp/auth-schedule-test
+          /tmp/auth-schedule-test
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I tests/stubs -I include -I src tests/schedule_reader.cpp -o /tmp/schedule-reader-test
+          /tmp/schedule-reader-test
+          python tests/auth_audit.py
           node tests/dashboard.mjs
       - name: Build firmware with public WLAN template
         working-directory: Heizungsmonitor

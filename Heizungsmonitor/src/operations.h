@@ -1,8 +1,4 @@
 #pragma once
-String maintenanceKey;
-bool maintenanceAuthorized(WebServer& web){
-    return maintenanceKey.length() && web.header("X-Maintenance-Key")==maintenanceKey;
-}
 static uint32_t lastEventAt;
 static String eventText;
 void noteEvent(const char* message,const char* metric,int value) {
@@ -23,6 +19,16 @@ void collectTask(void*) {
         uartReader.tick();
         sensor1.tick(offsets[0]); sensor2.tick(offsets[1]);
         logHardware(liveMetrics,sensor1,sensor2);
+        static uint32_t planLogged[28]{};
+        for(unsigned i=0;i<28;++i){
+            const auto& sample=uartReader.schedules[i];
+            if(sample.at && sample.at!=planLogged[i]){
+                for(unsigned phase=0;phase<4;++phase){char key[24];snprintf(key,sizeof key,"plan_%04X_p%u",scheduleAddress(i/7,i%7),phase+1);
+                    logCsv(sampleTimestamp(sample.at),"optolink",key,(sample.bytes[phase*2]<<8)|sample.bytes[phase*2+1],"raw_pair","",sample.at);
+                }
+                planLogged[i]=sample.at;
+            }
+        }
         xSemaphoreGive(readingsLock);
         recordRoom();
         collectorBeat=millis(); esp_task_wdt_reset(); vTaskDelay(pdMS_TO_TICKS(5));
@@ -115,6 +121,7 @@ void writeTask(void*) {
     }
 }
 bool localPost() {
+    if(!adminAuthorized(server))return false;
     if(server.header("X-Heizungsmonitor")=="settings" &&
        server.header("Origin")=="http://"+server.hostHeader()) return true;
     server.send(403,"text/plain","Lokales Dashboard erforderlich"); return false;
@@ -128,7 +135,7 @@ String probeJson(const ProbeReading& p) {
 void systemReport() {
     String j; j.reserve(1800);
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
-    j=String("{\"version\":\"2.3.5\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
+    j=String("{\"version\":\"2.4.0\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
       ",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load()+
       ",\"rssi\":"+WiFi.RSSI()+",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
       ",\"largestHeapBlock\":"+ESP.getMaxAllocHeap()+",\"sd\":"+(sdReady?"true":"false")+

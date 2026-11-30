@@ -170,7 +170,7 @@ void collectHardwareHistory() {
 // One CSV per UTC day. Raw read timestamps remain attached to every row.
 extern uint32_t bootCount;
 std::atomic<int> oilRateHundredths{0};
-bool maintenanceAuthorized(WebServer& web);
+bool adminAuthorized(WebServer& web);
 bool writeCsv(uint32_t timestamp, const char* source, const char* metric, float value, const char* unit, const char* context,bool relative) {
     if (sdMaintenance || !sdReady || (lastSdFailure && millis() - lastSdFailure < 30000)) return false;
     const time_t epoch = timestamp;

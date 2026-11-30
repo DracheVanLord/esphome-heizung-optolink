@@ -256,12 +256,14 @@ void sendRoom() {
     server.send(200, "application/json", json);
 }
 
+#include "auth.h"
 #include "operations.h"
 #include "control_api.h"
+#include "schedule_api.h"
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.3.5");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.4.0");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -273,14 +275,11 @@ void setup() {
     bootCount=prefs.getUInt("boots",0)+1; prefs.putUInt("boots",bootCount);
     offsets[0]=prefs.getInt("offset4",0); offsets[1]=prefs.getInt("offset27",0);
     oilRateHundredths=prefs.getInt("oil_lph100",0);
-    maintenanceKey=prefs.getString("maint_key");
-    if(!maintenanceKey.length()){
-        char key[33];snprintf(key,sizeof key,"%08lx%08lx%08lx%08lx",(unsigned long)esp_random(),(unsigned long)esp_random(),(unsigned long)esp_random(),(unsigned long)esp_random());
-        maintenanceKey=key;prefs.putString("maint_key",maintenanceKey);
-    }
-    Serial.print("Wartungsschluessel: ");Serial.println(maintenanceKey);
+    authBegin();
+    registerAuthRoutes();
     registerOperations();
     registerControlRoutes();
+    registerScheduleRoutes();
     server.on("/", HTTP_GET, [] {
         String encodings = server.header("Accept-Encoding");
         encodings.toLowerCase();
@@ -298,6 +297,10 @@ void setup() {
             }
             start = end + 1;
         }
+        server.sendHeader("Cache-Control", "no-store");
+        server.sendHeader("X-Frame-Options", "DENY");
+        server.sendHeader("Referrer-Policy", "no-referrer");
+        server.sendHeader("X-Content-Type-Options", "nosniff");
         server.sendHeader("Vary", "Accept-Encoding");
         if (gzip) {
             server.sendHeader("Content-Encoding", "gzip");
@@ -355,6 +358,7 @@ void setup() {
 }
 
 void loop() {
+    authTick();
     const uint32_t loopAt = millis();
     if (lastLoopAt) maxLoopPauseMs = std::max(maxLoopPauseMs, uint32_t(loopAt - lastLoopAt));
     lastLoopAt = loopAt;

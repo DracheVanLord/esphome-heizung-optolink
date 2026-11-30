@@ -20,9 +20,26 @@ input[type=datetime-local]{width:19em;max-width:100%}[hidden]{display:none!impor
 .control-dirty{border-color:var(--mint)}#control-fields input[type=number]{width:100%;margin-block:8px}#control-fields .code-tools{gap:8px}#control-panel input[type=checkbox]{width:16px}#control-panel button:disabled{cursor:not-allowed}
 #control-fields .control-observed,#control-fields label{display:block;margin-top:8px}#control-fields label{white-space:nowrap}#control-fields .control-current{font-size:28px;min-height:40px;margin:8px 0}#control-fields .value-note{display:none}
 #expert-panel input[type=checkbox]{width:16px}#expert-value{margin-top:8px}#expert-options{line-height:1.8}#expert-panel button:disabled{cursor:not-allowed}#expert-card{max-width:700px}
+
+/* Shared layout contract: focus changes paint only, never dimensions. */
+body{font-size:16px}main,section,.card,details,form,label,.code-tools>*{min-width:0}
+section{overflow-wrap:anywhere}label,small,.section-info,.section-caption,.code-tools,.format-status{font-size:14px}
+input,select,button{min-height:44px;max-width:100%;min-width:0}input[type=checkbox]{min-height:0;width:18px;height:18px;padding:0;flex:none;vertical-align:middle}
+input:not([type=checkbox]),select{font-size:16px}input[type=password],input[type=text],input[type=search]{width:100%}
+button{font-size:14px;white-space:normal;overflow-wrap:anywhere;flex-shrink:1}button:disabled{cursor:not-allowed}
+input:focus,select:focus{outline:2px solid var(--mint);outline-offset:2px}input,select{scroll-margin:30px}
+.form-stack,.form-stack label{display:grid;gap:12px}.form-stack{align-items:stretch}.form-stack label:has([type=checkbox]){display:flex;align-items:center}
+.actions,.auth-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.auth-actions{justify-content:flex-end}.auth-actions span{font-size:14px}
+header{flex-wrap:wrap}.auth-actions{flex-basis:100%}dialog{width:min(680px,calc(100vw - 24px));padding:24px;max-height:calc(100dvh - 32px)}
+#control-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:stretch}#control-fields label{white-space:normal;display:grid;gap:8px}#control-fields .control-current{font-size:28px;line-height:1.4;min-height:40px}#control-fields input[type=number]{margin:0;width:100%}.control-group{grid-column:1/-1;margin-top:16px;border-bottom:1px solid var(--line);padding-bottom:8px}
+#expert-card{max-width:560px}#expert-card label{display:grid;gap:8px}#expert-card input{width:100%}#calibration>div{display:grid;gap:12px;margin-top:20px}#calibration label{display:grid;gap:8px}
+.code-tools label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.code-tools input[type=search]{flex:1 1 240px}.code-tools select{flex:1 1 180px}
+details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{flex:none}.category-count{margin-left:0;flex:1 1 160px;text-align:right}#chart-tip{max-width:min(320px,100%);overflow-wrap:anywhere}
+@media(max-width:580px){.auth-actions{justify-content:flex-start}.connection{flex-wrap:wrap}.grid:not(.room-grid),#hardware-points{grid-template-columns:1fr}.period-control{flex-wrap:wrap}dialog{padding:18px}.code-tools>*{max-width:100%}.category-count{text-align:left}section{padding:18px 14px}.card strong{white-space:normal}.card .unit{white-space:nowrap}}
+.week-day{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.week-day button{background:var(--card);color:var(--text)}.day-track{position:relative;height:26px;background:repeating-linear-gradient(to right,#2b404a 0 1px,transparent 1px 25%);border:1px solid var(--line);border-radius:6px}.day-block{position:absolute;inset-block:3px;background:var(--plan-color);border-radius:3px}.day-scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.day-times{font-size:14px;color:var(--muted)}.day-dirty{color:var(--amber)}#plan-week{--plan-color:var(--amber);margin-top:20px}#plan-editor{margin-top:20px;display:grid;gap:14px}.phase-row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.phase-row label{display:grid;gap:8px;flex:1 1 130px}.phase-row input{width:100%}@media(max-width:580px){.week-day{grid-template-columns:1fr}.week-day button{justify-self:start}}
 </style>
 <main>
-<header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div></header>
+<header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div><div class="auth-actions"><button type="button" id="auth-open">Anmelden</button><span id="auth-status" role="status">Nur lesen</span><button type="button" id="auth-change" hidden>Passwort ändern</button><button type="button" id="auth-logout" hidden>Abmelden</button></div></header>
 <section class="health"><details id="health-details"><summary><div><h2>Starttest &amp; Gerätestatus</h2><strong id="checks-summary" class="check-pending" role="alert">Starttest wird abgefragt …</strong></div></summary><ul id="checks-list"></ul><p id="checks-updated" class="muted"></p></details></section>
 <section><div class="section-head"><div><p class="eyebrow">Dein Raum</p><h2>Raumklima</h2></div><span class="badge">GOVEE H5179 · LIVE</span></div><div class="grid room-grid">
 <div class="card"><small>Raumtemperatur</small><strong id="room-temp" class="is-empty">—</strong></div>
@@ -56,12 +73,52 @@ input[type=datetime-local]{width:19em;max-width:100%}[hidden]{display:none!impor
 <p id="code-state" role="status"></p><div style="overflow:auto"><table><thead><tr><th>Code / Adresse</th><th>Bedeutung</th><th>Werk · Anleitung¹</th><th>Referenz</th><th>Gelesen</th><th>Vergleich</th><th>Zeit</th></tr></thead><tbody id="code-body"></tbody></table></div>
 <p class="section-info">¹ KW2-Serviceanleitung 9/2002. Abweichende Geräte-, Kessel- oder Zubehörvarianten können andere Vorgaben haben. „Unbekannt“ bedeutet nicht eindeutig belegt. Referenz: manuell dokumentierter Stand vom 26.11.2026. Zum Öffnen der Optionen eine Adresse anklicken.</p></details></section>
 <dialog id="code-dialog" aria-labelledby="code-detail-title"><button id="code-detail-close" type="button">Schließen</button><div id="code-detail"></div></dialog>
-<section><details id="control-panel"><summary>Heizungssteuerung <span class="category-count">SIMULATION · Übertragung gesperrt</span></summary><p>Aktuelle Werte stammen aus der Regelung, sobald eine gültige Antwort vorliegt. Entwürfe ändern keine Heizungseinstellung.</p><label><input type="checkbox" id="control-mode"> Simulationsmodus für die Eingabe aktivieren</label><p><label>Wartungsschlüssel vom USB-Monitor <input type="password" id="control-key" autocomplete="off"></label></p><div id="control-fields" class="grid"></div><p id="control-result" role="status"></p><button disabled type="button" title="Hardwaretests und ausdrückliche Freigabe fehlen">An Heizung übertragen · gesperrt</button></details></section>
-<section><details id="expert-panel"><summary>Expertenmodus · Codierentwürfe <span class="category-count">SIMULATION · alle Schreibzugriffe gesperrt</span></summary><p>Nur die dokumentierte Codierung 73 ist für eine Entwurfsprüfung vorbereitet. Sicherheitsfunktionen, Anlagenbegrenzungen und unbekannte Codierungen bleiben gesperrt.</p><label><input type="checkbox" id="expert-mode"> Expertenprüfung für diese Sitzung aktivieren</label><p><label>Wartungsschlüssel vom USB-Monitor <input type="password" id="expert-key" autocomplete="off"></label></p><div class="card" id="expert-card"><small>73 / 0x6773 · Zirkulationsintervalle</small><p id="expert-current"></p><label>Neuer Rohwert <input type="number" id="expert-value" min="0" max="7" step="1" placeholder="0 bis 7"></label><div class="code-tools"><button type="button" id="expert-preview" disabled>Expertenentwurf prüfen</button><button type="button" id="expert-discard">Verwerfen</button></div><ul id="expert-options"></ul></div><p id="expert-result" role="status"></p><button disabled type="button">Codierung übertragen · gesperrt</button></details></section>
-<section><details id="maintenance-panel"><summary>Wartung</summary><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><p>Alle gespeicherten Messdaten auf der Karte werden gelöscht.</p><label>Wartungsschlüssel vom USB-Monitor <input id="maintenance-key" type="password" autocomplete="off"></label> <label>Zur Bestätigung FORMATIEREN eingeben <input id="format-word" autocomplete="off"></label><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></details></section></main>
+<section><details id="control-panel"><summary>Heizungssteuerung <span class="category-count">SIMULATION · Übertragung gesperrt</span></summary><p>Aktuelle Werte stammen aus der Regelung. Betriebsprogramm und tatsächlicher Brenner-/Pumpenstatus sind unterschiedliche Informationen. Entwürfe ändern keine Heizungseinstellung. Die Zuordnung der Heizkreise und Betriebsprogramm-Rohwerte muss vor Schreibtests bestätigt werden. Abschaltbetrieb bedeutet kein elektrisches Ausschalten. Schutzfunktionen bleiben Aufgabe der Vitotronic.</p><label><input type="checkbox" id="control-mode"> Simulationsmodus für die Eingabe aktivieren</label><div id="control-fields" class="grid"></div><p id="control-result" role="status"></p><button disabled type="button" title="Hardwaretests und ausdrückliche Freigabe fehlen">An Heizung übertragen · gesperrt</button></details></section>
+<section><details id="schedule-panel"><summary>Zeitprogramme <span class="category-count">Gerätewerte & lokale Entwürfe</span></summary><p>Vier Zeitphasen je Tag, in 10-Minuten-Schritten. Zeiten gelten nach der Uhr der Vitotronic. Über Mitternacht laufende Phasen auf zwei Tage aufteilen.</p><div class="actions" role="tablist" aria-label="Zeitprogramme"><button id="plan-heating" type="button" role="tab" aria-selected="true">Heizung</button><button id="plan-water" type="button" role="tab" aria-selected="false">Warmwasser</button><button id="plan-circ" type="button" role="tab" aria-selected="false">Zirkulation</button></div><label id="plan-circuit-label">Heizkreis <select id="plan-circuit"><option value="0">A1 / M1</option><option value="1">M2</option></select></label><p id="plan-note" class="section-info"></p><div class="actions"><button id="plan-read" type="button">Wochenpläne neu auslesen</button><button id="plan-check" type="button">Entwürfe prüfen</button><button id="plan-discard" type="button">Änderungen verwerfen</button><button id="plan-apply" type="button" disabled title="Bestätigter Schreibtest an der Anlage fehlt">Änderungen übernehmen · gesperrt</button></div><p id="plan-status" role="status"></p><div id="plan-week"></div><div id="plan-editor" class="card" hidden></div></details></section>
+<section><details id="expert-panel"><summary>Expertenmodus · Codierentwürfe <span class="category-count">SIMULATION · alle Schreibzugriffe gesperrt</span></summary><p>Nur die dokumentierte Codierung 73 ist für eine Entwurfsprüfung vorbereitet. Sicherheitsfunktionen, Anlagenbegrenzungen und unbekannte Codierungen bleiben gesperrt.</p><label><input type="checkbox" id="expert-mode"> Expertenprüfung für diese Sitzung aktivieren</label><div class="card" id="expert-card"><small>73 / 0x6773 · Zirkulationsintervalle</small><p id="expert-current"></p><label>Neuer Rohwert <input type="number" id="expert-value" min="0" max="7" step="1" placeholder="0 bis 7"></label><div class="code-tools"><button type="button" id="expert-preview" disabled>Expertenentwurf prüfen</button><button type="button" id="expert-discard">Verwerfen</button></div><ul id="expert-options"></ul></div><p id="expert-result" role="status"></p><button disabled type="button">Codierung übertragen · gesperrt</button></details></section>
+<section><details id="maintenance-panel"><summary>Wartung</summary><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><p>Alle gespeicherten Messdaten auf der Karte werden gelöscht.</p><label>Zur Bestätigung FORMATIEREN eingeben <input id="format-word" autocomplete="off"></label><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></details></section></main>
+<dialog id="auth-dialog" aria-labelledby="auth-title"><form id="auth-form" class="form-stack"><h2 id="auth-title">Anmelden</h2><p id="auth-info">Administrationspasswort für Einstellungen. Messwerte bleiben ohne Anmeldung sichtbar.</p><label>Passwort<input id="auth-password" type="password" autocomplete="current-password" required maxlength="128"></label><label id="auth-next-label" hidden>Neues Passwort<input id="auth-next" type="password" autocomplete="new-password" minlength="12" maxlength="128"></label><label><input id="auth-show" type="checkbox"> Passwort anzeigen</label><p id="auth-message" role="status" aria-live="polite"></p><div class="actions"><button id="auth-submit" type="submit">Anmelden</button><button id="auth-close" type="button">Schließen</button><button id="auth-forgot" type="button">Passwort vergessen?</button></div></form></dialog>
 <script>
 'use strict';
 const el = id => document.getElementById(id);
+let authState={authenticated:false,configured:false},authChanging=false;
+function authHeaders(){return {'X-CSRF-Token':authState.csrf||''};}
+function renderAuth(){
+ el('auth-open').hidden=authState.authenticated;el('auth-change').hidden=el('auth-logout').hidden=!authState.authenticated;
+ el('auth-status').textContent=authState.authenticated?'Angemeldet · Einstellungen freigegeben':authState.configured?'Nur lesen · für Änderungen anmelden':'Nur lesen · Passwort noch nicht eingerichtet';
+}
+async function refreshAuth(){
+ try{const r=await fetch('/api/auth/status',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();authState=await r.json();renderAuth();}catch{}
+}
+function openAuth(change=false){
+ authChanging=change;el('auth-title').textContent=change?'Passwort ändern':'Anmelden';el('auth-submit').textContent=change?'Passwort ändern':'Anmelden';
+ el('auth-next-label').hidden=!change;el('auth-next').required=change;el('auth-password').value=el('auth-next').value='';el('auth-show').checked=false;el('auth-password').type=el('auth-next').type='password';
+ el('auth-info').textContent='Einstellungen erfordern eine Anmeldung. Auf diesem ESP erfolgt die Übertragung per unverschlüsseltem HTTP: nur im vertrauenswürdigen Heimnetz verwenden.';
+ el('auth-message').textContent=authState.configured?'':'Welches Passwort möchtest du verwenden? Verbinde den ESP einmal per USB und öffne Passwort-einrichten.cmd. Der lokale Dialog fragt es verdeckt ab.';
+ if(!el('auth-dialog').open)el('auth-dialog').showModal();el('auth-password').focus();
+}
+el('auth-open').onclick=()=>openAuth();el('auth-change').onclick=()=>openAuth(true);el('auth-close').onclick=()=>el('auth-dialog').close();
+el('auth-forgot').onclick=()=>{el('auth-message').textContent='ESP per USB mit Windows verbinden, Passwort-einrichten.cmd öffnen und „Passwort vergessen: ersetzen“ auswählen. Nur Passwort und Sitzungen werden zurückgesetzt. WLAN, Messdaten und Fühlerkalibrierungen bleiben erhalten.';};
+el('auth-show').onchange=()=>{el('auth-password').type=el('auth-next').type=el('auth-show').checked?'text':'password';};
+el('auth-dialog').addEventListener('close',()=>{el('auth-password').value=el('auth-next').value='';});
+async function authPost(path,body={},extra={}){
+ const r=await fetch('/api/auth/'+path,{method:'POST',headers:{...authHeaders(),'X-Heizungsmonitor':'auth',...extra},body:new URLSearchParams(body),cache:'no-store',signal:AbortSignal.timeout(10000)});
+ const d=await r.json();if(!r.ok)throw Error(d.error||'Anmeldung fehlgeschlagen.');return {status:r.status,data:d};
+}
+el('auth-form').onsubmit=async event=>{
+ event.preventDefault();const button=el('auth-submit');button.disabled=true;
+ try{
+  el('auth-message').textContent='Passwort wird geprüft …';
+  const start=await authPost(authChanging?'change':'login',{password:el('auth-password').value,next_password:authChanging?el('auth-next').value:''});
+  el('auth-password').value=el('auth-next').value='';
+  let result;const until=Date.now()+120000;
+  do{await new Promise(resolve=>setTimeout(resolve,500));result=await authPost('finish',{}, {'X-Auth-Attempt':start.data.attempt});}while(result.status===202 && Date.now()<until);
+  if(result.status!==200)throw Error('Passwortprüfung dauert zu lange. Bitte erneut versuchen.');
+  authState={...authState,...result.data,configured:true};renderAuth();el('auth-dialog').close();
+ }catch(e){el('auth-message').textContent=e.message;}finally{button.disabled=false;el('auth-password').value=el('auth-next').value='';}
+};
+el('auth-logout').onclick=async()=>{try{await authPost('logout');authState={authenticated:false,configured:true};renderAuth();}catch(e){el('auth-status').textContent=e.message;}};
+refreshAuth();setInterval(refreshAuth,60000);
 function restoreDisclosure(details,id,initial=false){
  details.id ||= id;
  try{const v=localStorage.getItem('panel:'+details.id);details.open=v===null?initial:v==='true';}catch{details.open=initial;}
@@ -993,7 +1050,7 @@ setInterval(() => {
 }, 5000);
 async function sdRequest(action, token) {
   const response = await fetch('/api/sd/' + action, {
-    method:'POST', headers:{'X-Maintenance-Key':el('maintenance-key').value,'X-Heizungsmonitor':'sd-format', 'Content-Type':'application/x-www-form-urlencoded'},
+    method:'POST', headers:{...authHeaders(),'X-Heizungsmonitor':'sd-format', 'Content-Type':'application/x-www-form-urlencoded'},
     body:new URLSearchParams({...token?{token}:{},confirmation:el("format-word").value}), cache:'no-store', signal:AbortSignal.timeout(15000)
   });
   const data = await response.json();
@@ -1013,7 +1070,7 @@ async function runSdFormat(request, confirm) {
 }
 let sdDialogOpen = false;
 el('format-sd').addEventListener('click', async () => {
-  if(el('format-word').value!=='FORMATIEREN' || !el('maintenance-key').value){el('format-status').textContent='Wartungsschlüssel und FORMATIEREN erforderlich.';return;}
+  if(el('format-word').value!=='FORMATIEREN'){el('format-status').textContent='Bitte FORMATIEREN eingeben.';return;}
   if (sdDialogOpen) return;
   sdDialogOpen = true; el('format-sd').disabled = true;
   const status = el('format-status'); status.dataset.state = 'pending'; status.textContent = 'Prüfe die eingelegte Karte …';
@@ -1195,6 +1252,7 @@ async function exportAnalysis(start,end,signal,write,progress){
       heating_mon_fri:['05:30–08:00','15:00–21:30'],heating_sat_sun:['08:30–21:30'],hot_water_daily:['05:00–21:30'],circulation_daily:['05:00–21:30']},
     measurement_columns:['utc','source','metric','value','unit','boot_uptime_s'],
     metric_dictionary:hardware.fields.map(f=>({key:f.address.startsWith('GPIO')?'probe_gpio'+f.address.slice(4):f.address,name:f.name,unit:f.unit,binary:f.binary})),
+    schedule_encoding:{key:'plan_AAAA_pN',meaning:'AAAA = hex Optolink address, N=phase 1..4. raw_pair is two bytes: high byte=start, low byte=end. 0xffff=disabled. Each time byte: hour=byte>>3, minute=(byte&7)*10. Controller local wall time; no UTC conversion. Bases: A1 2000, M2 3000, WW 2100, circulation 2200; Monday +0, each following day +8. Repeated reads are observations; local drafts never appear as live measurements.'},
     other_metrics:{room_temperature:'Govee Raumtemperatur (degC)',room_humidity:'relative Feuchte (%)',room_battery:'Govee Batterie (%)',
       calibration:'Angewandter Offset (K) des gleichzeitigen Rohrfühlerwerts. Rohwert = Messwert minus Offset. Ohne Offsetzeile ist die historische Korrektur unbekannt.',
       calibration_event:'Vom Nutzer gespeicherter Fühleroffset (K), gültig ab der folgenden Wandlung.',
@@ -1281,7 +1339,8 @@ el('json-download').onclick=async()=>{
 };
 async function serviceRequest(path,body){
   const options={cache:'no-store',signal:AbortSignal.timeout(8000)};
-  if(body!==undefined)Object.assign(options,{method:'POST',headers:{'X-Heizungsmonitor':'settings'},body:new URLSearchParams(body)});
+  if(body!==undefined)Object.assign(options,{method:'POST',headers:{...authHeaders(),'X-Heizungsmonitor':'settings'},body:new URLSearchParams(body)});
+  if(body!==undefined && !authState.authenticated){openAuth();throw Error('Bitte anmelden.');}
   const r=await fetch('/api/'+path,options);
   if(!r.ok)throw new Error((await r.text()).slice(0,140)||String(r.status));
   return r;
@@ -1326,14 +1385,14 @@ let controlState=null,controlDrafts={};
 try{controlDrafts=JSON.parse(localStorage.getItem('heizungsmonitor.control-drafts')) || {};}catch{}
 function saveControlDrafts(){try{localStorage.setItem('heizungsmonitor.control-drafts',JSON.stringify(controlDrafts));}catch{}}
 async function previewControl(spec,input){
- const resultNode=el(spec.expert?'expert-result':'control-result'),modeNode=el(spec.expert?'expert-mode':'control-mode'),keyNode=el(spec.expert?'expert-key':'control-key');
+ const resultNode=el(spec.expert?'expert-result':'control-result'),modeNode=el(spec.expert?'expert-mode':'control-mode'),keyNode=null;
  if(!input.checkValidity() || !input.value){resultNode.textContent='Bitte einen Wert im angezeigten Bereich eingeben.';return;}
  if(!modeNode.checked){resultNode.textContent='Simulationsmodus ist nicht aktiviert.';return;}
- if(!keyNode.value){resultNode.textContent='Wartungsschlüssel erforderlich.';return;}
+ if(!authState.authenticated){openAuth();resultNode.textContent='Bitte anmelden.';return;}
  if(!confirm('Nur simulieren: '+spec.name+'\nZuletzt gelesen: '+(spec.value??'Unbekannt')+' '+spec.unit+'\nEntwurf: '+input.value+' '+spec.unit+'\nEs wird nichts an die Heizung übertragen.'))return;
  if(spec.expert && !confirm('Zusätzliche Expertenbestätigung · nur Simulation\nCodierung 73: '+(spec.value??'Unbekannt')+' → '+input.value+'\nKeine Änderung an der Heizung.'))return;
  try{
-  const r=await fetch('/api/control/preview',{method:'POST',headers:{'X-Heizungsmonitor':'control','X-Maintenance-Key':keyNode.value},body:new URLSearchParams({key:spec.key,tenths:Math.round(Number(input.value)*10),confirmation:'SIMULIEREN',expert_confirmation:spec.expert?'EXPERTE':''}),signal:AbortSignal.timeout(8000)});
+  const r=await fetch('/api/control/preview',{method:'POST',headers:{'X-Heizungsmonitor':'control',...authHeaders()},body:new URLSearchParams({key:spec.key,tenths:Math.round(Number(input.value)*10),confirmation:'SIMULIEREN',expert_confirmation:spec.expert?'EXPERTE':''}),signal:AbortSignal.timeout(8000)});
   if(!r.ok)throw Error((await r.text()).slice(0,180));
   const result=await r.json();if(!result.simulated || result.transmitted!==false)throw Error('Unerwartete Antwort');
   resultNode.textContent='SIMULATION erfolgreich geprüft · keine Übertragung · Protokoll als Simulation vorgemerkt.';
@@ -1342,7 +1401,12 @@ async function previewControl(spec,input){
 function renderControl(){
  if(!controlState)return;
  const enabled=el('control-mode').checked;
- for(const spec of controlState.controls.filter(s=>!s.expert)){
+ const controlGroup=s=>s.key.startsWith('program_')?'Betriebsprogramm':s.key.startsWith('eco_') || s.key.startsWith('party_')?'Sonderbetriebsarten':s.key.startsWith('slope_') || s.key.startsWith('level_')?'Heizkennlinie':'Temperaturen';
+ const controls=controlState.controls.filter(s=>!s.expert).sort((a,b)=>['Betriebsprogramm','Temperaturen','Sonderbetriebsarten','Heizkennlinie'].indexOf(controlGroup(a))-['Betriebsprogramm','Temperaturen','Sonderbetriebsarten','Heizkennlinie'].indexOf(controlGroup(b)));
+ for(const spec of controls){
+  const group=controlGroup(spec),groupId='control-group-'+group;
+  if(!el(groupId)){const h=document.createElement('h3');h.id=groupId;h.className='control-group';h.textContent=group;el('control-fields').append(h);}
+
   let card=el('control-'+spec.key);
   if(!card){
    card=document.createElement('div');card.className='card';card.id='control-'+spec.key;
@@ -1350,7 +1414,12 @@ function renderControl(){
    const current=document.createElement('strong');current.className='control-current';
    const age=document.createElement('small');age.className='control-observed';
    const label=document.createElement('label');label.textContent='Neuer Entwurf · '+spec.unit+' ';
-   const input=document.createElement('input');input.type='number';input.min=spec.minimum;input.max=spec.maximum;input.step=spec.step;input.placeholder='Neuer Wert';input.value=controlDrafts[spec.key]??'';
+   const input=document.createElement(spec.key.startsWith('program_') || spec.unit==='Status'?'select':'input');
+   if(input.tagName==='SELECT'){
+    const opts=spec.key.startsWith('program_')?[['','Bitte wählen'],['0','Nur Warmwasser · Rohwert 0'],['3','Heizen und Warmwasser · Rohwert 3 (zu prüfen)'],['4','Heizen und Warmwasser · Rohwert 4 (zu prüfen)'],['5','Abschaltbetrieb · Rohwert 5']]:[['','Bitte wählen'],['0','Aus'],['1','Ein']];
+    opts.forEach(([v,t])=>input.add(new Option(t,v)));
+   }else{input.type='number';input.min=spec.minimum;input.max=spec.maximum;input.step=spec.step;input.placeholder='Neuer Wert';}
+   input.value=controlDrafts[spec.key]??'';
    input.oninput=()=>{controlDrafts[spec.key]=input.value;saveControlDrafts();card.classList.toggle('control-dirty',input.value!=='');};label.append(input);
    const limits=document.createElement('small');limits.textContent=spec.minimum+' bis '+spec.maximum+' '+spec.unit+' · Schritt '+spec.step;
    const actions=document.createElement('div');actions.className='code-tools';
@@ -1360,8 +1429,8 @@ function renderControl(){
   }
   setValue(card.querySelector('.control-current'),spec.value,spec.unit);
   card.querySelector('.control-observed').textContent=spec.at?'Zuletzt gelesen · '+serviceTime(spec.at):'Keine aktuelle Geräteantwort';
-  card.querySelector('input').disabled=!enabled;card.querySelector('button').disabled=!enabled;
-  card.classList.toggle('control-dirty',card.querySelector('input').value!=='');
+  card.querySelector('input,select').disabled=!enabled;card.querySelector('button').disabled=!enabled;
+  card.classList.toggle('control-dirty',card.querySelector('input,select').value!=='');
  }
 }
 let controlRequest;
@@ -1503,5 +1572,88 @@ el('service-panel').ontoggle=showSystem;el('code-panel').ontoggle=async()=>{
  try{await refreshCodeSources();}catch{}await showCodes();
 };
 setInterval(showSystem,15000);setInterval(showCodes,15000);
+
+const weekNames=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+let planState=null,planGroup=0,planDay=0,planDrafts={};
+try{const saved=JSON.parse(localStorage.getItem('heizungsmonitor.plan-drafts'));if(saved && typeof saved==='object' && !Array.isArray(saved))planDrafts=saved;}catch{}
+function savePlanDrafts(){try{localStorage.setItem('heizungsmonitor.plan-drafts',JSON.stringify(planDrafts));}catch{}}
+function decodePlan(raw){
+ if(!/^[a-f0-9]{16}$/.test(raw||''))return null;
+ const bytes=raw.match(/../g).map(x=>parseInt(x,16)),phases=[];
+ for(let i=0;i<8;i+=2){
+  if(bytes[i]===255 && bytes[i+1]===255)continue;
+  const minute=b=>(b>>3)*60+(b&7)*10;
+  const a=minute(bytes[i]),b=minute(bytes[i+1]);
+  if((bytes[i]&7)>5 || (bytes[i+1]&7)>5 || a>=b || b>1440 || (phases.length && a<phases.at(-1)[1]))return null;
+  phases.push([a,b]);
+ }
+ return phases;
+}
+function encodePlan(phases){
+ if(phases.length>4)throw Error('Höchstens vier Zeitphasen pro Tag.');
+ const bytes=[];let end=0;
+ for(const [a,b] of phases){
+  if(!Number.isInteger(a) || !Number.isInteger(b) || a%10 || b%10 || a<end || b<=a || b>1440)throw Error('10-Minuten-Schritte verwenden, Phasen zeitlich ordnen und Überschneidungen entfernen.');
+  const byte=m=>((Math.floor(m/60)<<3)+(m%60)/10).toString(16).padStart(2,'0');bytes.push(byte(a),byte(b));end=b;
+ }
+ while(bytes.length<8)bytes.push('ff');return bytes.join('');
+}
+const clockPlan=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+function planKey(day){return planGroup+':'+day;}
+function planRaw(day){return planDrafts[planKey(day)]??planState?.groups[planGroup][day].raw;}
+function renderPlan(){
+ if(!planState)return;
+ el('plan-week').style.setProperty('--plan-color',['var(--amber)','var(--amber)','#9cbfff','var(--mint)'][planGroup]);
+ el('plan-circuit-label').hidden=planGroup>1;
+ el('plan-note').textContent=planGroup<2?'Außerhalb der Zeitphasen gilt der reduzierte Raum-Sollwert der Regelung. Heizkreiszuordnung vor einer Übertragung bestätigen.':planGroup===2?'Eine begonnene Speicherladung kann regulär über das Phasenende hinauslaufen. Automatikmodus und Sonderfunktion der vierten Phase sind noch nicht verifiziert; vorhandene Rohwerte werden nicht umgedeutet.':'Zeitfreigabe und tatsächlicher Pumpenstatus sind verschieden. Codierung 73 bestimmt zusätzlich den Intervallbetrieb. Zeiten und Temperaturen zur Trinkwasserhygiene mit dem Fachbetrieb abstimmen; kurze Laufzeiten garantieren keine ausreichende Zirkulation.';
+ el('plan-week').replaceChildren(...weekNames.map((name,day)=>{
+  const row=document.createElement('div');row.className='week-day';const button=document.createElement('button');button.type='button';button.textContent=name+(planKey(day) in planDrafts?' · Entwurf':'');button.onclick=()=>editPlan(day);
+  const body=document.createElement('div'),scale=document.createElement('div');scale.className='day-scale';scale.innerHTML='<span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>';
+  const track=document.createElement('div');track.className='day-track';const phases=decodePlan(planRaw(day)),text=document.createElement('p');text.className='day-times';
+  const source=planState.groups[planGroup][day];
+  text.textContent=phases===null?'Noch kein gültiger Geräteplan':phases.length?phases.map(([a,b])=>clockPlan(a)+'–'+clockPlan(b)).join(' · '):'Alle vier Phasen deaktiviert';
+  if(source.raw)text.textContent+=' · gelesen '+serviceTime(source.at)+(source.fresh?'':' · nicht aktuell');
+  if(phases)for(const [a,b] of phases){const block=document.createElement('span');block.className='day-block';block.style.left=(a/14.4)+'%';block.style.width=((b-a)/14.4)+'%';block.title=clockPlan(a)+'–'+clockPlan(b);track.append(block);}
+  body.append(scale,track,text);row.append(button,body);return row;
+ }));
+}
+function editPlan(day){
+ const phases=decodePlan(planRaw(day));if(!phases){el('plan-status').textContent='Zuerst gültigen Geräteplan auslesen. Es werden keine Beispielzeiten eingesetzt.';return;}
+ planDay=day;const editor=el('plan-editor');editor.hidden=false;editor.replaceChildren();
+ const title=document.createElement('h3');title.textContent=weekNames[day]+' bearbeiten · lokaler Entwurf';editor.append(title);
+ const info=document.createElement('p');info.textContent='Ende 00:00 bedeutet Tagesende 24:00. Leere Phasen werden deaktiviert. Die Änderungen bleiben bis zur Übertragung nur in diesem Browser.';editor.append(info);
+ for(let i=0;i<4;++i){
+  const row=document.createElement('div');row.className='phase-row';
+  for(let side=0;side<2;++side){const label=document.createElement('label');label.textContent=`Phase ${i+1} · ${side?'Ende':'Beginn'}`;const input=document.createElement('input');input.type='time';input.step=600;input.value=phases[i]?clockPlan(phases[i][side]%1440):'';label.append(input);row.append(label);}
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Entfernen';remove.onclick=()=>row.querySelectorAll('input').forEach(n=>n.value='');row.append(remove);editor.append(row);
+ }
+ const actions=document.createElement('div');actions.className='actions';const commit=document.createElement('button');commit.type='button';commit.textContent='Tag vormerken';
+ function collect(){
+  const pairs=[];
+  editor.querySelectorAll('.phase-row').forEach(row=>{const [a,b]=row.querySelectorAll('input');if(!a.value && !b.value)return;if(!a.value || !b.value || !a.checkValidity() || !b.checkValidity())throw Error('Beginn und Ende vollständig in 10-Minuten-Schritten angeben.');const minute=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};pairs.push([minute(a.value),b.value==='00:00'?1440:minute(b.value)]);});return encodePlan(pairs);
+ }
+ commit.onclick=()=>{try{planDrafts[planKey(day)]=collect();savePlanDrafts();renderPlan();el('plan-status').textContent='Ungespeicherter Entwurf · '+weekNames[day];}catch(e){el('plan-status').textContent=e.message;}};
+ const target=document.createElement('select');target.setAttribute('aria-label','Tag kopieren nach');[['work','Montag bis Freitag'],['weekend','Samstag und Sonntag'],['all','Alle Tage'],...weekNames.map((n,i)=>[String(i),n])].forEach(([v,t])=>target.add(new Option(t,v)));
+ const copy=document.createElement('button');copy.type='button';copy.textContent='Tagesplan kopieren';copy.onclick=()=>{try{const raw=collect(),days=target.value==='all'?[0,1,2,3,4,5,6]:target.value==='work'?[0,1,2,3,4]:target.value==='weekend'?[5,6]:[Number(target.value)];for(const d of days)planDrafts[planKey(d)]=raw;savePlanDrafts();renderPlan();el('plan-status').textContent='Als Entwurf kopiert · '+days.map(d=>weekNames[d]).join(', ');}catch(e){el('plan-status').textContent=e.message;}};
+ actions.append(commit,target,copy);editor.append(actions);
+}
+async function loadPlans(){
+ if(!el('schedule-panel').open)return;
+ try{const r=await serviceRequest('schedules');planState=await r.json();renderPlan();if(planState.active)el('plan-status').textContent='Gerätepläne werden gelesen …';}catch(e){el('plan-status').textContent=e.message;}
+}
+function selectPlan(g){planGroup=g;el('plan-editor').hidden=true;['heating','water','circ'].forEach((key,i)=>el('plan-'+key).setAttribute('aria-selected',String(i===(g<2?0:g-1))));renderPlan();}
+el('plan-heating').onclick=()=>selectPlan(Number(el('plan-circuit').value));el('plan-water').onclick=()=>selectPlan(2);el('plan-circ').onclick=()=>selectPlan(3);el('plan-circuit').onchange=()=>selectPlan(Number(el('plan-circuit').value));
+el('schedule-panel').addEventListener('toggle',loadPlans);setInterval(loadPlans,15000);
+el('plan-read').onclick=async()=>{try{await serviceRequest('schedules/read',{});el('plan-status').textContent='Leseauftrag gestartet. Lokale Entwürfe bleiben erhalten.';}catch(e){el('plan-status').textContent=e.message;}};
+el('plan-discard').onclick=()=>{for(let d=0;d<7;++d)delete planDrafts[planKey(d)];savePlanDrafts();el('plan-editor').hidden=true;renderPlan();};
+el('plan-check').onclick=async()=>{
+ try{
+  if(!authState.authenticated){openAuth();return;}
+  const days=[0,1,2,3,4,5,6].filter(d=>planKey(d) in planDrafts);if(!days.length)throw Error('Zuerst einen Tagesentwurf vormerken.');
+  if(!confirm('Nur Entwürfe prüfen · '+['Heizung A1','Heizung M2','Warmwasser','Zirkulation'][planGroup]+'\n'+days.map(d=>weekNames[d]).join(', ')+'\nKeine Übertragung an die Heizung.'))return;
+  for(const d of days){const response=await serviceRequest('schedules/preview',{group:planGroup,day:d,raw:planDrafts[planKey(d)],previous:planState.groups[planGroup][d].raw||'',confirmation:'SIMULIEREN'});const result=await response.json();if(result.transmitted!==false)throw Error('Unerwartete Geräteantwort.');}
+  el('plan-status').textContent='Entwürfe gültig · keine Übertragung. Für reale Änderungen fehlen noch freigegebene Schreibtests.';
+ }catch(e){el('plan-status').textContent=e.message;}
+};
 
 </script></html>)HTML";

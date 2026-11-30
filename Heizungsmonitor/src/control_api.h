@@ -1,13 +1,7 @@
 #pragma once
 #include "control_policy.h"
 
-bool controlPostAllowed() {
-    if(server.header("Origin")!="http://"+server.hostHeader() ||
-       server.header("X-Heizungsmonitor")!="control" || !maintenanceAuthorized(server)){
-        server.send(403,"text/plain; charset=utf-8","Lokale Website und Wartungsschlüssel erforderlich.");return false;
-    }
-    return true;
-}
+bool controlPostAllowed() {return adminAuthorized(server);}
 bool controlSample(const ControlSpec& spec,float& value,uint32_t& at) {
     for(const auto& metric:heatingMetrics)if(metric.address==spec.address){
         at=epochAt(metric.receivedAt);value=metric.value;return metric.fresh(millis());
