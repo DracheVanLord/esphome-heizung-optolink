@@ -50,9 +50,9 @@ void controlPreview() {
     }
     float before=0;uint32_t at=0;const bool known=controlSample(*spec,before,at);
     const auto now=time(nullptr);
-    char old[10]="";if(known)snprintf(old,sizeof old,"%.2f",before);
     // Explicitly distinct from real settings events and graph measurements.
-    logCsv(now>=earliestValidTime?now:0,"control_sim",spec->key,value/10.0,spec->unit,old,millis());
+    if(known)logCsv(now>=earliestValidTime?now:0,"control_sim_before",spec->key,before,spec->unit,"",millis());
+    logCsv(now>=earliestValidTime?now:0,"control_sim",spec->key,value/10.0,spec->unit,"",millis());
     server.sendHeader("Cache-Control","no-store");
     server.send(200,"application/json","{\"simulated\":true,\"transmitted\":false,\"validated\":true}");
 }

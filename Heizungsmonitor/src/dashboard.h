@@ -1254,6 +1254,7 @@ async function exportAnalysis(start,end,signal,write,progress){
     metric_dictionary:hardware.fields.map(f=>({key:f.address.startsWith('GPIO')?'probe_gpio'+f.address.slice(4):f.address,name:f.name,unit:f.unit,binary:f.binary})),
     schedule_encoding:{key:'plan_AAAA_pN',meaning:'AAAA = hex Optolink address, N=phase 1..4. raw_pair is two bytes: high byte=start, low byte=end. 0xffff=disabled. Each time byte: hour=byte>>3, minute=(byte&7)*10. Controller local wall time; no UTC conversion. Bases: A1 2000, M2 3000, WW 2100, circulation 2200; Monday +0, each following day +8. Repeated reads are observations; local drafts never appear as live measurements.'},
     other_metrics:{room_temperature:'Govee Raumtemperatur (degC)',room_humidity:'relative Feuchte (%)',room_battery:'Govee Batterie (%)',
+      control_sim:'Geprüfter Browserentwurf. Nicht an die Heizung übertragen, keine aktive Einstellung.',control_sim_before:'Zum Simulationszeitpunkt zuletzt gelesener Gerätewert. Keine Änderung und keine Fühlerkalibrierung.',
       calibration:'Angewandter Offset (K) des gleichzeitigen Rohrfühlerwerts. Rohwert = Messwert minus Offset. Ohne Offsetzeile ist die historische Korrektur unbekannt.',
       calibration_event:'Vom Nutzer gespeicherter Fühleroffset (K), gültig ab der folgenden Wandlung.',
       monitor:'burner_rate_lph ist die eingestellte Annahme in l/h, kein gemessener Verbrauch. Bei konfiguriertem Durchsatz auch zum Zeitstempel des Brennerstundenzählers protokolliert.',
