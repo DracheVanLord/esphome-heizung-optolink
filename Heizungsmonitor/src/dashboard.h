@@ -1429,7 +1429,8 @@ function renderControl(){
    actions.append(preview,discard);card.append(title,current,age,label,limits,actions);el('control-fields').append(card);
   }
   setValue(card.querySelector('.control-current'),spec.value,spec.unit);
-  card.querySelector('.control-observed').textContent=spec.at?'Zuletzt gelesen · '+serviceTime(spec.at):'Keine aktuelle Geräteantwort';
+  const programName=spec.key.startsWith('program_')?({0:'Nur Warmwasser',3:'Heizen und Warmwasser',4:'Heizen und Warmwasser',5:'Abschaltbetrieb'}[spec.value]||'Programmzuordnung nicht bestätigt'):'';
+  card.querySelector('.control-observed').textContent=spec.at?(programName?programName+' · ':'')+'Zuletzt gelesen · '+serviceTime(spec.at):'Keine aktuelle Geräteantwort';
   card.querySelector('input,select').disabled=!enabled;card.querySelector('button').disabled=!enabled;
   card.classList.toggle('control-dirty',card.querySelector('input,select').value!=='');
  }
@@ -1613,9 +1614,13 @@ function renderPlan(){
   const track=document.createElement('div');track.className='day-track';const phases=decodePlan(planRaw(day)),text=document.createElement('p');text.className='day-times';
   const source=planState.groups[planGroup][day];
   text.textContent=phases===null?'Noch kein gültiger Geräteplan':phases.length?phases.map(([a,b])=>clockPlan(a)+'–'+clockPlan(b)).join(' · '):'Alle vier Phasen deaktiviert';
-  if(source.raw)text.textContent+=' · gelesen '+serviceTime(source.at)+(source.fresh?'':' · nicht aktuell');
+  const drafted=planKey(day) in planDrafts;
+  if(drafted)text.textContent='Entwurf: '+text.textContent;
+  else if(source.raw)text.textContent+=' · gelesen '+serviceTime(source.at)+(source.fresh?'':' · nicht aktuell');
   if(phases)for(const [a,b] of phases){const block=document.createElement('span');block.className='day-block';block.style.left=(a/14.4)+'%';block.style.width=((b-a)/14.4)+'%';block.title=clockPlan(a)+'–'+clockPlan(b);track.append(block);}
-  body.append(scale,track,text);row.append(button,body);return row;
+  body.append(scale,track,text);
+  if(drafted){const original=document.createElement('p');original.className='day-times';const saved=decodePlan(source.raw);original.textContent='Gerät: '+(saved?(saved.length?saved.map(([a,b])=>clockPlan(a)+'–'+clockPlan(b)).join(' · '):'Alle Phasen deaktiviert'):'Nicht gelesen')+(source.at?' · gelesen '+serviceTime(source.at):'')+(source.fresh?'':' · nicht aktuell');body.append(original);}
+  row.append(button,body);return row;
  }));
 }
 function editPlan(day){
