@@ -11,6 +11,7 @@ import time
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("host")
+parser.add_argument("--version", default="2.3.5", help="Expected installed firmware version")
 parser.add_argument("--csv", type=pathlib.Path, help="Compare the matching UTC day with a saved CSV")
 parser.add_argument("--append-csv", type=pathlib.Path, help="Verify the original prefix of a day still being recorded")
 parser.add_argument("--boot", type=int, help="Check one offline boot file for both Govee channels")
@@ -55,7 +56,7 @@ def csv_body(date, required=None):
 
 
 initial = json.loads(fetch("/api/system"))
-assert initial["version"] == "2.3.5"
+assert initial["version"] == args.version
 assert len(initial["probes"]) == 2 and len(initial["writes"]) >= 3
 assert b'code-panel' in fetch("/")
 fields = json.loads(fetch("/api/hardware"))["fields"]

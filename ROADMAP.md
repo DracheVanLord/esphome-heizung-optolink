@@ -1,6 +1,6 @@
 # Entwicklungsroadmap für den KW2-Heizungsmonitor
 
-**Stand 30.11.2026 · Gerät 2.3.5 · Entwicklung 2.4.0 vorbereitet · Flashen und Gerätetests bis zum nächsten USB-Anschluss verschoben**
+**Stand 04.12.2026 · Gerät 2.4.0 · USB-Update und Erhalt der Daten geprüft · Passwortvergabe und weitere Feldtests offen**
 
 Die Aufgaben betreffen das lokale Webdashboard im Ordner [Heizungsmonitor](Heizungsmonitor/). Seine Optolink-Abfrage liest Heizungsdaten. Die separate ESPHome-Firmware im selben Repository kann laut [Projektbeschreibung](README.md) bereits das normale Raumsoll von Heizkreis 2 schreiben. Für den eigenständigen Heizungsmonitor ist die Bedienung über die Website ein langfristiges Ziel.
 
@@ -199,6 +199,11 @@ Die bisherigen 17 Aufgaben und ihre offenen Feldtests bleiben bestehen. Quellen,
 | 27 | Browser geprüft, Gerätetest offen | Drei farbige Wochenansichten, Heizkreisauswahl, Tageseditor, Kopieren, lokale Entwürfe, Verwerfen, Überlappungsprüfung; keine Live-Beispielpläne. Entwürfe per authentifizierter API prüfbar. |
 | 28 | Teilweise vorbereitet, blockiert | Transportvertrag für frisches Lesen, Sicherung, einmaliges Schreiben und Rücklesen am Fake getestet. Produktionsadapter, persistente Transaktionssicherung, Mehrtages-Teilfehler und reale Schreibfreigabe fehlen; beide Apply-Endpunkte bleiben 423. |
 | 29 | Software geprüft, Gerätetest offen | Sicherheits-/Fehlerprüfung und Regressionstests erweitert. Keine SD formatiert, keine historischen Daten verändert, keine Heizungsparameter geschrieben. |
-| 30 | Build bestanden | Öffentlicher 2.4-Build ohne WLAN-Geheimnisse kompiliert. Privater Build und Flash auf Wunsch bis USB-Anschluss verschoben. |
+| 30 | Build bestanden | Öffentlicher 2.4-Build ohne WLAN-Geheimnisse kompiliert. Privater Build und App-Flash am 04.12.2026 mit geprüftem Hash ausgeführt. Historischer CSV-Datensatz und 1.554 Raum-Messpunkte identisch erhalten. Alle 63 bisherigen SD-Dateien vorhanden. |
 | 31 | Vorbereitet, wartet auf Hardwaretermin | Auth-/Recovery-/NVS-/Last-/Wochenplan-Tests am ESP. Vor tatsächlichen Heizungsänderungen ausdrücklich konkrete Zustimmung einholen. |
 | 32 | Dokumentiert | README, Optolink-Beleginventar, Passwort-/HTTP-Risiken, Recovery und Prüfumfang aktualisiert. HTTPS technisch möglich, in dieser Architektur nicht umgesetzt. |
+
+
+### Geräteprüfung 04.12.2026
+
+Für Nr. 18/19/29 wurden die 13 geschützten administrativen POST-Routen ohne Sitzung direkt am Gerät geprüft (jeweils 401). Passwortvergabe erfolgt ausschließlich durch den Besitzer im geöffneten lokalen USB-Dialog; Login-/Persistenz-/Recovery-Tests sind noch offen. Keine Heizungsparameter geändert, keine SD formatiert. Nicht erkannte kabelgebundene Fühler und fehlende Optolink-Identifikation waren bereits im Vorzustand so; reale Zeitplan- und Schreibtests bleiben offen.

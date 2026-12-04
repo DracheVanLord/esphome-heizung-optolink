@@ -1,6 +1,6 @@
 # Vorbereitung 2.4.0 – Anmeldung und Wochenprogramme
 
-Stand 30.11.2026. **Noch nicht auf dem ESP installiert.** Auf Wunsch des Besitzers sind Flashen, erste Passwortvergabe und Gerätetests bis zum nächsten USB-Anschluss verschoben. Die laufende Version bleibt 2.3.5. Die neue Fassung ist eine Entwicklungsversion, keine Freigabe für Heizungsänderungen.
+Stand 04.12.2026. **Version 2.4.0 ist auf dem ESP installiert.** Das verschobene USB-Update wurde beim erneuten Anschließen durchgeführt. Der lokale Dialog zur ersten Passwortvergabe wurde für den Besitzer geöffnet. Die Fassung bleibt eine Entwicklungsversion ohne Freigabe für Heizungsänderungen.
 
 ## Was im Quellcode umgesetzt ist
 
@@ -65,3 +65,12 @@ Bestanden: Firmware-Build, bestehende KW-/SD-/Netzwerk-/Control-Policy-Tests, ne
 Browser-Vorschau auf diesem Windows-PC: 320, 375, 390, 768, 1024, 1440 und 1920 Pixel; bei geöffneten Steuerungs-/Plan-/Codierbereichen kein horizontaler Seitenüberlauf. Temperaturfeld vor/nach Fokus jeweils 46 px hoch und unverändert breit. Bei 320 px Zeitphase geändert und lokal vorgemerkt, Anmeldedialog samt Passwortanzeige/Recovery-Hilfe und Codierdialog bedient. Nur deutlich markierte Testdaten auf 127.0.0.1; kein Gerätezugriff. Echter Smartphone-Browser, Browserzoom, Tastatur-Screenreader-Umfang und länger laufende Gerätesitzungen bleiben offen.
 
 Nächstes Mal: privaten Build mit lokalen WLAN-Zugangsdaten erstellen; Datensicherung; ausschließlich App-Partition aktualisieren (kein Gesamtlöschen); Passwort **vom Besitzer** lokal vergeben; API-Anmeldung/CSRF/Timeout/Lockout/NVS-Persistenz/USB-Recovery und gleichzeitige Messaufzeichnung testen. Danach zunächst Wochenpläne nur lesen und mit dem Display der Vitotronic vergleichen. **Vor jeder realen Teständerung** konkrete Einstellung, Heizkreis, Alt-/Neuwert und Rückleseplan vorlegen und ausdrückliche Zustimmung einholen.
+
+
+## USB-Update und Geräteprüfung 04.12.2026
+
+Vollständige private 4-MiB-Sicherung erstellt. Partitionstabelle und Hardware-Pins sind identisch; nur App ab 0x10000 geschrieben, Flash-Hash bestätigt. Fühlerkorrekturen und Ölrate erhalten. Alle 63 vorherigen SD-Dateien weiterhin vorhanden und mindestens gleich groß; historischer CSV-Vergleichsdatensatz bytegleich, alle 1.554 zuvor gesicherten Raum-Messpunkte mit identischen Zeitstempeln und Werten erhalten. Kein weiterer Neustart während dieser Prüfung.
+
+Alle 13 geschützten Einstellungs-/Wartungs-POST-Routen ohne Sitzung auf dem echten Gerät geprüft: jeweils HTTP 401, keine Mutation ausgeführt. Website im Browser mit Live-WebSocket und echten Govee-Werten geprüft. SD ist bereit. Beide kabelgebundenen Fühler werden im derzeitigen Aufbau bereits vor dem Update nicht erkannt; kein bestätigtes Optolink-Profil vorhanden. Es wurden keine Heizungsänderungen oder SD-Formatierung ausgeführt.
+
+Der lokale Windows-Dialog zur verdeckten Passwortvergabe ist gestartet. Das Passwort wird ausschließlich durch den Besitzer eingegeben und gespeichert. Kein Standard-/Testpasswort eingerichtet, keine Zugangsdaten ausgegeben. Authentifizierte Login-/CSRF-/Lockout-/Persistenz-/Recovery-Tests bleiben bis zur Passwortvergabe offen. Die weiter oben genannten Schritte für privaten Build, Flash und Datenerhalt sind damit ausgeführt; reale Sensor-/Optolink- und Zeitplantests sowie spätere ausdrücklich bestätigte Schreibtests bleiben offen.
