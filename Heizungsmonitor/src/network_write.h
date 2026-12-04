@@ -5,6 +5,22 @@
 #include <cstdio>
 #include <cstring>
 
+// WebServer 2.0.17 hardcodes Connection: close. Its virtual writer still lets
+// our adapter advertise reuse without copying or changing the body length.
+template<class Send>
+size_t writeReusableHttpHeader(const char* data,size_t length,bool& reuse,Send send){
+    static const char oldHeader[]="Connection: close\r\n";
+    static const char newHeader[]="Connection: keep-alive\r\n";
+    const char* at=std::search(data,data+length,oldHeader,oldHeader+sizeof(oldHeader)-1);
+    if(!reuse||length<9||std::memcmp(data,"HTTP/1.1 ",9)||at==data+length){
+        reuse=false;return send(data,length);
+    }
+    const size_t before=size_t(at-data),after=length-before-(sizeof(oldHeader)-1);
+    if((before&&send(data,before)!=before)||send(newHeader,sizeof(newHeader)-1)!=sizeof(newHeader)-1||
+       (after&&send(at+sizeof(oldHeader)-1,after)!=after)){reuse=false;return 0;}
+    return length; // The caller accounts for the original header buffer.
+}
+
 // trySend returns bytes written, zero for temporary backpressure, or a negative
 // value for a permanent error. Progress never extends the absolute deadline.
 template<class Send, class Clock, class Pause>

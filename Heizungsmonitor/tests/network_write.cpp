@@ -48,4 +48,18 @@ int main() {
     assert(frames==2);frames=0;
     assert(!writeHttpChunks(large.data(),large.size(),[&](const uint8_t*,size_t n){++frames;return n-1;}));
     assert(frames==1);
+    const std::string header="HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\n";
+    std::string actual;bool reuse=true;
+    auto headerSink=[&](const char* p,size_t n){actual.append(p,n);return n;};
+    assert(writeReusableHttpHeader(header.data(),header.size(),reuse,headerSink)==header.size());
+    assert(reuse&&actual=="HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: keep-alive\r\n\r\n");
+    actual.clear();reuse=false;
+    assert(writeReusableHttpHeader(header.data(),header.size(),reuse,headerSink)==header.size());
+    assert(actual==header&&!reuse);
+    reuse=true;unsigned calls=0;
+    assert(!writeReusableHttpHeader(header.data(),header.size(),reuse,[&](const char*,size_t n){++calls;return n-1;}));
+    assert(!reuse&&calls==1);
+    actual.clear();reuse=true;const std::string old="HTTP/1.0 200 OK\r\nConnection: close\r\n\r\n";
+    assert(writeReusableHttpHeader(old.data(),old.size(),reuse,headerSink)==old.size());
+    assert(!reuse&&actual==old);
 }

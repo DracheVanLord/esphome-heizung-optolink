@@ -199,8 +199,8 @@ void sendSdFormatStatus(WebServer& web) {
 }
 
 void registerSdFormatRoutes(WebServer& web) {
-    const char* headers[] = {"Origin", "X-Heizungsmonitor", "Accept-Encoding", "Cookie", "X-CSRF-Token", "X-Auth-Attempt"};
-    web.collectHeaders(headers, 6);
+    const char* headers[] = {"Origin", "X-Heizungsmonitor", "Accept-Encoding", "Cookie", "X-CSRF-Token", "X-Auth-Attempt", "Connection"};
+    web.collectHeaders(headers, 7);
     web.on("/api/sd/prepare", HTTP_POST, [&web] { prepareSdFormat(web); });
     web.on("/api/sd/confirm", HTTP_POST, [&web] { confirmSdFormat(web); });
     web.on("/api/sd/format", HTTP_POST, [&web] { startSdFormat(web); });
