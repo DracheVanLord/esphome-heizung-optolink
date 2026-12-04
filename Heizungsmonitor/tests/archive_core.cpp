@@ -34,5 +34,20 @@ int main(){
     auto followingStats=following.finish(false);Stats joined;
     merge(joined,chronological);merge(joined,followingStats);
     assert(joined.positive==104&&joined.resets==1);
+    // Day parts reconstructed from hourly sufficient statistics retain the
+    // weighted mean and chronological counter growth, including 22/23 UTC.
+    Stats hourly[24]{},direct[3]{},rebuilt[3]{};
+    for(unsigned hour=0;hour<24;++hour)for(unsigned n=0;n<hour%4+1;++n){
+        const uint32_t t=1796169600+hour*3600+n*60;
+        const float value=100+hour+n*.1f;
+        hourly[hour].add(t,value);direct[hour<22?0:hour-21].add(t,value);
+    }
+    for(unsigned hour=0;hour<24;++hour)merge(rebuilt[hour<22?0:hour-21],hourly[hour]);
+    for(unsigned part=0;part<3;++part){
+        assert(rebuilt[part].count==direct[part].count&&rebuilt[part].sum==direct[part].sum);
+        assert(rebuilt[part].firstAt==direct[part].firstAt&&rebuilt[part].lastAt==direct[part].lastAt);
+        assert(rebuilt[part].positive==direct[part].positive&&rebuilt[part].resets==direct[part].resets);
+        assert(rebuilt[part].minimum==direct[part].minimum&&rebuilt[part].maximum==direct[part].maximum);
+    }
     return 0;
 }

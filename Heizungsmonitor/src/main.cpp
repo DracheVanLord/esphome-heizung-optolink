@@ -390,6 +390,7 @@ void loop() {
     authTick();
     tickStationAnnouncement();
     tickGatewayProbe();
+    tickTcpSnapshot();
     const uint32_t loopAt = millis();
     if (lastLoopAt) maxLoopPauseMs = std::max(maxLoopPauseMs, uint32_t(loopAt - lastLoopAt));
     lastLoopAt = loopAt;

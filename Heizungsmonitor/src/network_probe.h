@@ -5,6 +5,33 @@
 #include <esp_netif_net_stack.h>
 #include <lwip/etharp.h>
 #include <lwip/tcpip.h>
+#include <lwip/priv/tcp_priv.h>
+
+struct TcpSnapshot {unsigned active=0,waiting=0,listening=0,states[11]{};uint32_t queuedBytes=0;};
+TcpSnapshot tcpSnapshot;
+std::atomic<bool> tcpSnapshotRequested{false},tcpSnapshotPending{false},tcpSnapshotFinished{false};
+void tickTcpSnapshot(){
+    if(tcpSnapshotFinished.exchange(false)){
+        Serial.printf("Netzspeicher: TCP aktiv=%u TIME_WAIT=%u Listener=%u Sendebytes=%lu SYN_RCVD=%u ESTABLISHED=%u CLOSE_WAIT=%u FIN_WAIT=%u Loop-Stackfrei=%u\n",
+            tcpSnapshot.active,tcpSnapshot.waiting,tcpSnapshot.listening,(unsigned long)tcpSnapshot.queuedBytes,
+            tcpSnapshot.states[SYN_RCVD],tcpSnapshot.states[ESTABLISHED],tcpSnapshot.states[CLOSE_WAIT],
+            tcpSnapshot.states[FIN_WAIT_1]+tcpSnapshot.states[FIN_WAIT_2],unsigned(uxTaskGetStackHighWaterMark(nullptr)));
+    }
+    if(tcpSnapshotPending||!tcpSnapshotRequested.exchange(false))return;
+    tcpSnapshotPending=true;
+    const auto error=tcpip_try_callback([](void*){
+        TcpSnapshot state;
+        for(auto* pcb=tcp_active_pcbs;pcb;pcb=pcb->next){
+            ++state.active;if(unsigned(pcb->state)<11)++state.states[pcb->state];
+            for(auto* seg=pcb->unsent;seg;seg=seg->next)state.queuedBytes+=seg->len;
+            for(auto* seg=pcb->unacked;seg;seg=seg->next)state.queuedBytes+=seg->len;
+        }
+        for(auto* pcb=tcp_tw_pcbs;pcb;pcb=pcb->next)++state.waiting;
+        for(auto* pcb=tcp_listen_pcbs.listen_pcbs;pcb;pcb=pcb->next)++state.listening;
+        tcpSnapshot=state;tcpSnapshotPending=false;tcpSnapshotFinished=true;
+    },nullptr);
+    if(error!=ERR_OK){tcpSnapshotPending=false;Serial.printf("Netzspeicher: Diagnose nicht eingereiht (%d)\n",int(error));}
+}
 
 // Three small, read-only startup checks distinguish association from an
 // actual path to the local gateway. No reconnect, restart or settings change.
@@ -36,6 +63,7 @@ void tickStationAnnouncement(){
 IPAddress usbProbeTarget,activeProbeTarget;
 bool handleNetworkUsbCommand(const char* line){
     // Physical USB diagnostics only. No credentials, storage or heater writes.
+    if(!strcmp(line,"HM-NET STATE")){tcpSnapshotRequested=true;return true;}
     if(!strcmp(line,"HM-NET ANNOUNCE")){usbAnnounceRequested=true;return true;}
     if(!strcmp(line,"HM-NET RECONNECT")){
         usbReconnectRequested=true;Serial.println("HM-NET RECONNECT QUEUED");return true;

@@ -48,6 +48,8 @@ jobs:
           /tmp/sd-format-test
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/network_write.cpp -o /tmp/network-write-test
           /tmp/network-write-test
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/bounded_text.cpp -o /tmp/bounded-text-test
+          /tmp/bounded-text-test
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/control_policy.cpp -o /tmp/control-policy-test
           /tmp/control-policy-test
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/auth_schedule.cpp -o /tmp/auth-schedule-test

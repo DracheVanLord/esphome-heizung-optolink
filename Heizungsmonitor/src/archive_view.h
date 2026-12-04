@@ -11,7 +11,7 @@ constexpr size_t statsOffset=sizeof(Header);
 constexpr size_t partsOffset=statsOffset+keyCount*24*sizeof(Stats);
 constexpr size_t rowsOffset=partsOffset+keyCount*3*sizeof(Stats);
 union IndexScratch {
-    Stats values[keyCount*4];
+    Stats values[keyCount];
     CounterHour<256> sorted;
     IndexScratch(){} ~IndexScratch(){}
 };
@@ -137,9 +137,16 @@ bool build(uint32_t day){
         h=Header{};h.day=day;h.keys=keyCount;h.bootHash=bootVersion;
     }
     uint32_t previousCounters[3];std::copy(std::begin(h.counterRows),std::end(h.counterRows),previousCounters);
-    new(scratch->values) Stats[keyCount*4];
-    auto* hourly=scratch->values;auto* parts=hourly+keyCount;
-    if(reusable&&!readAt(cache,partsOffset,parts,keyCount*3*sizeof(Stats)))return false;
+    new(scratch->values) Stats[keyCount];
+    auto* hourly=scratch->values;
+    // State edges only need the latest state, not three full statistics for
+    // every key. Recreate day parts from the saved hourly statistics below.
+    float lastState[keyCount]{};uint32_t lastStateAt[keyCount]{};
+    if(reusable)for(unsigned k=0;k<keyCount;++k)if(stateKey(k))for(unsigned p=0;p<3;++p){
+        Stats saved;
+        if(!readAt(cache,partsOffset+(k*3+p)*sizeof(Stats),&saved,sizeof saved))return false;
+        if(saved.count&&saved.lastAt>=lastStateAt[k]){lastState[k]=saved.last;lastStateAt[k]=saved.lastAt;}
+    }
     h.signature=0;if(!writeAt(cache,0,&h,sizeof h))return false;
     int hour=-1;
     bool visited[24]{};if(reusable)std::fill(std::begin(visited),std::end(visited),true);
@@ -174,14 +181,11 @@ bool build(uint32_t day){
                 for(size_t i=0;i<n;++i)if(saved[i].key==row.key&&saved[i].t==row.t)return true;offset+=n;
             }
         }
-        const unsigned part=next<22?0:next-21;
         if(stateKey(row.key)){
-            const Stats* last=nullptr;
-            for(unsigned p=0;p<3;++p){auto& s=parts[row.key*3+p];if(s.count&&(!last||s.lastAt>last->lastAt))last=&s;}
-            if(!last||last->last!=row.value)row.flags=1;
+            if(!lastStateAt[row.key]||lastState[row.key]!=row.value)row.flags=1;
+            if(row.t>=lastStateAt[row.key]){lastState[row.key]=row.value;lastStateAt[row.key]=row.t;}
         }
         hourly[row.key].add(row.t,row.value,runtimeKey(row.key));
-        parts[row.key*3+part].add(row.t,row.value,runtimeKey(row.key));
         const int counter=counterIndex(row.key);if(counter>=0)++h.counterRows[counter];
         auto& bounds=h.hours[hour];bounds.first=std::min(bounds.first,h.rows);bounds.end=h.rows+1;
         output[outputCount++]=row;++h.rows;
@@ -212,7 +216,14 @@ bool build(uint32_t day){
         }
     }
     if(!flush()||!saveHour())return false;
-    if(!writeAt(cache,partsOffset,parts,keyCount*3*sizeof(Stats)))return false;
+    for(unsigned k=0;k<keyCount;++k){
+        Stats parts[3]{},saved;
+        for(unsigned hour=0;hour<24;++hour){
+            if(!readAt(cache,statsOffset+(k*24+hour)*sizeof(Stats),&saved,sizeof saved))return false;
+            merge(parts[hour<22?0:hour-21],saved,runtimeKey(k));
+        }
+        if(!writeAt(cache,partsOffset+k*3*sizeof(Stats),parts,sizeof parts))return false;
+    }
     // Reconstructed start measurements follow UTC rows. A full-day sort used
     // up to 48 KiB and could starve the Wi-Fi stack. Rebuild only unordered
     // counters in bounded hourly batches (3 KiB scratch), with explicit flags

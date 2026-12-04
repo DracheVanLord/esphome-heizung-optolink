@@ -4,6 +4,11 @@
 #include <lwip/sockets.h>
 #include <cerrno>
 #include "network_write.h"
+#include "bounded_text.h"
+
+// HTTP diagnostics and WebSocket publication run sequentially on loopTask.
+// Neither needs a fresh multi-kilobyte heap allocation for every update.
+char dashboardJsonBuffer[4096];
 
 uint32_t networkWriteAborts = 0;
 // Keep a stalled HTTP receiver from delaying other dashboard requests.
