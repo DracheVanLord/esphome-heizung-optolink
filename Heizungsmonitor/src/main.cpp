@@ -218,6 +218,7 @@ void sendRoomHistory() {
         previous=point.seconds;
     };
     for(int segment:{1-active,active}){
+        if(server.arg("recent")=="1")break;
         if(!counts[segment])continue;
         File input;
         {RoomFilesGuard guard;input=LittleFS.open(segments[segment],FILE_READ);}

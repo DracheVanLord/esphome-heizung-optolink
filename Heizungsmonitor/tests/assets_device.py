@@ -38,7 +38,7 @@ def get(path):
 
 system = json.loads(get('/api/system'))
 page = get('/').decode('utf-8')
-assert '</html>' in page and 'code-panel' in page
+assert '</html>' in page and 'dashboard-bootstrap' in page and len(page.encode()) <= 6144
 version, part_size = re.search(r"const version='([0-9a-f]{20})',partBytes=(\d+);", page).groups()
 packed_size, raw_size = map(int, re.search(r'const size=compressed\?(\d+):(\d+);', page).groups())
 packed = bytearray()
@@ -46,8 +46,9 @@ for part, offset in enumerate(range(0, packed_size, int(part_size))):
     body = get(f'/assets/dashboard?v={version}&format=gzip&part={part}')
     assert len(body) == min(int(part_size), packed_size - offset)
     packed.extend(body)
-app = gzip.decompress(packed)
-assert len(app) == raw_size and hashlib.sha256(app + packed).hexdigest()[:20] == version
+document = gzip.decompress(packed)
+assert len(document) == raw_size and hashlib.sha256(document + packed).hexdigest()[:20] == version
+app = document.decode('utf-8').split('<script>',1)[1].split('</script>',1)[0].encode('utf-8')
 catalog = json.loads(re.search(r'const hardwareCatalog=(\[.*?\]);', app.decode('utf-8')).group(1))
 assert any(f['address'] == '0x0802' for f in catalog)
 assert 'registerHardwareSeries(hardwareCatalog)' in app.decode('utf-8')

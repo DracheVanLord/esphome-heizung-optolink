@@ -19,15 +19,16 @@ assert next(f for f in fields if f['address'] == '0x0802')['name'] == 'Kesseltem
 assert next(f for f in fields if f['address'] == '0x0842')['binary']
 assert not next(f for f in fields if f['address'] == '0x2301')['binary']
 assert '/*BUILD:heating-catalog*/[]' not in page['app'].decode()
-assert gzip.decompress(page['packed']) == page['app']
-assert page['version'] == hashlib.sha256(page['app'] + page['packed']).hexdigest()[:20]
+assert gzip.decompress(page['packed']) == page['document']
+assert page['version'] == hashlib.sha256(page['document'] + page['packed']).hexdigest()[:20]
+assert len(page['shell']) <= 6144
 assert len(embed.compress(page['shell'])) < 14000
-for body in (page['app'], page['packed']):
+for body in (page['document'], page['packed']):
     chunks = [body[i:i+embed.PART_BYTES] for i in range(0, len(body), embed.PART_BYTES)]
     assert max(map(len, chunks)) <= 6144 and b''.join(chunks) == body
 assert embed.build_page(project) == page
 if '--fixture' in sys.argv:
-    print(json.dumps({key: base64.b64encode(page[key]).decode() for key in ('app', 'packed')} |
+    print(json.dumps({key: base64.b64encode(page[key]).decode() for key in ('app', 'document', 'packed')} |
                      dict(loader=page['loader'], version=page['version'], partBytes=embed.PART_BYTES)))
 else:
     print('Offline shell, complete heating catalog and reproducible asset framing passed.')

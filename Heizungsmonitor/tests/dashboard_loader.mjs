@@ -5,15 +5,16 @@ import assert from 'node:assert/strict';
 
 const fixture=JSON.parse(execFileSync(process.env.PYTHON||'python',[fileURLToPath(new URL('./dashboard_assets.py',import.meta.url)),'--fixture'],{encoding:'utf8'}));
 const app=Buffer.from(fixture.app,'base64');
+const document=Buffer.from(fixture.document,'base64');
 new vm.Script(app.toString('utf8'));
 async function scenario(compressed,problem){
-  const body=compressed?Buffer.from(fixture.packed,'base64'):app;
+  const body=compressed?Buffer.from(fixture.packed,'base64'):document;
   const window={},nodes={'status':{append(node){this.button=node;}},'connection-badge':{}};
   const requests=[];let code,failed=false;
   const context={window,Uint8Array,TextDecoder,Response,Blob,AbortController,setTimeout,clearTimeout,
     DecompressionStream:compressed?DecompressionStream:undefined,
     location:{reload(){window.reloaded=true;}},
-    document:{getElementById:id=>nodes[id],createElement:()=>({}),body:{append(script){code=script.textContent;window.dashboardReady=true;}}},
+    document:{getElementById:id=>nodes[id],createElement:()=>({}),open(){},write(markup){code=markup;},close(){window.dashboardReady=true;}},
     fetch:async(url,options)=>{
       const request=new URL(url,'http://esp.test');
       assert.equal(request.pathname,'/assets/dashboard');assert.equal(request.searchParams.get('v'),fixture.version);
@@ -30,11 +31,11 @@ async function scenario(compressed,problem){
 }
 for(const compressed of [true,false]){
   const result=await scenario(compressed);
-  assert.equal(result.code,app.toString('utf8'),'UTF-8 source must be reconstructed byte-for-byte');
+  assert.equal(result.code,document.toString('utf8'),'UTF-8 document must be reconstructed byte-for-byte');
   assert.equal(result.window.dashboardReady,true);
   assert.equal(result.nodes.status.button,undefined);
 }
-const retry=await scenario(true,'network');assert.equal(retry.code,app.toString('utf8'));
+const retry=await scenario(true,'network');assert.equal(retry.code,document.toString('utf8'));
 assert.equal(retry.requests[1].cache,'reload');
 const truncated=await scenario(true,'truncated');assert.equal(truncated.requests.length,3);assert.equal(truncated.code,undefined);
 assert.equal(truncated.nodes['connection-badge'].textContent,'LADEFEHLER');

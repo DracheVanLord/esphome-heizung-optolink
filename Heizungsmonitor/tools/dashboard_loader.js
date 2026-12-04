@@ -33,9 +33,10 @@
     }
     const raw=compressed?await new Response(new Blob([output]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():output;
     whole.signal.throwIfAborted();
-    const script=document.createElement('script');
-    script.textContent=new TextDecoder('utf-8',{fatal:true}).decode(raw);
-    document.body.append(script);
+    const markup=new TextDecoder('utf-8',{fatal:true}).decode(raw);
+    // This is the compiled, same-origin page, never user-provided HTML. Parse
+    // it once so the maintained inline script executes with its usual scope.
+    document.open();document.write(markup);document.close();
     if(!window.dashboardReady)throw Error('Ansicht konnte nicht gestartet werden');
   }catch{
     const badge=document.getElementById('connection-badge'),status=document.getElementById('status');

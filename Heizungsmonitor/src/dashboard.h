@@ -987,7 +987,7 @@ plot.addEventListener('keydown', event => {
 });
 async function refreshRoomHistory() {
   try {
-    const response = await deviceFetch('/api/room/history', {cache:'no-store', signal:AbortSignal.timeout(8000)});
+    const response = await deviceFetch('/api/room/history'+(hardwareState?.sd?.ready===false?'':'?recent=1'), {cache:'no-store', signal:AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error();
     const data = await response.json();
     roomRows = data.rows.map(([t, temperature, humidity]) => [t, temperature / 100, humidity / 100]);

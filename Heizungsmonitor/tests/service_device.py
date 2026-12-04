@@ -58,7 +58,7 @@ def csv_body(date, required=None):
 initial = json.loads(fetch("/api/system"))
 assert initial["version"] == args.version
 assert len(initial["probes"]) == 2 and len(initial["writes"]) >= 3
-assert b'code-panel' in fetch("/")
+page=fetch("/");assert b'code-panel' in page or b'dashboard-bootstrap' in page
 fields = json.loads(fetch("/api/hardware"))["fields"]
 assert len(fields) >= 24
 assert not any(f["address"] in ["0x0808", "0x083E"] for f in fields)

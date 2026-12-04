@@ -44,15 +44,20 @@ def build_page(project):
     app, after = main.split('</script>', 1)
     app = app.replace('/*BUILD:heating-catalog*/[]', json.dumps(catalog(project), ensure_ascii=False, separators=(',', ':')))
     raw = app.encode('utf-8')
-    packed = compress(raw)
+    document = (before + '<script>' + app + '</script>' + after).encode('utf-8')
+    packed = compress(document)
     # Include the compressed representation: another zlib version may produce
     # different bytes for the same JavaScript, and old parts must never mix.
-    version = hashlib.sha256(raw + packed).hexdigest()[:20]
+    version = hashlib.sha256(document + packed).hexdigest()[:20]
     loader = (project / 'tools/dashboard_loader.js').read_text(encoding='utf-8')
-    for key, value in dict(APP_HASH=version, PART_BYTES=PART_BYTES, APP_BYTES=len(raw), APP_GZIP_BYTES=len(packed)).items():
+    for key, value in dict(APP_HASH=version, PART_BYTES=PART_BYTES, APP_BYTES=len(document), APP_GZIP_BYTES=len(packed)).items():
         loader = loader.replace('__' + key + '__', str(value))
-    shell = (before + '<script>' + loader + '</script>' + after).encode('utf-8')
-    return dict(shell=shell, app=raw, packed=packed, loader=loader, version=version)
+    # Even identity responses must fit in one small transfer. The complete
+    # maintained HTML/CSS/JavaScript is reconstructed before parsing it.
+    shell = ('''<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Heizungsmonitor</title>
+<style>body{background:#0d171d;color:#e5f1f0;font:16px system-ui;margin:8vh auto;padding:24px;max-width:640px}button{padding:10px;border:0;border-radius:8px;background:#80e0cd;color:#10242a}</style>
+<main id="dashboard-bootstrap"><h1>Heizung im Blick</h1><p id="connection-badge">VERBINDE …</p><p id="status">Ansicht wird geladen …</p></main><script>'''+loader+'</script></html>').encode('utf-8')
+    return dict(shell=shell, app=raw, document=document, packed=packed, loader=loader, version=version)
 
 
 def generate(project):
@@ -66,7 +71,7 @@ def generate(project):
               + 'const char DASHBOARD_SHELL[] PROGMEM = R"SHELL(' + page['shell'].decode('utf-8') + ')SHELL";\n'
               + f'const char DASHBOARD_APP_HASH[] = "{page["version"]}";\n'
               + f'constexpr size_t DASHBOARD_PART_BYTES={PART_BYTES};\n'
-              + array('DASHBOARD_GZIP', payload) + array('DASHBOARD_APP', page['app'])
+              + array('DASHBOARD_GZIP', payload) + array('DASHBOARD_APP', page['document'])
               + array('DASHBOARD_APP_GZIP', page['packed']))
     destination = project / 'include/dashboard_gzip.h'
     destination.parent.mkdir(parents=True, exist_ok=True)
