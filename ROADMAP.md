@@ -212,3 +212,5 @@ Für Nr. 18/19/29 wurden die 13 geschützten administrativen POST-Routen ohne Si
 Nachtrag 04.12.: Passwort durch den Besitzer im lokalen USB-Dialog vergeben. Persistenz nach kontrolliertem Neustart via USB-Status und Web-API ohne Speicherfehler bestätigt. Kein Passwort oder Prüfwert gelesen; erste Besitzer-Anmeldung und die übrigen authentifizierten Tests bleiben offen.
 
 Webserver-Nachtrag 04.12.: 2.4.1 privat kompiliert und nur App-Partition aktualisiert. Begrenzte HTTP-Fristen für große Seiten/kurze Funkunterbrechungen verlängert und abgebrochene feste Antworten sauber geschlossen. Zwei vollständige gzip-Seitenabrufe mit nachfolgenden Statusabfragen ohne weiteren Neustart bestanden. Passwort und SD weiter verfügbar. Zeitweise LAN-Unerreichbarkeit bei schwachem Empfang war zuvor beobachtet worden; längerer Betrieb am vorgesehenen Standort ist noch zu prüfen.
+
+Abschließende Wiederholung: eine weitere Seitenantwort erneut unvollständig, integrierter Browser mit Zeitüberschreitung. Systemstatus danach erreichbar, kein Neustart, Empfang −80 dBm. Netzwerkfehler bleibt ausdrücklich offen; keine bestätigte dauerhafte Behebung durch 2.4.1.
