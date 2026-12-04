@@ -207,3 +207,6 @@ Die bisherigen 17 Aufgaben und ihre offenen Feldtests bleiben bestehen. Quellen,
 ### Geräteprüfung 04.12.2026
 
 Für Nr. 18/19/29 wurden die 13 geschützten administrativen POST-Routen ohne Sitzung direkt am Gerät geprüft (jeweils 401). Passwortvergabe erfolgt ausschließlich durch den Besitzer im geöffneten lokalen USB-Dialog; Login-/Persistenz-/Recovery-Tests sind noch offen. Keine Heizungsparameter geändert, keine SD formatiert. Nicht erkannte kabelgebundene Fühler und fehlende Optolink-Identifikation waren bereits im Vorzustand so; reale Zeitplan- und Schreibtests bleiben offen.
+
+
+Nachtrag 04.12.: Passwort durch den Besitzer im lokalen USB-Dialog vergeben. Persistenz nach kontrolliertem Neustart via USB-Status und Web-API ohne Speicherfehler bestätigt. Kein Passwort oder Prüfwert gelesen; erste Besitzer-Anmeldung und die übrigen authentifizierten Tests bleiben offen.

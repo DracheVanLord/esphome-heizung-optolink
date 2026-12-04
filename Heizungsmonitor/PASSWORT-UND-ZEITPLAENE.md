@@ -74,3 +74,8 @@ Vollständige private 4-MiB-Sicherung erstellt. Partitionstabelle und Hardware-P
 Alle 13 geschützten Einstellungs-/Wartungs-POST-Routen ohne Sitzung auf dem echten Gerät geprüft: jeweils HTTP 401, keine Mutation ausgeführt. Website im Browser mit Live-WebSocket und echten Govee-Werten geprüft. SD ist bereit. Beide kabelgebundenen Fühler werden im derzeitigen Aufbau bereits vor dem Update nicht erkannt; kein bestätigtes Optolink-Profil vorhanden. Es wurden keine Heizungsänderungen oder SD-Formatierung ausgeführt.
 
 Der lokale Windows-Dialog zur verdeckten Passwortvergabe ist gestartet. Das Passwort wird ausschließlich durch den Besitzer eingegeben und gespeichert. Kein Standard-/Testpasswort eingerichtet, keine Zugangsdaten ausgegeben. Authentifizierte Login-/CSRF-/Lockout-/Persistenz-/Recovery-Tests bleiben bis zur Passwortvergabe offen. Die weiter oben genannten Schritte für privaten Build, Flash und Datenerhalt sind damit ausgeführt; reale Sensor-/Optolink- und Zeitplantests sowie spätere ausdrücklich bestätigte Schreibtests bleiben offen.
+
+
+### Passwortvergabe und Persistenz am selben Hardwaretermin
+
+Der Besitzer hat sein Passwort im lokalen Dialog selbst vergeben. Anschließend wurde ausschließlich der Konfigurationsstatus geprüft (kein Lesen von Passwort oder Prüfwert). Nach einem kontrollierten Neustart bestätigen USB-Status und Web-API weiterhin die gespeicherte Passwortkonfiguration ohne Speicherfehler. Version 2.4.0, SD-Einbindung und Fühlerkorrekturen sind ebenfalls erhalten. Die erste Browser-Anmeldung durch den Besitzer sowie authentifizierte Sitzungs-/CSRF-/Lockout- und Recovery-Tests bleiben offen.
