@@ -115,9 +115,8 @@ void tickRealtime(GoveeReceiver& receiver, bool flashReady, uint32_t roomTime, i
         realtimeSentAt = now;
     }
     if (realtimeSnapshot || now - realtimeDiagnosticsAt >= 2000) {
-        String diagnostics = diagnosticsJson(receiver, flashReady);
+        String diagnostics = diagnosticsJson(receiver, flashReady, true);
         if (diagnostics.length()) {
-            diagnostics = "{\"type\":\"diagnostics\",\"data\":" + diagnostics + "}";
             realtime.broadcastTXT(diagnostics);
         }
         realtimeDiagnosticsAt = now;

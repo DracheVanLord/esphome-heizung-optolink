@@ -5,12 +5,22 @@ void scheduleStatus(){
     xSemaphoreTake(readingsLock,portMAX_DELAY);
     memcpy(samples,uartReader.schedules,sizeof samples);device=uartReader.device;revision=uartReader.revision;known=uartReader.profileMask!=0;active=uartReader.schedulesActive();
     xSemaphoreGive(readingsLock);
-    String j=String("{\"device\":")+device+",\"revision\":"+revision+",\"profile_known\":"+(known?"true":"false")+",\"active\":"+(active?"true":"false")+",\"writes_enabled\":false,\"resolution_minutes\":10,\"max_phases\":4,\"groups\":[";
-    for(unsigned g=0;g<4;++g){if(g)j+=',';j+='[';for(unsigned d=0;d<7;++d){
-        if(d)j+=',';const auto& sample=samples[g*7+d];char hex[17]{};for(unsigned b=0;b<8;++b)sprintf(hex+b*2,"%02x",sample.bytes[b]);
-        const bool fresh=known && sample.at && millis()-sample.at<2100000 && !sample.error;
-        j+=String("{\"address\":")+scheduleAddress(g,d)+",\"at\":"+nullable(epochAt(sample.at))+",\"fresh\":"+(fresh?"true":"false")+",\"error\":"+(sample.error?"true":"false")+",\"raw\":"+(sample.at?String("\"")+hex+"\"":"null")+"}";
-    }j+=']';}authJson(200,j+"]}");
+    const uint32_t now=millis();uint32_t stamps[28];for(unsigned i=0;i<28;++i)stamps[i]=epochAt(samples[i].at);
+    char block[768];size_t used=0,length=0;
+    for(unsigned pass=0;pass<2;++pass){
+        auto emit=[&](const char* text){const size_t n=strlen(text);if(!pass){length+=n;return;}
+            if(used+n>sizeof block){server.sendContent(block,used);used=0;}
+            memcpy(block+used,text,n);used+=n;};
+        char part[256];snprintf(part,sizeof part,"{\"device\":%u,\"revision\":%u,\"profile_known\":%s,\"active\":%s,\"writes_enabled\":false,\"resolution_minutes\":10,\"max_phases\":4,\"groups\":[",device,revision,known?"true":"false",active?"true":"false");emit(part);
+        for(unsigned g=0;g<4;++g){emit(g?",[":"[");for(unsigned d=0;d<7;++d){
+            const unsigned i=g*7+d;const auto& sample=samples[i];char raw[20]="null",stamp[24]="null";
+            if(sample.at){raw[0]='"';for(unsigned b=0;b<8;++b)sprintf(raw+1+b*2,"%02x",sample.bytes[b]);raw[17]='"';raw[18]=0;}
+            if(stamps[i])snprintf(stamp,sizeof stamp,"%lu",(unsigned long)stamps[i]);
+            const bool fresh=known&&sample.at&&now-sample.at<2100000&&!sample.error;
+            snprintf(part,sizeof part,"%s{\"address\":%u,\"at\":%s,\"fresh\":%s,\"error\":%s,\"raw\":%s}",d?",":"",scheduleAddress(g,d),stamp,fresh?"true":"false",sample.error?"true":"false",raw);emit(part);
+        }emit("]");}emit("]}");
+        if(!pass){server.sendHeader("Cache-Control","no-store");server.setContentLength(length);server.send(200,"application/json; charset=utf-8","");}
+    }if(used)server.sendContent(block,used);
 }
 void schedulePreview(){
     if(!adminAuthorized(server))return;

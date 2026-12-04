@@ -80,7 +80,7 @@ Diagnostic checkSdCard() {
 
 bool startupFinished = false;
 
-String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
+String diagnosticsJson(GoveeReceiver& receiver, bool flashReady, bool envelope=false) {
     const bool clockReady = time(nullptr) >= 1704067200;
     const Diagnostic checks[] = {
         checkProbe(probe1, temperatureName1, expectProbe1),
@@ -100,7 +100,7 @@ String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
     if (!json.reserve(3500)) {
         return "";
     }
-    json = "{\"checks\":[";
+    json = envelope?"{\"type\":\"diagnostics\",\"data\":{\"checks\":[":"{\"checks\":[";
     for (const auto& check : checks) {
         errors += strcmp(check.state, "error") == 0;
         warnings += strcmp(check.state, "warning") == 0;
@@ -119,6 +119,7 @@ String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
     snprintf(tail, sizeof(tail), "],\"errors\":%u,\"warnings\":%u,\"pending\":%u,\"startupComplete\":%s}",
              errors, warnings, pending, startupFinished ? "true" : "false");
     json += tail;
+    if(envelope)json+='}';
     return json;
 }
 
