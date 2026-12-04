@@ -4,6 +4,21 @@
 
 using namespace archive_view;
 int main(){
+    uint32_t epoch=0,uptime=0;
+    assert(parseBootAnchor("{\"utc_epoch_s\":1796169600,\"uptime_s\":0}",epoch,uptime));
+    assert(epoch==1796169600&&uptime==0);
+    assert(parseBootAnchor("{\"uptime_s\" \n : 3601 , \"utc_epoch_s\": 1796169600 }",epoch,uptime));
+    assert(epoch-uptime==1796165999);
+    const char* invalid[]={"{}","{\"utc_epoch_s\":1796169600}",
+        "{\"utc_epoch_s\":1796169600,\"uptime_s\":-1}",
+        "{\"utc_epoch_s\":4294967296,\"uptime_s\":1}",
+        "{\"utc_epoch_s\":999999999999999999999999,\"uptime_s\":1}",
+        "{\"utc_epoch_s\":1704067199,\"uptime_s\":0}",
+        "{\"utc_epoch_s\":1704067200,\"uptime_s\":1}",
+        "{\"utc_epoch_s\":1796169600,\"uptime_s\":1796169600}",
+        "{\"utc_epoch_s\":1796169600.5,\"uptime_s\":0}",
+        "{\"utc_epoch_s\":1796169600,\"uptime_s\":1x}"};
+    for(auto text:invalid)assert(!parseBootAnchor(text,epoch,uptime));
     assert(parseUtc("1970-01-01T00:00:00Z")==0); // unsupported historical range
     assert(parseUtc("2026-12-02T00:00:00Z")==1796169600);
     assert(parseUtc("2024-02-29T23:59:59Z")==1709251199);

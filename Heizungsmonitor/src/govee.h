@@ -17,9 +17,9 @@ public:
         scan = NimBLEDevice::getScan();
         scan->setMaxResults(0);
         scan->setActiveScan(true);
-        scan->setInterval(320);
+        scan->setInterval(100);
         // Leave airtime for the dashboard on the ESP32's shared 2.4 GHz radio.
-        scan->setWindow(30);
+        scan->setWindow(25);
         scan->setAdvertisedDeviceCallbacks(this, true);
         tick();
         return initialized.load();
@@ -27,12 +27,6 @@ public:
 
     void tick() {
         const uint32_t now=millis();
-        // After identity discovery, readings arrive in manufacturer adverts.
-        // Preserve the address caches and avoid further active scan requests.
-        if(scan&&!passive&&readingCount.load()){
-            scan->stop();scan->setActiveScan(false);passive=true;hasAttempted=false;
-            Serial.println("Govee: Identitaet bekannt, passiver BLE-Empfang.");
-        }
         if (!scan || (hasAttempted && now-lastAttempt<5000)) return;
         const bool active=scan->isScanning();
         const bool silent=now-lastPacketAt.load()>45000 && now-lastAttempt>45000;
@@ -71,7 +65,6 @@ private:
     std::atomic<unsigned> packetCount{0}, readingCount{0};
     uint32_t lastAttempt = 0;
     bool hasAttempted = false;
-    bool passive = false;
     std::atomic<bool> initialized{false};
     std::atomic<uint32_t> rejectedAt{0};
     std::string classicAddress, compactAddress;

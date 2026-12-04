@@ -8,6 +8,24 @@
 
 namespace archive_view {
 constexpr uint32_t magic=0x48564931, version=1, daySeconds=86400;
+inline bool parseBootAnchor(const char* json,uint32_t& epoch,uint32_t& uptime){
+    auto space=[](char c){return c==' '||c=='\t'||c=='\r'||c=='\n';};
+    auto number=[&](const char* key,uint32_t& value){
+        const char* p=std::strstr(json,key);if(!p)return false;
+        p+=std::strlen(key);
+        while(space(*p))++p;
+        if(*p++!=':')return false;
+        while(space(*p))++p;
+        if(*p<'0'||*p>'9')return false;
+        char* end=nullptr;const auto n=std::strtoull(p,&end,10);
+        if(n>UINT32_MAX||end==p)return false;
+        while(space(*end))++end;
+        if(*end!=','&&*end!='}')return false;
+        value=uint32_t(n);return true;
+    };
+    return number("\"utc_epoch_s\"",epoch)&&number("\"uptime_s\"",uptime)&&
+        epoch>=1704067200&&uptime<epoch&&epoch-uptime>=1704067200;
+}
 struct Stats {
     double sum=0, positive=0;
     uint32_t count=0, firstAt=0, lastAt=0, resets=0, flags=0,maxGap=0;

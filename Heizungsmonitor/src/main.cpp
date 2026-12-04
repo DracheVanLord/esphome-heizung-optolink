@@ -354,10 +354,9 @@ void setup() {
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
     // Keep the default modem sleep: this SDK's NimBLE coexistence requires it.
-    // The default fast scan stops at the first matching SSID. In a home with
-    // repeaters, inspect every channel and prefer the strongest matching AP.
-    WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
-    WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+    // Restore the pre-update association policy for the controlled regression
+    // comparison. A stronger RSSI alone did not establish a working LAN path.
+    WiFi.setScanMethod(WIFI_FAST_SCAN);
     WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info){wifiLastReason=info.wifi_sta_disconnected.reason;++wifiLosses;wifiSocketReset=true;}, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     WiFi.setAutoReconnect(true);
     WiFi.setHostname("heizungsmonitor");
@@ -373,14 +372,11 @@ void setup() {
     if (xTaskCreate(collectTask,"messungen",4096,nullptr,2,nullptr)!=pdPASS ||
         xTaskCreate(writeTask,"sd-writer",4096,nullptr,1,nullptr)!=pdPASS) ESP.restart();
     if(xTaskCreatePinnedToCore([](void*){
-        // Let the initial all-channel Wi-Fi scan finish before sharing the
-        // radio with BLE. The loop, acquisition and SD writer keep running.
-        const uint32_t waiting=millis();
-        while(WIFI_SSID[0]&&WiFi.status()!=WL_CONNECTED&&millis()-waiting<8000)vTaskDelay(pdMS_TO_TICKS(100));
+        // Use the pre-update BLE initialization order for this comparison.
         Serial.println(govee.begin() ? "Bluetooth-Scan gestartet." : "Bluetooth-Scan fehlgeschlagen.");
         bleStartFinished=true;
         for(;;){govee.tick();vTaskDelay(pdMS_TO_TICKS(1000));}
-    },"govee-scan",4096,nullptr,1,nullptr,0)!=pdPASS) {
+    },"govee-scan",6144,nullptr,1,nullptr,0)!=pdPASS) {
         bleStartFinished=true;
         noteEvent("BLE-Start: zu wenig RAM","ble_start_failed",1);
     }
@@ -392,6 +388,7 @@ void loop() {
     tickStationAnnouncement();
     tickGatewayProbe();
     tickTcpSnapshot();
+    archive_view::tick();
     const uint32_t loopAt = millis();
     if (lastLoopAt) maxLoopPauseMs = std::max(maxLoopPauseMs, uint32_t(loopAt - lastLoopAt));
     lastLoopAt = loopAt;
@@ -422,7 +419,7 @@ void loop() {
             WiFi.begin(WIFI_SSID,WIFI_PASSWORD);WiFi.setAutoReconnect(true);
             lastAttempt=millis();reconnectWaiting=false;Serial.println("HM-NET RECONNECT STARTED");
         }
-        if(!reconnectWaiting)preferNearbyAccessPoint(lastAttempt);
+        // Use the SDK reconnect path; no proactive AP handover by RSSI.
         // A fast disconnect/reconnect can finish between two loop iterations.
         // Recreate listeners even if the sampled Wi-Fi status stayed connected.
         if(wifiSocketReset.exchange(false)&&online){

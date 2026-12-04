@@ -16,7 +16,9 @@ void tickTcpSnapshot(){
             tcpSnapshot.active,tcpSnapshot.waiting,tcpSnapshot.listening,(unsigned long)tcpSnapshot.queuedBytes,
             tcpSnapshot.states[SYN_RCVD],tcpSnapshot.states[ESTABLISHED],tcpSnapshot.states[CLOSE_WAIT],
             tcpSnapshot.states[FIN_WAIT_1]+tcpSnapshot.states[FIN_WAIT_2],unsigned(uxTaskGetStackHighWaterMark(nullptr)));
-        for(const char* name:{"govee-scan","sd-view","sd-writer","messungen"}){
+        // The archive task is short-lived; never retain its TCB across a
+        // concurrent deletion. It reports its own watermark before exit.
+        for(const char* name:{"govee-scan","sd-writer","messungen"}){
             const auto task=xTaskGetHandle(name);
             if(task)Serial.printf("Netzspeicher: Task=%s kleinster freier Stack=%u Bytes\n",name,unsigned(uxTaskGetStackHighWaterMark(task)));
         }

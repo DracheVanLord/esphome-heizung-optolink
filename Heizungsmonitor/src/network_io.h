@@ -13,7 +13,7 @@ char dashboardJsonBuffer[4096];
 uint32_t networkWriteAborts = 0;
 // Keep a stalled HTTP receiver from delaying other dashboard requests.
 // WebSocket writes use their independent 250 ms budget.
-constexpr uint32_t httpWriteTimeoutMs = 3500;
+constexpr uint32_t httpWriteTimeoutMs = 1000;
 
 void setSocketSendDeadline(int socket, uint32_t timeoutMs) {
     if(socket<0)return;
@@ -59,14 +59,8 @@ size_t boundedTcpWrite(WiFiClient& client, const uint8_t* data, size_t length,
 }
 
 class BoundedWebServer : public WebServer {
-    bool reusable=false,writingHeader=false;
-    unsigned requests=0;
-    void releaseClient(){
-        _currentClient.stop();_currentClient=WiFiClient();_currentStatus=HC_NONE;
-        _currentUpload.reset();_currentRaw.reset();reusable=false;writingHeader=false;requests=0;
-    }
 public:
-    explicit BoundedWebServer(int port=80):WebServer(port){_server=WiFiServer(port,1);}
+    using WebServer::WebServer;
     void handleClient() override {
         // Accept before the base parser so even a newly accepted connection
         // gets a millisecond Stream timeout. WiFiClient::setTimeout uses
@@ -74,33 +68,18 @@ public:
         if (_currentStatus == HC_NONE) {
             _currentClient = _server.available();
             if (!_currentClient) { if (_nullDelay) delay(1); return; }
-            _currentClient.setNoDelay(true);
             _currentStatus = HC_WAIT_READ;
             _statusChange = millis();
-            requests=0;
         }
         // Browsers may preconnect without sending headers. The base server's
         // five-second wait otherwise holds up real requests and receive RAM.
         if(_currentStatus==HC_WAIT_READ&&!_currentClient.available()&&uint32_t(millis()-_statusChange)>=250){
-            closeIncompleteClient(_currentClient);releaseClient();return;
+            closeIncompleteClient(_currentClient);_currentClient=WiFiClient();_currentStatus=HC_NONE;return;
         }
-        if(!_currentClient.connected()){releaseClient();return;}
-        if(!_currentClient.available()){if(_nullDelay)delay(1);return;}
         static_cast<Stream&>(_currentClient).setTimeout(250);
-        reusable=false;writingHeader=false;
-        if(_parseRequest(_currentClient)){
-            String connection=header("Connection");connection.toLowerCase();
-            // Reuse only bodyless HTTP/1.1 GETs. The SDK parser, routing and
-            // all existing authorization checks still handle every request.
-            reusable=_currentVersion==1&&_currentMethod==HTTP_GET&&!_clientContentLength&&
-                connection.indexOf("close")<0&&++requests<64;
-            writingHeader=true;_contentLength=CONTENT_LENGTH_NOT_SET;
-            _handleRequest();
-        }
-        _currentUpload.reset();_currentRaw.reset();
-        if(reusable&&_currentClient.connected()){
-            _currentStatus=HC_WAIT_READ;_statusChange=millis();
-        }else releaseClient();
+        // Restore the SDK's original one-response lifecycle. The experimental
+        // keep-alive parser replacement did not pass the stability comparison.
+        WebServer::handleClient();
     }
     // Arduino's chunk footer bypasses its virtual writer. Keep every byte of
     // our streamed responses on the same bounded socket path.
@@ -115,12 +94,6 @@ public:
     void sendContent(const char* data) {sendContent(data,strlen(data));}
 protected:
     size_t _currentClientWrite(const char* data, size_t length) override {
-        if(writingHeader){
-            writingHeader=false;
-            return writeReusableHttpHeader(data,length,reusable,[this](const char* bytes,size_t count){
-                return boundedTcpWrite(_currentClient,reinterpret_cast<const uint8_t*>(bytes),count,httpWriteTimeoutMs);
-            });
-        }
         return boundedTcpWrite(_currentClient, reinterpret_cast<const uint8_t*>(data), length, httpWriteTimeoutMs);
     }
     size_t _currentClientWrite_P(PGM_P data, size_t length) override {
