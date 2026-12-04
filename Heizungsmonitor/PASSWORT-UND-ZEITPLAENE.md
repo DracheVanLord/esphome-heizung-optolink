@@ -79,3 +79,11 @@ Der lokale Windows-Dialog zur verdeckten Passwortvergabe ist gestartet. Das Pass
 ### Passwortvergabe und Persistenz am selben Hardwaretermin
 
 Der Besitzer hat sein Passwort im lokalen Dialog selbst vergeben. Anschließend wurde ausschließlich der Konfigurationsstatus geprüft (kein Lesen von Passwort oder Prüfwert). Nach einem kontrollierten Neustart bestätigen USB-Status und Web-API weiterhin die gespeicherte Passwortkonfiguration ohne Speicherfehler. Version 2.4.0, SD-Einbindung und Fühlerkorrekturen sind ebenfalls erhalten. Die erste Browser-Anmeldung durch den Besitzer sowie authentifizierte Sitzungs-/CSRF-/Lockout- und Recovery-Tests bleiben offen.
+
+### Webserver-Korrektur 2.4.1 am 04.12.2026
+
+Bei der Prüfung brachen große Seitenantworten ab; zeitweise war der ESP trotz laufender Aufzeichnung nicht im LAN erreichbar. Gemessener WLAN-Pegel im aktuellen Aufbau: etwa −76 bis −80 dBm. Eine ausschließlich durch den Webserver verursachte Funkunterbrechung wurde nicht nachgewiesen.
+
+Große feste Antworten über 32 KiB erhalten nun 15 statt 5 Sekunden Gesamtfrist. Einzelne HTTP-Schreibvorgänge erhalten 2,5 statt 1 Sekunde; WebSocket-Schreibvorgänge behalten ihre eigene 250-ms-Frist. Abgebrochene feste Antworten schließen den gemeinsamen Socket ausdrücklich. Alle Fristen bleiben begrenzt. Der private Build bestand und wurde ausschließlich in die App-Partition geschrieben, mit bestätigtem Flash-Hash.
+
+Nach der abschließenden Korrektur wurden zwei gzip-Seitenantworten vollständig geladen und jeweils auf 140.647 Bytes entpackt (2,23 und 3,29 Sekunden). System- und Passwortstatus waren davor und danach erreichbar; kein zusätzlicher Neustart während dieser Abrufe. Version 2.4.1, Passwort konfiguriert ohne Speicherfehler, SD bereit. Das bestätigt diese beiden Abrufe, noch keinen längeren stabilen Betrieb am späteren Standort. Keine Heizungsänderungen oder SD-Formatierung ausgeführt.

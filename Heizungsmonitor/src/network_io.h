@@ -6,7 +6,9 @@
 #include "network_write.h"
 
 uint32_t networkWriteAborts = 0;
-constexpr uint32_t httpWriteTimeoutMs = 1000;
+// Allow a TCP retransmission on the weak radio link; WebSocket writes keep
+// their independent 250 ms budget. No write can wait without a deadline.
+constexpr uint32_t httpWriteTimeoutMs = 2500;
 
 // Arduino 2.0.17 WiFiClient::write can wait repeatedly inside a single call.
 // Use nonblocking socket sends so our deadline also covers that inner wait.
