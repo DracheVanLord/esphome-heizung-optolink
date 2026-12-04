@@ -20,20 +20,31 @@ bool controlSample(const ControlSpec& spec,float& value,uint32_t& at) {
     at=0;return false;
 }
 void controlStatus() {
-    String json="{\"writes_enabled\":false,\"mode\":\"simulation_only\",\"controls\":[";
-    for(size_t i=0;i<sizeof(controlSpecs)/sizeof(controlSpecs[0]);++i){
-        const auto& spec=controlSpecs[i];float current=0;uint32_t at=0;
-        const bool valid=controlSample(spec,current,at);
-        if(i)json+=',';
+    constexpr size_t count=sizeof(controlSpecs)/sizeof(controlSpecs[0]);
+    struct Sample {float value;uint32_t at;bool valid;} samples[count]{};
+    for(size_t i=0;i<count;++i)samples[i].valid=controlSample(controlSpecs[i],samples[i].value,samples[i].at);
+    // Two passes over the same small snapshot avoid a large growing String
+    // and a second full copy just to append the closing JSON delimiter.
+    char block[768];size_t used=0,length=0;
+    for(unsigned pass=0;pass<2;++pass){
+      auto emit=[&](const char* text){const size_t n=strlen(text);if(!pass){length+=n;return;}
+        if(used+n>sizeof block){server.sendContent(block,used);used=0;}
+        memcpy(block+used,text,n);used+=n;};
+      emit("{\"writes_enabled\":false,\"mode\":\"simulation_only\",\"controls\":[");
+      for(size_t i=0;i<count;++i){
+        const auto& spec=controlSpecs[i];const auto& sample=samples[i];
         char part[360],v[32]="null";
-        if(valid)snprintf(v,sizeof v,"%.4f",current);
-        snprintf(part,sizeof part,"{\"key\":\"%s\",\"name\":\"%s\",\"unit\":\"%s\",\"address\":\"0x%04X\","
+        if(sample.valid)snprintf(v,sizeof v,"%.4f",sample.value);
+        snprintf(part,sizeof part,"%s{\"key\":\"%s\",\"name\":\"%s\",\"unit\":\"%s\",\"address\":\"0x%04X\","
             "\"minimum\":%.1f,\"maximum\":%.1f,\"step\":%.1f,\"expert\":%s,\"value\":%s,\"at\":%lu}",
-            spec.key,spec.name,spec.unit,spec.address,spec.minimumTenths/10.,spec.maximumTenths/10.,spec.stepTenths/10.,
-            spec.expert?"true":"false",v,(unsigned long)at);
-        json+=part;
+            i?",":"",spec.key,spec.name,spec.unit,spec.address,spec.minimumTenths/10.,spec.maximumTenths/10.,spec.stepTenths/10.,
+            spec.expert?"true":"false",v,(unsigned long)sample.at);
+        emit(part);
+      }
+      emit("]}");
+      if(!pass){server.sendHeader("Cache-Control","no-store");server.setContentLength(length);server.send(200,"application/json; charset=utf-8","");}
     }
-    server.sendHeader("Cache-Control","no-store");server.send(200,"application/json; charset=utf-8",json+"]}");
+    if(used)server.sendContent(block,used);
 }
 void controlPreview() {
     if(!controlPostAllowed())return;

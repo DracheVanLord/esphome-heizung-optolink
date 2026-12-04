@@ -1,6 +1,6 @@
 # Vorbereitung 2.4.0 – Anmeldung und Wochenprogramme
 
-Stand 04.12.2026. **Version 2.5.0 ist auf dem ESP installiert.** Das verschobene USB-Update wurde beim erneuten Anschließen durchgeführt; das vom Besitzer lokal vergebene Passwort war anschließend konfiguriert und blieb über Updates erhalten. Die erste Besitzer-Anmeldung im Browser und weitere Feldtests bleiben offen. Die Fassung bleibt eine Entwicklungsversion ohne Freigabe für Heizungsänderungen. Die folgenden Protokolle beschreiben die jeweiligen früheren Teststände; ab 2.5 wird die zusätzliche WLAN-Hintergrundsuche aus 2.4.2 nicht mehr ausgeführt. [SD-Archiv und Öl-Schätzung](SD-ARCHIV.md).
+Stand 04.12.2026. **Version 2.5.1 ist auf dem ESP installiert.** Das verschobene USB-Update wurde beim erneuten Anschließen durchgeführt; das vom Besitzer lokal vergebene Passwort war anschließend konfiguriert und blieb über Updates erhalten. Die erste Besitzer-Anmeldung im Browser und weitere Feldtests bleiben offen. Die Fassung bleibt eine Entwicklungsversion ohne Freigabe für Heizungsänderungen. Die folgenden Protokolle beschreiben die jeweiligen früheren Teststände. 2.5.0 setzte die zusätzliche WLAN-Hintergrundsuche aus; 2.5.1 verwendet wieder eine begrenzte Nachsuche mit größerem SDK-Zeitbudget und ausdrücklichem Scan-Abbruch. [SD-Archiv und Öl-Schätzung](SD-ARCHIV.md).
 
 ## Was im Quellcode umgesetzt ist
 

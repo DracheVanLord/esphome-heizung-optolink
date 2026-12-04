@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -45,6 +46,22 @@ inline void merge(Stats& a,const Stats& b,bool runtime=false) {
 }
 struct Row {uint32_t t;float value;uint16_t key,flags;};
 static_assert(sizeof(Row)==12,"Archive row wire format");
+// Reconstruct counters one hour at a time instead of reserving a complete
+// day's samples. Overflow is explicit; original measurements remain on SD.
+template<size_t Capacity> struct CounterHour {
+    Row rows[Capacity];size_t used=0;bool overflow=false;
+    void add(Row row){
+        if(used==Capacity){overflow=true;return;}
+        row.flags=used;rows[used++]=row;
+    }
+    Stats finish(bool runtime){
+        std::sort(rows,rows+used,[](const Row& a,const Row& b){return a.t<b.t||(a.t==b.t&&a.flags<b.flags);});
+        Stats out;
+        for(size_t i=0;i<used;++i)if(i+1==used||rows[i+1].t!=rows[i].t)out.add(rows[i].t,rows[i].value,runtime);
+        if(overflow)out.flags|=1;
+        return out;
+    }
+};
 struct Bounds {uint32_t first=UINT32_MAX,end=0;};
 struct Header {
     uint32_t signature=0,format=version,day=0,keys=0,sourceBytes=0,rows=0;

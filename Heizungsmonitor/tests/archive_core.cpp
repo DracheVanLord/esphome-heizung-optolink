@@ -20,5 +20,19 @@ int main(){
     hours.add(3760,110,true);assert(hours.positive==1&&(hours.flags&2));
     Stats unordered;unordered.add(100,1);unordered.add(90,2);assert(unordered.flags&1);
     Stats a,b;a.add(1,10);a.add(2,20);b.add(3,30);merge(a,b);assert(std::abs(a.sum/a.count-20)<1e-12);
+    CounterHour<8> batch;
+    batch.add({200,4,0,0});batch.add({100,10,0,0});batch.add({150,13,0,0});
+    batch.add({200,2,0,0});batch.add({250,5,0,0});
+    auto chronological=batch.finish(false);
+    assert(chronological.count==4&&chronological.first==10&&chronological.last==5);
+    assert(chronological.positive==6&&chronological.resets==1&&!chronological.flags);
+    CounterHour<1> dense;dense.add({100,1,0,0});dense.add({200,2,0,0});
+    assert(dense.finish(false).flags&1);
+    CounterHour<4> runtimeBatch;runtimeBatch.add({3700,101,0,0});runtimeBatch.add({100,100,0,0});runtimeBatch.add({3760,110,0,0});
+    auto checked=runtimeBatch.finish(true);assert(checked.positive==1&&(checked.flags&2));
+    CounterHour<2> following;following.add({4000,102,0,0});following.add({5000,103,0,0});
+    auto followingStats=following.finish(false);Stats joined;
+    merge(joined,chronological);merge(joined,followingStats);
+    assert(joined.positive==104&&joined.resets==1);
     return 0;
 }

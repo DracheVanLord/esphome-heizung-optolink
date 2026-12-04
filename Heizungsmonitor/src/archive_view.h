@@ -19,6 +19,12 @@ std::vector<BootSource> boots;
 std::map<uint32_t,uint32_t> bootHashes;
 std::map<uint32_t,uint32_t> daySizes;
 std::atomic<bool> manifestReady{false};
+uint32_t readingDay=0; // Protected by diskLock; HTTP handlers are serialized.
+struct CacheReader {
+    uint32_t day=0;
+    void hold(uint32_t value){day=value;readingDay=value;}
+    ~CacheReader(){DiskGuard guard;if(day&&readingDay==day)readingDay=0;}
+};
 uint32_t bootHash(uint32_t day){DiskGuard guard;auto i=bootHashes.find(day);return i==bootHashes.end()?0:i->second;}
 void scanBoots(){
     File directory;std::vector<BootSource> found,candidates;std::set<uint32_t> anchors;std::map<uint32_t,uint32_t> hashes,dates;
@@ -198,26 +204,35 @@ bool build(uint32_t day){
         }
     }
     if(!flush()||!saveHour())return false;
-    // Reconstructed start measurements are appended after UTC rows. Sort only
-    // the three small counter columns before calculating their exact totals.
-    for(unsigned key=0;key<heatingMetricCount;++key){const int counter=counterIndex(key);if(counter<0||!h.counterRows[counter])continue;
-        bool unordered=false;for(unsigned p=0;p<3;++p)unordered|=bool(parts[key*3+p].flags&1);
-        if(!unordered)continue;
-        const size_t count=h.counterRows[counter];if(count>4096){for(unsigned p=0;p<3;++p)parts[key*3+p].flags|=1;continue;}
-        auto sorted=std::unique_ptr<Row[]>(new(std::nothrow) Row[count]);if(!sorted)return false;
-        size_t usedRows=0;Row rows[64];
-        for(uint32_t offset=0;offset<h.rows;){const size_t n=std::min(uint32_t(64),h.rows-offset);
-            if(!readAt(cache,rowsOffset+size_t(offset)*sizeof(Row),rows,n*sizeof(Row)))return false;
-            for(size_t i=0;i<n;++i)if(rows[i].key==key){if(usedRows>=count)return false;sorted[usedRows]=rows[i];sorted[usedRows].flags=usedRows;++usedRows;}offset+=n;
-        }
-        if(usedRows!=count)return false;
-        std::sort(sorted.get(),sorted.get()+count,[](const Row& a,const Row& b){return a.t<b.t||(a.t==b.t&&a.flags<b.flags);});
-        Stats hours[24]{};for(unsigned p=0;p<3;++p)parts[key*3+p]=Stats{};
-        for(size_t i=0;i<count;++i){if(i+1<count&&sorted[i+1].t==sorted[i].t)continue;const auto& r=sorted[i];const unsigned hour=(r.t-day)/3600,part=hour<22?0:hour-21;
-            hours[hour].add(r.t,r.value,runtimeKey(key));parts[key*3+part].add(r.t,r.value,runtimeKey(key));}
-        if(!writeAt(cache,statsOffset+key*24*sizeof(Stats),hours,sizeof hours))return false;
-    }
     if(!writeAt(cache,partsOffset,parts.get(),keyCount*3*sizeof(Stats)))return false;
+    // The full-day counter sort must not overlap both large statistics arrays
+    // in RAM: Wi-Fi still needs receive/transmit buffers during indexing.
+    hourly.reset();parts.reset();
+    // Reconstructed start measurements follow UTC rows. A full-day sort used
+    // up to 48 KiB and could starve the Wi-Fi stack. Rebuild only unordered
+    // counters in bounded hourly batches (3 KiB scratch), with explicit flags
+    // if an unusually dense hour exceeds the supported batch size.
+    for(unsigned key=0;key<heatingMetricCount;++key){const int counter=counterIndex(key);if(counter<0||!h.counterRows[counter])continue;
+        Stats counterParts[3]{};
+        if(!readAt(cache,partsOffset+key*3*sizeof(Stats),counterParts,sizeof counterParts))return false;
+        bool unordered=false;for(const auto& part:counterParts)unordered|=bool(part.flags&1);
+        if(!unordered)continue;
+        auto sorted=std::unique_ptr<CounterHour<256>>(new(std::nothrow) CounterHour<256>);if(!sorted)return false;
+        Stats hours[24]{};std::fill(std::begin(counterParts),std::end(counterParts),Stats{});Row rows[64];
+        for(unsigned hour=0;hour<24;++hour){
+            sorted->used=0;sorted->overflow=false;
+            const auto bounds=h.hours[hour];if(bounds.first==UINT32_MAX)continue;
+            for(uint32_t offset=bounds.first;offset<bounds.end;){const size_t n=std::min(uint32_t(64),bounds.end-offset);
+                if(!readAt(cache,rowsOffset+size_t(offset)*sizeof(Row),rows,n*sizeof(Row)))return false;
+                for(size_t i=0;i<n;++i)if(rows[i].key==key&&rows[i].t>=day+hour*3600&&rows[i].t<day+(hour+1)*3600)sorted->add(rows[i]);
+                offset+=n;
+            }
+            hours[hour]=sorted->finish(runtimeKey(key));
+            merge(counterParts[hour<22?0:hour-21],hours[hour],runtimeKey(key));
+        }
+        if(!writeAt(cache,statsOffset+key*24*sizeof(Stats),hours,sizeof hours))return false;
+        if(!writeAt(cache,partsOffset+key*3*sizeof(Stats),counterParts,sizeof counterParts))return false;
+    }
     h.sourceBytes=size;h.resumeBytes=complete;h.signature=magic;
     if(!writeAt(cache,0,&h,sizeof h))return false;
     {DiskGuard guard;cache.flush();cache.close();source.close();}
@@ -228,7 +243,10 @@ void worker(void*){
     for(;;){
         if(!manifestReady||archiveManifestDirty)scanBoots();
         if(xQueueReceive(jobs,&day,pdMS_TO_TICKS(1000))!=pdTRUE)continue;
-        {DiskGuard guard;if(sdMaintenance||!sdReady){failedDay=day;}else{activeDay=day;archiveIndexBusy=true;}}
+        for(;;){bool wait=false;
+            {DiskGuard guard;if(sdMaintenance||!sdReady){failedDay=day;}else if(readingDay==day)wait=true;else{activeDay=day;archiveIndexBusy=true;}}
+            if(!wait)break;vTaskDelay(pdMS_TO_TICKS(5));
+        }
         if(activeDay==day){const bool ok=build(day);failedDay=ok?0:day;}
         {DiskGuard guard;activeDay=0;archiveIndexBusy=false;}
         portENTER_CRITICAL(&queueLock);for(auto& q:queued)if(q==day)q=0;portEXIT_CRITICAL(&queueLock);
@@ -248,7 +266,7 @@ bool parameter(const char* name,uint32_t& number,uint32_t minimum,uint32_t maxim
     const String s=server.arg(name);char* end=nullptr;number=strtoul(s.c_str(),&end,10);
     return s.length()&&end&&!*end&&s==String(number)&&number>=minimum&&number<=maximum;
 }
-bool openReady(uint32_t& day,Header& h,File& cache){
+bool openReady(uint32_t& day,Header& h,File& cache,CacheReader& reader){
     if(!parameter("day",day,1704067200,4102358400)||day%daySeconds){server.send(400,"text/plain","UTC-Tag ungueltig");return false;}
     if(!manifestReady){server.send(202,"application/json","{\"preparing\":true,\"read\":0,\"bytes\":0}");return false;}
     uint32_t size=0;
@@ -263,7 +281,7 @@ bool openReady(uint32_t& day,Header& h,File& cache){
             if(!source&&!bootHash(day)){server.send(404,"application/json","{\"missing\":true}");return false;}size=source?source.size():0;
             source.close();
         }
-        if(activeDay!=day)cache=SD.open(cachePath(day),FILE_READ);
+        if(activeDay!=day){reader.hold(day);cache=SD.open(cachePath(day),FILE_READ);}
     }
     if(cache&&readAt(cache,0,&h,sizeof h)&&valid(h,cache,day)&&h.sourceBytes==size&&h.bootHash==bootHash(day)){
         if((server.hasArg("version")&&server.arg("version")!=String(h.sourceBytes))||(server.hasArg("boot")&&server.arg("boot")!=String(h.bootHash))){server.send(409,"text/plain","Index geaendert");return false;}
@@ -310,30 +328,32 @@ bool partial(File& cache,const Header& h,unsigned key,unsigned hour,uint32_t fro
         for(size_t i=0;i<sortedCount;++i)if(i+1==sortedCount||sorted[i+1].t!=sorted[i].t)out.add(sorted[i].t,sorted[i].value,runtimeKey(key));}
     return true;
 }
-void meta(){uint32_t day;Header h;File f;if(!openReady(day,h,f))return;
+void meta(){uint32_t day;Header h;CacheReader reader;File f;if(!openReady(day,h,f,reader))return;
     String s="{\"version\":1,\"bytes\":"+String(h.sourceBytes)+",\"bootHash\":"+String(h.bootHash)+",\"rows\":"+String(h.rows)+",\"keys\":[";
     for(unsigned k=0;k<keyCount;++k){if(k)s+=',';s+='"';s+=keyName(k);s+='"';}s+="],\"hours\":[";
     for(unsigned hour=0;hour<24;++hour){if(hour)s+=',';s+='[';s+=String(h.hours[hour].first);s+=',';s+=String(h.hours[hour].end);s+=']';}s+="]}";
     server.sendHeader("Cache-Control","no-store");server.send(200,"application/json",s);
 }
-void summary(){uint32_t day,from,until;Header h;File f;if(!range(from,until)||!openReady(day,h,f))return;
-    JsonStream json;json.add("[");bool comma=false;Stats hours[24];
+void summary(){uint32_t day,from,until;Header h;CacheReader reader;File f;if(!range(from,until)||!openReady(day,h,f,reader))return;
+    String json;
+    if(!json.reserve(1000)){server.send(503,"text/plain","Nicht genug Speicher fuer Zaehlerantwort");return;}
+    json='[';bool comma=false;Stats hours[24];
     for(unsigned k=0;k<heatingMetricCount;++k){const auto a=heatingMetrics[k].address;if(a!=0x088A&&a!=0x08A7&&a!=0x7574)continue;
-        if(!readHours(f,k,hours))return;
+        if(!readHours(f,k,hours)){server.send(503,"text/plain","Zaehlerindex konnte nicht gelesen werden");return;}
         Stats values,before;
         for(unsigned hour=0;hour<24;++hour){const auto& s=hours[hour];if(!s.count)continue;const uint32_t begin=day+hour*3600,end=begin+3600;
             if(end<=from){before=Stats{};before.add(s.lastAt,s.last);}
             else if(begin>=from&&end<=until)merge(values,s,runtimeKey(k));
-            else if(begin<until&&!partial(f,h,k,hour,from,until,values,&before))return;
+            else if(begin<until&&!partial(f,h,k,hour,from,until,values,&before)){server.send(503,"text/plain","Zaehlerabschnitt nicht lesbar");return;}
         }
         if(values.count&&values.firstAt==from){before=Stats{};before.add(values.firstAt,values.first);}
         char part[320];snprintf(part,sizeof part,"%s[\"0x%04X\",[%lu,%.12g],[%lu,%lu,%.12g,%lu,%.12g,%.12g,%lu,%lu]]",comma?",":"",a,
             (unsigned long)before.lastAt,double(before.last),(unsigned long)values.count,(unsigned long)values.firstAt,double(values.first),
             (unsigned long)values.lastAt,double(values.last),values.positive,(unsigned long)values.resets,(unsigned long)values.flags);
-        json.add(part);comma=true;
-    }json.add("]");
+        if(!json.concat(part)){server.send(503,"text/plain","Zaehlerantwort nicht vollstaendig");return;}comma=true;
+    }json+=']';server.send(200,"application/json",json);
 }
-void raw(){uint32_t day,cursor;Header h;File f;if(!parameter("cursor",cursor,0,UINT32_MAX)){server.send(400,"text/plain","Cursor ungueltig");return;}if(!openReady(day,h,f))return;
+void raw(){uint32_t day,cursor;Header h;CacheReader reader;File f;if(!parameter("cursor",cursor,0,UINT32_MAX)){server.send(400,"text/plain","Cursor ungueltig");return;}if(!openReady(day,h,f,reader))return;
     if(cursor>h.rows){server.send(409,"text/plain","Index geaendert");return;}
     const uint32_t end=std::min(h.rows,cursor+512);
     server.sendHeader("X-Next-Cursor",String(end));server.sendHeader("X-Source-Bytes",String(h.sourceBytes));
@@ -347,7 +367,7 @@ void raw(){uint32_t day,cursor;Header h;File f;if(!parameter("cursor",cursor,0,U
         if(used)server.sendContent(reinterpret_cast<char*>(rows),used*sizeof(Row));at+=n;esp_task_wdt_reset();
     }if(filtered)server.sendContent("");
 }
-void bins(){uint32_t day,from,until;Header h;File f;if(!range(from,until)||!openReady(day,h,f))return;
+void bins(){uint32_t day,from,until;Header h;CacheReader reader;File f;if(!range(from,until)||!openReady(day,h,f,reader))return;
     const bool coarse=server.arg("coarse")=="1";
     server.sendHeader("Cache-Control","private, max-age=86400");
     JsonStream json;json.add("[");bool comma=false;Stats hours[24];

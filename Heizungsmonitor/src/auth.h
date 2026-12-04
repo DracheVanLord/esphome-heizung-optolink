@@ -163,7 +163,7 @@ void authTick(){
             }
             if(!valid || !authStartJob("",password,false,true,true))Serial.println("HM-AUTH ERROR SET");
             mbedtls_platform_zeroize(password,sizeof password);
-        }
+        }else if(!discard)handleNetworkUsbCommand(line);
         mbedtls_platform_zeroize(line,sizeof line);used=0;discard=false;
     }
 }

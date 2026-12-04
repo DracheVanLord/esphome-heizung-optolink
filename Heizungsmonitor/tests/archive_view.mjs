@@ -42,9 +42,11 @@ const nodes=new Map();
 const context=vm.createContext({
   archiveRequest:null,archiveTimer:null,archive:new Map(),archivedRoomRows:[],allTimeStart:0,daySeconds:86400,
   rangeTotals:null,totalsLoading:true,totalsError:'',oilStarted:true,lastWindow:'',AbortController,Math,Date,
+  roomArchiveController:null,oilHistoryController:null,
   selectionToken:()=>selected,chartWindow:()=>window,archiveDaysList:async()=>[0],
   periodSummary:async()=>selected==='old'?oldSummary:{marker:'new'},
   loadViewDay:async()=>curve,draw(){},renderPeriodTotals(){},setTimeout(){return 1;},
+  loadRoomArchive(){},
   el(id){if(!nodes.has(id))nodes.set(id,{});return nodes.get(id);}
 });
 vm.runInContext(slice('async function loadArchive(){','function scheduleArchive(){'),context);
@@ -55,6 +57,12 @@ assert.equal(context.archive.size,0,'totals are displayed before the curves fini
 curveResolve({marker:'new curves'});await latest;
 oldSummaryResolve({marker:'old'});await old;
 assert.equal(context.rangeTotals.token,'new');assert.equal(context.archive.get(0).marker,'new curves');
+context.archiveRequest=null;context.rangeTotals=null;context.archive=new Map();
+context.periodSummary=async()=>{throw Error('Counter request interrupted');};
+context.loadViewDay=async()=>({marker:'historical heating'});
+await context.loadArchive();
+assert.equal(context.archive.get(0).marker,'historical heating');
+assert.equal(context.totalsError,'Counter request interrupted');
 
 // Aborting a raw append cannot mutate the currently displayed Map in place.
 const existing={series:new Map([['room_temperature',new Map([[10,1]])]]),hourly:false,lo:0,hi:1,rows:1,version:1,bootHash:1};
@@ -99,4 +107,30 @@ const readyDay=vm.runInNewContext(slice('async function readyDay(','function mer
 assert.equal(await readyDay(day,new AbortController()),meta);assert.equal(metaReads,0);
 metaContext.inventoryVersions.set(day,{bytes:101,boot:1});
 assert.equal((await readyDay(day,new AbortController())).bytes,101);assert.equal(metaReads,1);
+
+const historical=new Map([[0,{hourly:true,series:new Map([['0x3906',new Map([
+  ['hour',{t:120,v:0,from:60,count:20,min:0,max:1,raw:false,edges:[[60,0],[120,0]]}],
+  ['edge',{t:90,v:1,from:90,count:1,min:1,max:1,raw:true,edges:[[90,1],[90,1]]}]
+])]])}]]);
+const historicContext={Map,archive:historical,archivedRoomRows:null,bootArchives:new Map(),daySeconds:86400,
+  utcDay:t=>Math.floor(t/86400)*86400,isStateKey:()=>true};
+const chartPoints=vm.runInNewContext(slice('function chartPoints(','async function archiveFetch(')+'chartPoints;',historicContext);
+const observed=chartPoints({archiveKey:'0x3906',kind:'binary',getPoints:()=>[[100,1]]},0,3600);
+assert.deepEqual(Array.from(observed,p=>p[0]),[60,90,120]);
+
+// A failing optional room backup cannot cancel or remove the heating archive.
+let roomAttempts=0;
+const roomContext={roomArchiveBusy:false,roomArchiveAttempt:0,roomArchiveController:null,archivedRoomRows:null,Date,AbortController,
+  readView:async()=>{roomAttempts++;throw Error('Room backup connection interrupted');},draw(){}};
+const loadRoomArchive=vm.runInNewContext(slice('async function loadRoomArchive(','async function loadArchive(){')+'loadRoomArchive;',roomContext);
+await loadRoomArchive();assert.equal(roomAttempts,1);assert.equal(roomContext.roomArchiveBusy,false);
+await loadRoomArchive();assert.equal(roomAttempts,1,'failed optional reads are throttled');
+
+const registered=[],catalogContext={series:registered,hardwareRows:[],
+  addSeries(name,unit,kind,archiveKey,getPoints,selected,interval){registered.push({name,kind,archiveKey,getPoints,selected,interval});}};
+const register=vm.runInNewContext(slice('function registerHardwareSeries(','function startLiveData()')+'registerHardwareSeries;',catalogContext);
+register([{id:3,name:'Kesseltemperatur',unit:'°C',address:'0x0802',interval:60}]);
+assert.equal(registered.length,1);register([]);assert.equal(registered.length,1);
+catalogContext.hardwareRows=[[10,7,44]];register([{id:7,name:'Kesseltemperatur',unit:'°C',address:'0x0802',interval:60}]);
+assert.equal(registered.length,1);assert.equal(registered[0].getPoints()[0][1],44);
 console.log('Archive: Berlin/DST days, cumulative deltas, oil persistence, totals-first rendering, cancellation and bounded read retries passed.');

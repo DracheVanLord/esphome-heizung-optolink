@@ -57,6 +57,7 @@ jobs:
           python tests/auth_audit.py
           node tests/dashboard.mjs
           node tests/dashboard_startup.mjs
+          node tests/dashboard_loader.mjs
           node tests/archive_view.mjs
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/archive_core.cpp -o /tmp/archive-core-test
           /tmp/archive-core-test

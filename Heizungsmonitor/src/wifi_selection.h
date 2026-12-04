@@ -18,13 +18,18 @@ void preferNearbyAccessPoint(uint32_t& lastAttempt) {
            (lastScanAt && uint32_t(now-lastScanAt)<60000) ||
            (lastSwitchAt && uint32_t(now-lastSwitchAt)<120000))return;
         lastScanAt=now;
-        scanning=WiFi.scanNetworks(true,false,false,120,0,WIFI_SSID)==WIFI_SCAN_RUNNING;
+        // Arduino derives its complete-scan deadline from this dwell budget.
+        // 120 ms gave only 2.4 seconds for all channels under BLE coexistence.
+        scanning=WiFi.scanNetworks(true,false,false,300,0,WIFI_SSID)==WIFI_SCAN_RUNNING;
         return;
     }
     const int count=WiFi.scanComplete();
     if(count==WIFI_SCAN_RUNNING){
         if(uint32_t(now-lastScanAt)>10000){esp_wifi_scan_stop();WiFi.scanDelete();scanning=false;}
         return;
+    }
+    if(count==WIFI_SCAN_FAILED){
+        esp_wifi_scan_stop();WiFi.scanDelete();scanning=false;return;
     }
     const int current=WiFi.RSSI();
     int best=-1,bestRssi=current;

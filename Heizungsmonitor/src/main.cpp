@@ -7,7 +7,6 @@
 #include <LittleFS.h>
 #include <esp_partition.h>
 #include <time.h>
-#include "dashboard.h"
 #include "dashboard_gzip.h"
 #include "coding_docs_generated.h"
 
@@ -36,6 +35,7 @@ HeatingReader uartReader(liveMetrics);
 std::atomic<int> offsets[2]{};
 std::atomic<uint32_t> collectorBeat{0}, writerBeat{0};
 std::atomic<uint32_t> wifiLosses{0};
+std::atomic<bool> wifiSocketReset{false};
 std::atomic<bool> bleStartFinished{false};
 bool pendingStartupSdProbe=false;
 uint32_t bootCount=0;
@@ -259,15 +259,17 @@ void sendRoom() {
     server.send(200, "application/json", json);
 }
 
+#include "network_probe.h"
 #include "auth.h"
 #include "operations.h"
 #include "control_api.h"
 #include "schedule_api.h"
+#include "wifi_selection.h"
 #include "archive_view.h"
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.5.0");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.5.1");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -310,8 +312,20 @@ void setup() {
             server.sendHeader("Content-Encoding", "gzip");
             sendBuffer(server, "text/html; charset=utf-8", reinterpret_cast<const char*>(DASHBOARD_GZIP), sizeof(DASHBOARD_GZIP));
         } else {
-            sendBuffer(server, "text/html; charset=utf-8", DASHBOARD, strlen(DASHBOARD));
+            sendBuffer(server, "text/html; charset=utf-8", DASHBOARD_SHELL, strlen(DASHBOARD_SHELL));
         }
+    });
+    server.on("/assets/dashboard",HTTP_GET,[]{
+        const String format=server.arg("format");
+        if(server.arg("v")!=DASHBOARD_APP_HASH || (format!="gzip"&&format!="raw")){server.send(404,"text/plain","Ansicht wurde aktualisiert. Bitte neu laden.");return;}
+        const auto* data=format=="gzip"?DASHBOARD_APP_GZIP:DASHBOARD_APP;
+        const size_t size=format=="gzip"?sizeof DASHBOARD_APP_GZIP:sizeof DASHBOARD_APP;
+        uint32_t part;
+        if(!archive_view::parameter("part",part,0,(size-1)/DASHBOARD_PART_BYTES)){server.send(400,"text/plain","Teil ungueltig");return;}
+        const size_t offset=size_t(part)*DASHBOARD_PART_BYTES;
+        server.sendHeader("Cache-Control","private, max-age=31536000, immutable");
+        server.sendHeader("X-Content-Type-Options","nosniff");
+        sendBuffer(server,"application/octet-stream",reinterpret_cast<const char*>(data+offset),std::min(DASHBOARD_PART_BYTES,size-offset));
     });
     server.on("/api/codes/docs",HTTP_GET,[]{
         server.sendHeader("Cache-Control","no-cache");
@@ -342,7 +356,7 @@ void setup() {
     // repeaters, inspect every channel and prefer the strongest matching AP.
     WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
     WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
-    WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t){++wifiLosses;}, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t){++wifiLosses;wifiSocketReset=true;}, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     WiFi.setAutoReconnect(true);
     WiFi.setHostname("heizungsmonitor");
     if (WIFI_SSID[0]) WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -357,6 +371,10 @@ void setup() {
     if (xTaskCreate(collectTask,"messungen",4096,nullptr,2,nullptr)!=pdPASS ||
         xTaskCreate(writeTask,"sd-writer",4096,nullptr,1,nullptr)!=pdPASS) ESP.restart();
     if(xTaskCreatePinnedToCore([](void*){
+        // Let the initial all-channel Wi-Fi scan finish before sharing the
+        // radio with BLE. The loop, acquisition and SD writer keep running.
+        const uint32_t waiting=millis();
+        while(WIFI_SSID[0]&&WiFi.status()!=WL_CONNECTED&&millis()-waiting<8000)vTaskDelay(pdMS_TO_TICKS(100));
         Serial.println(govee.begin() ? "Bluetooth-Scan gestartet." : "Bluetooth-Scan fehlgeschlagen.");
         bleStartFinished=true;
         for(;;){govee.tick();vTaskDelay(pdMS_TO_TICKS(1000));}
@@ -369,6 +387,7 @@ void setup() {
 
 void loop() {
     authTick();
+    tickGatewayProbe();
     const uint32_t loopAt = millis();
     if (lastLoopAt) maxLoopPauseMs = std::max(maxLoopPauseMs, uint32_t(loopAt - lastLoopAt));
     lastLoopAt = loopAt;
@@ -387,8 +406,24 @@ void loop() {
     if(xQueueReceive(roomUpdates,&point,0)==pdTRUE) addRoomPoint(point);
     collectHardwareHistory();
     if (WIFI_SSID[0]) {
-        // Full-channel AP selection is performed on connection. Avoid an
-        // additional background radio scan while BLE is receiving sensors.
+        static bool reconnectWaiting=false;
+        static uint32_t reconnectAt=0;
+        if(usbReconnectRequested){
+            usbReconnectRequested=false;
+            realtime.close();auto client=server.client();closeIncompleteClient(client);server.stop();online=false;
+            WiFi.setAutoReconnect(false);WiFi.disconnect(false,false);
+            reconnectWaiting=true;reconnectAt=millis();
+        }
+        if(reconnectWaiting&&millis()-reconnectAt>=300){
+            WiFi.begin(WIFI_SSID,WIFI_PASSWORD);WiFi.setAutoReconnect(true);
+            lastAttempt=millis();reconnectWaiting=false;Serial.println("HM-NET RECONNECT STARTED");
+        }
+        if(!reconnectWaiting)preferNearbyAccessPoint(lastAttempt);
+        // A fast disconnect/reconnect can finish between two loop iterations.
+        // Recreate listeners even if the sampled Wi-Fi status stayed connected.
+        if(wifiSocketReset.exchange(false)&&online){
+            realtime.close();auto client=server.client();closeIncompleteClient(client);server.stop();online=false;
+        }
         const bool connected = WiFi.status() == WL_CONNECTED;
         if (connected && !online) {
             noteEvent("WLAN verbunden","wifi_connected",1);
@@ -407,7 +442,7 @@ void loop() {
             const auto latest = roomCount ? roomHistory[(roomNext + roomCapacity - 1) % roomCapacity] : RoomPoint{};
             tickRealtime(govee, storageReady, roomCount ? latest.seconds : 0, latest.temperature, latest.humidity);
             server.handleClient();
-        } else if (millis() - lastAttempt >= 30000UL) {
+        } else if (!reconnectWaiting && millis() - lastAttempt >= 30000UL) {
             lastAttempt = millis();
             Serial.printf("WLAN-Status %d. Neuer Verbindungsversuch.\n", WiFi.status());
             // Clear a previously selected BSSID so another matching AP can
@@ -417,13 +452,14 @@ void loop() {
     }
     if (millis() - lastConsoleStatusAt >= 15000) {
         lastConsoleStatusAt = millis();
-        Serial.printf("System: uptime=%llu s, heap=%u, wifi=%d, maxLoop=%lu ms, sendAborts=%lu\n",
-            (unsigned long long)(esp_timer_get_time() / 1000000ULL), ESP.getFreeHeap(), int(WiFi.status()),
+        Serial.printf("System: uptime=%llu s, heap=%u, block=%u minHeap=%u wifi=%d, maxLoop=%lu ms, sendAborts=%lu\n",
+            (unsigned long long)(esp_timer_get_time() / 1000000ULL), ESP.getFreeHeap(), ESP.getMaxAllocHeap(),ESP.getMinFreeHeap(),int(WiFi.status()),
             (unsigned long)maxLoopPauseMs, (unsigned long)networkWriteAborts);
         Serial.printf("Logger: SD=%d Govee=%lu Fühler=%lu KW=%lu Queue=%u Fehler=%lu Erfassung=%lu ms SD-Task=%lu ms\n",
             int(sdReady.load()),(unsigned long)writes[0].ok.load(),(unsigned long)writes[1].ok.load(),(unsigned long)writes[2].ok.load(),
             (unsigned)uxQueueMessagesWaiting(csvQueue),(unsigned long)sdErrors.load(),(unsigned long)(millis()-collectorBeat.load()),(unsigned long)(millis()-writerBeat.load()));
-        Serial.printf("Netzwerk: IP=%s Kanal=%ld RSSI=%ld dBm\n",WiFi.localIP().toString().c_str(),(long)WiFi.channel(),(long)WiFi.RSSI());
+        Serial.printf("Netzwerk: IP=%s Kanal=%ld RSSI=%ld dBm AP=%s Gateway=%s Maske=%s\n",WiFi.localIP().toString().c_str(),(long)WiFi.channel(),(long)WiFi.RSSI(),
+            WiFi.BSSIDstr().c_str(),WiFi.gatewayIP().toString().c_str(),WiFi.subnetMask().toString().c_str());
         Serial.printf("SD-Index: Tag=%lu Bytes=%lu/%lu Fehler-Tag=%lu\n",(unsigned long)archive_view::activeDay.load(),
             (unsigned long)archive_view::progress.load(),(unsigned long)archive_view::target.load(),(unsigned long)archive_view::failedDay.load());
     }

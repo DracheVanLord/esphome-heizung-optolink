@@ -1,6 +1,6 @@
 # Entwicklungsroadmap für den KW2-Heizungsmonitor
 
-**Stand 04.12.2026 · Gerät 2.5.0 · SD-Archivvergleich bestanden · erste Besitzer-Anmeldung und weitere Feldtests offen**
+**Stand 04.12.2026 · Gerät 2.5.1 · historische SD-Kurven ohne Optolink geprüft · erste Besitzer-Anmeldung und weitere Feldtests offen**
 
 Die Aufgaben betreffen das lokale Webdashboard im Ordner [Heizungsmonitor](Heizungsmonitor/). Seine Optolink-Abfrage liest Heizungsdaten. Die separate ESPHome-Firmware im selben Repository kann laut [Projektbeschreibung](README.md) bereits das normale Raumsoll von Heizkreis 2 schreiben. Für den eigenständigen Heizungsmonitor ist die Bedienung über die Website ein langfristiges Ziel.
 
@@ -220,3 +220,12 @@ Abschließende Wiederholung: eine weitere Seitenantwort erneut unvollständig, i
 Netzwerk-Nachprüfung 2.4.2: zusätzliche Begrenzung der Socket-Schließphase über SO_SNDTIMEO. Unveränderter Gerätetest mit unvollständigen Headern und nicht lesenden Clients bestanden: 20 Statusantworten, höchstens 4,835 Sekunden, kein Neustart; danach vollständige Verlaufsdaten und gzip-Seite in 0,87 Sekunden. Einzelheiten und Grenzen im Geräteprotokoll.
 
 Anschließender normaler Gerätetest und Datenerhalt bestanden: historischer CSV-Tag bytegleich, alle 1.554 gesicherten Raum-Messpunkte identisch, Passwort und Offsets erhalten. Letzter Empfang −74 dBm auf Kanal 13; eine dauerhaft starke Funkverbindung ist nicht zugesichert. Kontrollierter AP-Wechsel-/Ausfalltest weiter offen.
+
+
+### Historische Kurven und begrenzte Speicherlast 2.5.1
+
+Der Kurvenkatalog ist in der Website enthalten und benötigt keine aktuelle Optolink-Antwort. Historische Kurven bleiben bei fehlender Verbindung und Profilwechseln erhalten. Zusatzarchive werden getrennt geladen; ein Fehler der Zeitraum-Summen verhindert keine Kurvenabfrage. Abgebrochene Auswahl- und Hintergrundabrufe, kurze Zustandswechsel sowie vollständige, versionsgebundene Programmteile haben Regressionstests. Index-Leseantworten sind gegen gleichzeitiges Überschreiben geschützt. Ungeordnete Zähler werden mit begrenzten stündlichen Batches sortiert. Die Steuerungsübersicht wird aus einem kleinen Snapshot in zwei Durchläufen gesendet, ohne doppelte vollständige JSON-Kopie.
+
+Privater Build und App-Flash mit überprüftem Hash ausgeführt. Zwei geschlossene SD-Tage wurden vollständig messpunktweise gegen vorhandene Original-CSV verglichen; Zählerdifferenzen und Stundenmittel stimmten. Im Browser wurde ein vollständiger Berliner Tag mit mehreren historischen Kurven und Zeitraum-Summen bei fehlenden Live-Optolink-Antworten angezeigt. Frühere Kandidaten zeigten erneut unvollständige Antworten und zeitweise LAN-Unerreichbarkeit bei laufender Aufbereitung; die erfolgreiche Tagesansicht ist daher keine Zusicherung dauerhafter Netzwerkstabilität. Weitere Geräte-/Last- und Langzeitergebnisse sind getrennt zu beurteilen.
+
+USB-Diagnose: `HM-NET PROBE` prüft das Gateway mit drei Paketen, `HM-NET PROBE <IPv4>` ein ausdrücklich gewähltes Ziel. `HM-NET RECONNECT` stößt genau einen neuen WLAN-Verbindungsaufbau ohne ESP-Neustart an; Mess-/SD-Tasks laufen weiter. Kein Netzwerk-Endpunkt stellt diese USB-Befehle bereit. Keine Passwörter werden ausgegeben, keine Router-Konfiguration geändert.
