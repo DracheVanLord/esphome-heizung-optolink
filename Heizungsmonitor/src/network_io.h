@@ -63,6 +63,7 @@ public:
         if (_currentStatus == HC_NONE) {
             _currentClient = _server.available();
             if (!_currentClient) { if (_nullDelay) delay(1); return; }
+            _currentClient.setNoDelay(true);
             _currentStatus = HC_WAIT_READ;
             _statusChange = millis();
         }

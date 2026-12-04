@@ -424,7 +424,7 @@ void loop() {
         if(wifiSocketReset.exchange(false)&&online){
             realtime.close();auto client=server.client();closeIncompleteClient(client);server.stop();online=false;
         }
-        const bool connected = WiFi.status() == WL_CONNECTED;
+        const bool connected = !reconnectWaiting && WiFi.status() == WL_CONNECTED && uint32_t(WiFi.localIP())!=0;
         if (connected && !online) {
             noteEvent("WLAN verbunden","wifi_connected",1);
             server.begin();
@@ -452,8 +452,9 @@ void loop() {
     }
     if (millis() - lastConsoleStatusAt >= 15000) {
         lastConsoleStatusAt = millis();
-        Serial.printf("System: uptime=%llu s, heap=%u, block=%u minHeap=%u wifi=%d, maxLoop=%lu ms, sendAborts=%lu\n",
-            (unsigned long long)(esp_timer_get_time() / 1000000ULL), ESP.getFreeHeap(), ESP.getMaxAllocHeap(),ESP.getMinFreeHeap(),int(WiFi.status()),
+        Serial.printf("System: uptime=%llu s, heap=%u, block=%u ram8=%u block8=%u minHeap=%u wifi=%d, maxLoop=%lu ms, sendAborts=%lu\n",
+            (unsigned long long)(esp_timer_get_time() / 1000000ULL), ESP.getFreeHeap(), ESP.getMaxAllocHeap(),
+            heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),ESP.getMinFreeHeap(),int(WiFi.status()),
             (unsigned long)maxLoopPauseMs, (unsigned long)networkWriteAborts);
         Serial.printf("Logger: SD=%d Govee=%lu Fühler=%lu KW=%lu Queue=%u Fehler=%lu Erfassung=%lu ms SD-Task=%lu ms\n",
             int(sdReady.load()),(unsigned long)writes[0].ok.load(),(unsigned long)writes[1].ok.load(),(unsigned long)writes[2].ok.load(),
