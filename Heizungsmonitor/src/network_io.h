@@ -13,7 +13,7 @@ char dashboardJsonBuffer[4096];
 uint32_t networkWriteAborts = 0;
 // Keep a stalled HTTP receiver from delaying other dashboard requests.
 // WebSocket writes use their independent 250 ms budget.
-constexpr uint32_t httpWriteTimeoutMs = 1000;
+constexpr uint32_t httpWriteTimeoutMs = 3500;
 
 void setSocketSendDeadline(int socket, uint32_t timeoutMs) {
     if(socket<0)return;

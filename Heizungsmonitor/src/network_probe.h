@@ -16,6 +16,10 @@ void tickTcpSnapshot(){
             tcpSnapshot.active,tcpSnapshot.waiting,tcpSnapshot.listening,(unsigned long)tcpSnapshot.queuedBytes,
             tcpSnapshot.states[SYN_RCVD],tcpSnapshot.states[ESTABLISHED],tcpSnapshot.states[CLOSE_WAIT],
             tcpSnapshot.states[FIN_WAIT_1]+tcpSnapshot.states[FIN_WAIT_2],unsigned(uxTaskGetStackHighWaterMark(nullptr)));
+        for(const char* name:{"govee-scan","sd-view","sd-writer","messungen"}){
+            const auto task=xTaskGetHandle(name);
+            if(task)Serial.printf("Netzspeicher: Task=%s kleinster freier Stack=%u Bytes\n",name,unsigned(uxTaskGetStackHighWaterMark(task)));
+        }
     }
     if(tcpSnapshotPending||!tcpSnapshotRequested.exchange(false))return;
     tcpSnapshotPending=true;
@@ -33,8 +37,8 @@ void tickTcpSnapshot(){
     if(error!=ERR_OK){tcpSnapshotPending=false;Serial.printf("Netzspeicher: Diagnose nicht eingereiht (%d)\n",int(error));}
 }
 
-// Three small, read-only startup checks distinguish association from an
-// actual path to the local gateway. No reconnect, restart or settings change.
+// Explicit, read-only USB probes distinguish association from an actual path
+// to the local gateway. No automatic probe task, reconnect or restart.
 esp_ping_handle_t gatewayProbe=nullptr;
 std::atomic<int> gatewayProbeReplies{-1};
 std::atomic<bool> gatewayProbeFinished{false};
@@ -86,11 +90,12 @@ void tickGatewayProbe(){
         esp_ping_delete_session(gatewayProbe);gatewayProbe=nullptr;
         Serial.printf("Netztest: Ziel=%s Antworten=%d/3 Runde=%u\n",activeProbeTarget.toString().c_str(),gatewayProbeReplies.load(),gatewayProbeRound);
     }
-    constexpr uint32_t starts[]={20000,60000,120000};
     if(gatewayProbe||WiFi.status()!=WL_CONNECTED)return;
-    if(!usbProbeRequested&&(gatewayProbeRound>=3||millis()<starts[gatewayProbeRound]))return;
+    // Explicit USB requests only. Periodic diagnostics should not reserve a
+    // separate task stack in competition with archive and network traffic.
+    if(!usbProbeRequested)return;
     const auto gateway=usbProbeRequested?usbProbeTarget:WiFi.gatewayIP();
-    if(!usbProbeRequested)++gatewayProbeRound;
+    ++gatewayProbeRound;
     usbProbeRequested=false;activeProbeTarget=gateway;
     if(!uint32_t(gateway))return;
     esp_ping_config_t config=ESP_PING_DEFAULT_CONFIG();

@@ -35,6 +35,7 @@ HeatingReader uartReader(liveMetrics);
 std::atomic<int> offsets[2]{};
 std::atomic<uint32_t> collectorBeat{0}, writerBeat{0};
 std::atomic<uint32_t> wifiLosses{0};
+std::atomic<unsigned> wifiLastReason{0};
 std::atomic<bool> wifiSocketReset{false};
 std::atomic<bool> bleStartFinished{false};
 bool pendingStartupSdProbe=false;
@@ -357,7 +358,7 @@ void setup() {
     // repeaters, inspect every channel and prefer the strongest matching AP.
     WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
     WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
-    WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t){++wifiLosses;wifiSocketReset=true;}, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info){wifiLastReason=info.wifi_sta_disconnected.reason;++wifiLosses;wifiSocketReset=true;}, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     WiFi.setAutoReconnect(true);
     WiFi.setHostname("heizungsmonitor");
     if (WIFI_SSID[0]) WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -379,7 +380,7 @@ void setup() {
         Serial.println(govee.begin() ? "Bluetooth-Scan gestartet." : "Bluetooth-Scan fehlgeschlagen.");
         bleStartFinished=true;
         for(;;){govee.tick();vTaskDelay(pdMS_TO_TICKS(1000));}
-    },"govee-scan",6144,nullptr,1,nullptr,0)!=pdPASS) {
+    },"govee-scan",4096,nullptr,1,nullptr,0)!=pdPASS) {
         bleStartFinished=true;
         noteEvent("BLE-Start: zu wenig RAM","ble_start_failed",1);
     }
@@ -462,8 +463,8 @@ void loop() {
         Serial.printf("Logger: SD=%d Govee=%lu Fühler=%lu KW=%lu Queue=%u Fehler=%lu Erfassung=%lu ms SD-Task=%lu ms\n",
             int(sdReady.load()),(unsigned long)writes[0].ok.load(),(unsigned long)writes[1].ok.load(),(unsigned long)writes[2].ok.load(),
             (unsigned)uxQueueMessagesWaiting(csvQueue),(unsigned long)sdErrors.load(),(unsigned long)(millis()-collectorBeat.load()),(unsigned long)(millis()-writerBeat.load()));
-        Serial.printf("Netzwerk: IP=%s Kanal=%ld RSSI=%ld dBm AP=%s Gateway=%s Maske=%s\n",WiFi.localIP().toString().c_str(),(long)WiFi.channel(),(long)WiFi.RSSI(),
-            WiFi.BSSIDstr().c_str(),WiFi.gatewayIP().toString().c_str(),WiFi.subnetMask().toString().c_str());
+        Serial.printf("Netzwerk: IP=%s Kanal=%ld RSSI=%ld dBm AP=%s Gateway=%s Maske=%s letzterAbbruch=%u\n",WiFi.localIP().toString().c_str(),(long)WiFi.channel(),(long)WiFi.RSSI(),
+            WiFi.BSSIDstr().c_str(),WiFi.gatewayIP().toString().c_str(),WiFi.subnetMask().toString().c_str(),wifiLastReason.load());
         Serial.printf("SD-Index: Tag=%lu Bytes=%lu/%lu Fehler-Tag=%lu\n",(unsigned long)archive_view::activeDay.load(),
             (unsigned long)archive_view::progress.load(),(unsigned long)archive_view::target.load(),(unsigned long)archive_view::failedDay.load());
     }
