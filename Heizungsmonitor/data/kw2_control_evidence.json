@@ -1,0 +1,430 @@
+{
+  "checked_on": "2026-11-30",
+  "observed_device_hex": "2098",
+  "observed_revision_hex": "0002",
+  "source": "https://github.com/openv/vcontrold/blob/master/xml/kw/vito.xml",
+  "sha256": "8b30d5060dfbea75e986a3199b986f54b092b6b13e286e6e7ef797608026531e",
+  "entries": [
+    {
+      "command": "getTimerM1Mo",
+      "address": "2000",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM1Di",
+      "address": "2008",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM1Mi",
+      "address": "2010",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM1Do",
+      "address": "2018",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM1Fr",
+      "address": "2020",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM1Sa",
+      "address": "2028",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM1So",
+      "address": "2030",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM2Mo",
+      "address": "3000",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM2Di",
+      "address": "3008",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM2Mi",
+      "address": "3010",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM2Do",
+      "address": "3018",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM2Fr",
+      "address": "3020",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM2Sa",
+      "address": "3028",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerM2So",
+      "address": "3030",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerWWMo",
+      "address": "2100",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerWWDi",
+      "address": "2108",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerWWMi",
+      "address": "2110",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerWWDo",
+      "address": "2118",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerWWFr",
+      "address": "2120",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerWWSa",
+      "address": "2128",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerWWSo",
+      "address": "2130",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerZirkuMo",
+      "address": "2200",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerZirkuDi",
+      "address": "2208",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerZirkuMi",
+      "address": "2210",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerZirkuDo",
+      "address": "2218",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerZirkuFr",
+      "address": "2220",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerZirkuSa",
+      "address": "2228",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getTimerZirkuSo",
+      "address": "2230",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "getBetriebArtM1",
+      "address": "2301",
+      "bytes": "1",
+      "unit": "BA"
+    },
+    {
+      "command": "getBetriebArtM2",
+      "address": "3301",
+      "bytes": "1",
+      "unit": "BA"
+    },
+    {
+      "command": "getBetriebSparM1",
+      "address": "2302",
+      "bytes": "1",
+      "unit": "RT"
+    },
+    {
+      "command": "getBetriebSparM2",
+      "address": "3302",
+      "bytes": "1",
+      "unit": "RT"
+    },
+    {
+      "command": "getBetriebPartyM1",
+      "address": "2303",
+      "bytes": "1",
+      "unit": "RT"
+    },
+    {
+      "command": "getBetriebPartyM2",
+      "address": "3303",
+      "bytes": "1",
+      "unit": "RT"
+    },
+    {
+      "command": "getTempPartyM1",
+      "address": "2308",
+      "bytes": "1",
+      "unit": "ST"
+    },
+    {
+      "command": "getTempPartyM2",
+      "address": "3308",
+      "bytes": "1",
+      "unit": "ST"
+    },
+    {
+      "command": "setTempPartyM1",
+      "address": "2308",
+      "bytes": "1",
+      "unit": "ST"
+    },
+    {
+      "command": "setTempPartyM2",
+      "address": "3308",
+      "bytes": "1",
+      "unit": "ST"
+    },
+    {
+      "command": "setBetriebArtM1",
+      "address": "2301",
+      "bytes": "1",
+      "unit": "BA"
+    },
+    {
+      "command": "setBetriebSparM1",
+      "address": "2302",
+      "bytes": "1",
+      "unit": "RT"
+    },
+    {
+      "command": "setBetriebPartyM1",
+      "address": "2303",
+      "bytes": "1",
+      "unit": "RT"
+    },
+    {
+      "command": "setBetriebPartyM2",
+      "address": "3303",
+      "bytes": "1",
+      "unit": "RT"
+    },
+    {
+      "command": "setTimerM1Mo",
+      "address": "2000",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM1Di",
+      "address": "2008",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM1Mi",
+      "address": "2010",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM1Do",
+      "address": "2018",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM1Fr",
+      "address": "2020",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM1Sa",
+      "address": "2028",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM1So",
+      "address": "2030",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM2Mo",
+      "address": "3000",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM2Di",
+      "address": "3008",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM2Mi",
+      "address": "3010",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM2Do",
+      "address": "3018",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM2Fr",
+      "address": "3020",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM2Sa",
+      "address": "3028",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerM2So",
+      "address": "3030",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerWWMo",
+      "address": "2100",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerWWDi",
+      "address": "2108",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerWWMi",
+      "address": "2110",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerWWDo",
+      "address": "2118",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerWWFr",
+      "address": "2120",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerWWSa",
+      "address": "2128",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerWWSo",
+      "address": "2130",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerZirkuMo",
+      "address": "2200",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerZirkuDi",
+      "address": "2208",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerZirkuMi",
+      "address": "2210",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerZirkuDo",
+      "address": "2218",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerZirkuFr",
+      "address": "2220",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerZirkuSa",
+      "address": "2228",
+      "bytes": "8",
+      "unit": "CT"
+    },
+    {
+      "command": "setTimerZirkuSo",
+      "address": "2230",
+      "bytes": "8",
+      "unit": "CT"
+    }
+  ],
+  "note": "Source evidence only. No field write confirmation. BA maps 03 and 04 both to H+WW; do not choose a write byte without device validation."
+}

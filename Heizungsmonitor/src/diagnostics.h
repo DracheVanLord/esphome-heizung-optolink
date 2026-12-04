@@ -80,7 +80,7 @@ Diagnostic checkSdCard() {
 
 bool startupFinished = false;
 
-String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
+BoundedText diagnosticsJson(GoveeReceiver& receiver, bool flashReady, bool envelope=false) {
     const bool clockReady = time(nullptr) >= 1704067200;
     const Diagnostic checks[] = {
         checkProbe(probe1, temperatureName1, expectProbe1),
@@ -96,22 +96,21 @@ String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
          String(ESP.getFreeHeap()) + " Bytes frei."}
     };
     unsigned errors = 0, warnings = 0, pending = 0;
-    String json;
-    if (!json.reserve(3500)) {
-        return "";
-    }
-    json = "{\"checks\":[";
+    BoundedText json(dashboardJsonBuffer,sizeof dashboardJsonBuffer);
+    json = envelope?"{\"type\":\"diagnostics\",\"data\":{\"checks\":[":"{\"checks\":[";
+    bool first=true;
     for (const auto& check : checks) {
         errors += strcmp(check.state, "error") == 0;
         warnings += strcmp(check.state, "warning") == 0;
         pending += strcmp(check.state, "pending") == 0;
-        if (json.length() > 11) json += ",";
+        if (!first) json += ",";
+        first=false;
         json += "{\"name\":\"";
         json += check.name;
         json += "\",\"state\":\"";
         json += check.state;
         json += "\",\"message\":\"";
-        json += check.message;
+        json += check.message.c_str();
         json += "\"}";
     }
     if (!pending) startupFinished = true;
@@ -119,11 +118,12 @@ String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
     snprintf(tail, sizeof(tail), "],\"errors\":%u,\"warnings\":%u,\"pending\":%u,\"startupComplete\":%s}",
              errors, warnings, pending, startupFinished ? "true" : "false");
     json += tail;
+    if(envelope)json+='}';
     return json;
 }
 
 void sendDiagnostics(WebServer& web, GoveeReceiver& receiver, bool flashReady) {
-    const String json = diagnosticsJson(receiver, flashReady);
+    const auto json = diagnosticsJson(receiver, flashReady);
     if (!json.length()) {
         web.send(503, "text/plain", "Zu wenig Speicher fuer den Geraetestatus.");
         return;

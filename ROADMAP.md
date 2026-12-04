@@ -1,6 +1,6 @@
 # Entwicklungsroadmap für den KW2-Heizungsmonitor
 
-**Stand 28.11.2026 · Dashboard 2.3.5 · Prüfplatztests durchgeführt · Feldprüfung offen**
+**Stand 05.12.2026 · Gerät wieder auf erster 2.4.0-Fassung · Kandidaten bis 2.5.12 nicht zuverlässig erreichbar · neuer Archiv-Absturz abgesichert, weitere Regressionsursache offen**
 
 Die Aufgaben betreffen das lokale Webdashboard im Ordner [Heizungsmonitor](Heizungsmonitor/). Seine Optolink-Abfrage liest Heizungsdaten. Die separate ESPHome-Firmware im selben Repository kann laut [Projektbeschreibung](README.md) bereits das normale Raumsoll von Heizkreis 2 schreiben. Für den eigenständigen Heizungsmonitor ist die Bedienung über die Website ein langfristiges Ziel.
 
@@ -179,3 +179,109 @@ Prüfergebnis 2.3.5: Build erfolgreich (RAM 20,6 %, Flash 68,9 %), USB-App-Über
 | 5 | df5e206 | Zusätzliche Expertenvorschau, Sperrliste und Tests in CI |
 
 Die zusätzliche HTTP-Korrektur ist in a417039 gesichert; 4afa30f führt die zwischenzeitliche GitHub-Roadmap zusammen. Öffentliche Quellen wurden auf lokale WLAN-Secrets, privaten Wartungsschlüssel und Build-Dateien geprüft; diese sind nicht enthalten. Die seit Entwicklungsbeginn zusätzlich im Fork veröffentlichten Roadmap-Änderungen werden beim Zusammenführen erhalten. Es erfolgt kein Force-Push.
+
+
+## Erweiterung 2.4: Anmeldung, Bedienung und Zeitprogramme (30.11.2026)
+
+Die bisherigen 17 Aufgaben und ihre offenen Feldtests bleiben bestehen. Quellen, Schutzmodell und begrenzte Recovery sind in [PASSWORT-UND-ZEITPLAENE.md](Heizungsmonitor/PASSWORT-UND-ZEITPLAENE.md) dokumentiert. Keine neue Aufgabe gilt allein aufgrund eines Builds als vollständig erledigt.
+
+| Nr. | Status | Aufgabe / Umsetzung und verbleibende Prüfung |
+| --- | --- | --- |
+| 18 | Software geprüft, Gerätetest offen | Authentifizierung vereinheitlicht; alte Schlüssel entfernt; 17 POST-Routen inventarisiert. NVS-Passwortdatensatz, PBKDF2, Sitzungen, CSRF und Origin-Prüfung; echte HTTP-/Lasttests nach USB-Update. |
+| 19 | Software geprüft, Gerätetest offen | Login/Logout, Passwort anzeigen, Passwort ändern, Fehlermeldungen, Ablauf und Fehlversuchsbegrenzung. Kein Standardpasswort; Besitzer vergibt sein Passwort erst im lokalen Dialog. |
+| 20 | Implementiert, Gerätetest offen | USB-Ersteinrichtung und begrenzte Passwortwiederherstellung mit lokalem Windows-Dialog. Kein öffentlicher Reset. Erhalt von WLAN, SD-Daten und Offsets am Gerät noch kontrollieren. |
+| 21 | Browser geprüft, Feldtest offen | Gemeinsame Layoutregeln, einheitliche Eingaben, umbruchfähige Beschriftungen, klare Fokusrahmen. Sieben Breiten 320–1920 px samt fokussierter Temperatur, Wochenplan-Editor, Login- und Codierdialog geprüft. Echter Smartphone-/Zoomtest offen. |
+| 22 | Recherche dokumentiert | Gerätekennung 2098/0002 lesend bestätigt; Quelleninventar Get/Set und Formate. Keine Vermutung wird als bestandener Geräteschreibtest bezeichnet. |
+| 23 | Lesen/Entwurf implementiert, Schreiben blockiert | Betriebsprogramme und Sparbetrieb A1/M2: neue lesende Datenpunkte und getrennte Entwurfsfelder. 03/04-Zuordnung und A1/M2-Konfiguration vor Schreibfreigabe klären. |
+| 24 | Lesen/Entwurf implementiert, Schreiben blockiert | Partybetrieb und Partytemperatur A1/M2. Dauer/automatisches Ende nicht aus Statusbit ableiten. Ferienprogramm: Backlog, kein bestätigtes Datumsprofil. |
+| 25 | Format softwaregeprüft, Gerätetest offen | Vier Tageszeitphasen, 8 Bytes, 10 Minuten, FF-Paare, 24:00, Montag–Sonntag und vier Adressbereiche. Keine modellfremden Adressen. Automatik-Modus/WW-Sonderphase/Umstellungsstunde noch nicht bestätigt. |
+| 26 | Implementiert, Gerätetest offen | Koordinierter lesender Wochenplanscan aller 28 Tagesadressen mit Timeout und Profilprüfung. Native Tests prüfen alle Adressen und fehlende Antworten. Echte Displaywerte vergleichen. |
+| 27 | Browser geprüft, Gerätetest offen | Drei farbige Wochenansichten, Heizkreisauswahl, Tageseditor, Kopieren, lokale Entwürfe, Verwerfen, Überlappungsprüfung; keine Live-Beispielpläne. Entwürfe per authentifizierter API prüfbar. |
+| 28 | Teilweise vorbereitet, blockiert | Transportvertrag für frisches Lesen, Sicherung, einmaliges Schreiben und Rücklesen am Fake getestet. Produktionsadapter, persistente Transaktionssicherung, Mehrtages-Teilfehler und reale Schreibfreigabe fehlen; beide Apply-Endpunkte bleiben 423. |
+| 29 | Software geprüft, Gerätetest offen | Sicherheits-/Fehlerprüfung und Regressionstests erweitert. Keine SD formatiert, keine historischen Daten verändert, keine Heizungsparameter geschrieben. |
+| 30 | Build bestanden | Öffentlicher 2.4-Build ohne WLAN-Geheimnisse kompiliert. Privater Build und App-Flash am 04.12.2026 mit geprüftem Hash ausgeführt. Historischer CSV-Datensatz und 1.554 Raum-Messpunkte identisch erhalten. Alle 63 bisherigen SD-Dateien vorhanden. |
+| 31 | Vorbereitet, wartet auf Hardwaretermin | Auth-/Recovery-/NVS-/Last-/Wochenplan-Tests am ESP. Vor tatsächlichen Heizungsänderungen ausdrücklich konkrete Zustimmung einholen. |
+| 32 | Dokumentiert | README, Optolink-Beleginventar, Passwort-/HTTP-Risiken, Recovery und Prüfumfang aktualisiert. HTTPS technisch möglich, in dieser Architektur nicht umgesetzt. |
+
+
+### Geräteprüfung 04.12.2026
+
+Für Nr. 18/19/29 wurden die 13 geschützten administrativen POST-Routen ohne Sitzung direkt am Gerät geprüft (jeweils 401). Passwortvergabe erfolgt ausschließlich durch den Besitzer im geöffneten lokalen USB-Dialog; Login-/Persistenz-/Recovery-Tests sind noch offen. Keine Heizungsparameter geändert, keine SD formatiert. Nicht erkannte kabelgebundene Fühler und fehlende Optolink-Identifikation waren bereits im Vorzustand so; reale Zeitplan- und Schreibtests bleiben offen.
+
+
+Nachtrag 04.12.: Passwort durch den Besitzer im lokalen USB-Dialog vergeben. Persistenz nach kontrolliertem Neustart via USB-Status und Web-API ohne Speicherfehler bestätigt. Kein Passwort oder Prüfwert gelesen; erste Besitzer-Anmeldung und die übrigen authentifizierten Tests bleiben offen.
+
+Webserver-Nachtrag 04.12.: 2.4.1 privat kompiliert und nur App-Partition aktualisiert. Begrenzte HTTP-Fristen für große Seiten/kurze Funkunterbrechungen verlängert und abgebrochene feste Antworten sauber geschlossen. Zwei vollständige gzip-Seitenabrufe mit nachfolgenden Statusabfragen ohne weiteren Neustart bestanden. Passwort und SD weiter verfügbar. Zeitweise LAN-Unerreichbarkeit bei schwachem Empfang war zuvor beobachtet worden; längerer Betrieb am vorgesehenen Standort ist noch zu prüfen.
+
+Abschließende Wiederholung: eine weitere Seitenantwort erneut unvollständig, integrierter Browser mit Zeitüberschreitung. Systemstatus danach erreichbar, kein Neustart, Empfang −80 dBm. Netzwerkfehler bleibt ausdrücklich offen; keine bestätigte dauerhafte Behebung durch 2.4.1.
+
+2.4.2 / gleicher Hardwaretermin: Auswahl des stärksten passenden AP auf allen Kanälen; begrenzte asynchrone Nachsuche bei schwachem Signal mit 12-dB-Mindestverbesserung und Wechselpause. BSSID-Festlegung nur im RAM, bei Verbindungsverlust wieder lösbar. Kanal 6 mit etwa −50 statt schwacher Kanal-1-Verbindung um −80 dBm beobachtet, Website und Live-WebSocket im Browser erfolgreich. Früh sichtbarer Ladefehler mit manuellem Neuladen ergänzt; ursprüngliche kürzere HTTP-Fristen wiederhergestellt. Langzeit-/AP-Ausfall-/Besitzer-Login-Tests bleiben offen.
+
+Netzwerk-Nachprüfung 2.4.2: zusätzliche Begrenzung der Socket-Schließphase über SO_SNDTIMEO. Unveränderter Gerätetest mit unvollständigen Headern und nicht lesenden Clients bestanden: 20 Statusantworten, höchstens 4,835 Sekunden, kein Neustart; danach vollständige Verlaufsdaten und gzip-Seite in 0,87 Sekunden. Einzelheiten und Grenzen im Geräteprotokoll.
+
+Anschließender normaler Gerätetest und Datenerhalt bestanden: historischer CSV-Tag bytegleich, alle 1.554 gesicherten Raum-Messpunkte identisch, Passwort und Offsets erhalten. Letzter Empfang −74 dBm auf Kanal 13; eine dauerhaft starke Funkverbindung ist nicht zugesichert. Kontrollierter AP-Wechsel-/Ausfalltest weiter offen.
+
+
+### Historische Kurven und begrenzte Speicherlast 2.5.1
+
+Der Kurvenkatalog ist in der Website enthalten und benötigt keine aktuelle Optolink-Antwort. Historische Kurven bleiben bei fehlender Verbindung und Profilwechseln erhalten. Zusatzarchive werden getrennt geladen; ein Fehler der Zeitraum-Summen verhindert keine Kurvenabfrage. Abgebrochene Auswahl- und Hintergrundabrufe, kurze Zustandswechsel sowie vollständige, versionsgebundene Programmteile haben Regressionstests. Index-Leseantworten sind gegen gleichzeitiges Überschreiben geschützt. Ungeordnete Zähler werden mit begrenzten stündlichen Batches sortiert. Die Steuerungsübersicht wird aus einem kleinen Snapshot in zwei Durchläufen gesendet, ohne doppelte vollständige JSON-Kopie.
+
+Privater Build und App-Flash mit überprüftem Hash ausgeführt. Zwei geschlossene SD-Tage wurden vollständig messpunktweise gegen vorhandene Original-CSV verglichen; Zählerdifferenzen und Stundenmittel stimmten. Im Browser wurde ein vollständiger Berliner Tag mit mehreren historischen Kurven und Zeitraum-Summen bei fehlenden Live-Optolink-Antworten angezeigt. Frühere Kandidaten zeigten erneut unvollständige Antworten und zeitweise LAN-Unerreichbarkeit bei laufender Aufbereitung; die erfolgreiche Tagesansicht ist daher keine Zusicherung dauerhafter Netzwerkstabilität. Weitere Geräte-/Last- und Langzeitergebnisse sind getrennt zu beurteilen.
+
+USB-Diagnose: `HM-NET PROBE` prüft das Gateway mit drei Paketen, `HM-NET PROBE <IPv4>` ein ausdrücklich gewähltes Ziel. `HM-NET RECONNECT` stößt genau einen neuen WLAN-Verbindungsaufbau ohne ESP-Neustart an; Mess-/SD-Tasks laufen weiter. Kein Netzwerk-Endpunkt stellt diese USB-Befehle bereit. Keine Passwörter werden ausgegeben, keine Router-Konfiguration geändert.
+
+
+### Nachtrag 2.5.2: erneut ausgefallene Verbindung
+
+Nach zunächst erfolgreichem Neuladen und historischem Tagesabruf meldete der Besitzer erneut einen fehlgeschlagenen Archivabruf. USB zeigte laufende Erfassung und fehlerfreie Govee-SD-Schreibvorgänge; selbst eine kleine Statusanfrage vom PC scheiterte. Ein gleichzeitig über USB ausgelöster Router-Test lieferte drei Antworten, während vom PC kein ARP-Eintrag für den ESP verfügbar war. Ein einmaliger WLAN-Neuaufbau ohne ESP-Neustart stellte den Zugang wieder her. Die erfolgreiche Teilprüfung von 2.5.1 belegt daher keine dauerhafte Behebung.
+
+2.5.2 ergänzt eine nicht wartende Ankündigung ausschließlich der eigenen zugeteilten IP-/MAC-Adresse im lokalen Netz, beim Verbinden und danach einmal pro Minute. Die ARP-Operation läuft im zuständigen lwIP-Thread. `HM-NET ANNOUNCE` stößt denselben einzelnen Vorgang über USB an. Keine Änderung von WLAN-Zugangsdaten, IP-Konfiguration oder Router-Einstellungen und kein neuer automatischer Neustart-/Reconnect-Zyklus. Die Wirkung wird am Gerät geprüft; die genaue Ursache des Netzwerkfehlers ist weiterhin offen.
+
+Zusätzlich werden bereits aufbereitete Zählerstatistiken bei einem reinen Govee-Anhang unverändert wiederverwendet. Ohne neue Brenner-Zählerwerte wird der ganze Tag nicht noch einmal für diese Zähler sortiert. Die Rohdateien bleiben erhalten.
+
+
+### Nachtrag 2.5.3: zusammenhängender Arbeitsspeicher und wartende Clients
+
+Der mehrminütige Vergleich mit 2.5.2 enthielt erneut Ausfälle kleiner Statusabfragen trotz erfolgreich gesendeter ARP-Ankündigung. Während der Archivaufbereitung war der größte freie Block des tatsächlich byteweise nutzbaren RAM zeitweise nur rund 1,4 KiB groß; eine Netzwerk-Task konnte nicht mehr angelegt werden. Die allgemeinere Heap-Angabe enthält beim ESP32 außerdem Speicher, den diese Operationen nicht gleichermaßen verwenden können. Die ARP-Hypothese genügt daher nicht zur Behebung; automatische Ankündigungen sind wieder abgeschaltet.
+
+2.5.3 initialisiert Bluetooth vor der Archiv-Arbeitsbereichsreservierung und öffnet die lokalen Listener erst danach. Ein einmal reservierter Arbeitsbereich wird zwischen Statistiken und stündlichen Zählerbatches wiederverwendet. Dadurch müssen diese großen Felder nicht zwischen bereits aktiven Netzwerkpuffern neu angelegt und freigegeben werden. Die Warteschlange des HTTP-Listeners ist auf eine wartende Verbindung begrenzt. Ein Browser-Vorabkontakt ohne Daten wird nach 250 ms geschlossen, statt weitere Anfragen bis zu fünf Sekunden aufzuhalten. Ein neuer Gerätetest prüft ausdrücklich diesen Fall. Prüfung am Gerät und längerer Betrieb bleiben getrennt von Build-/Unit-Ergebnissen zu berichten.
+
+### Nachtrag 2.5.4: gültiger WebSocket-Status und kleinerer Arbeitsbereich
+
+Auch 2.5.3 war erneut zeitweise weder vom PC noch vom Smartphone live erreichbar. Die zunächst sichtbare Smartphone-Oberfläche war kein Nachweis einer aktiven Geräteverbindung; der Nutzer bestätigte anschließend auch dort einen nicht erreichbaren Gerätestatus. Am PC fehlten währenddessen ARP-Antworten, während der ESP über USB weiterhin WLAN und fehlerfreie Govee-/SD-Aufzeichnung meldete. Der größte byteweise nutzbare freie Block lag unter 2 KiB. Ein weiterer Test konnte deshalb keine Ping-Task anlegen. Eine eindeutige Ursache sämtlicher Netzwerkunterbrechungen ist damit noch nicht bewiesen. Keine feste Windows-Gerätezuordnung, Firewall- oder Routeränderung vorgenommen.
+
+Bei der Prüfung fiel außerdem ein konkreter Formatfehler auf: Die umhüllte WebSocket-Diagnose erhielt vor dem ersten Prüfobjekt ein überflüssiges Komma. 2.5.4 verwendet einen ausdrücklichen ersten Eintrag und einen begrenzten gemeinsamen Sendepuffer für Mess- und Statusnachrichten. Bei Überlauf wird kein unvollständiges Dokument veröffentlicht. Der Archiv-Arbeitsbereich benötigt statt vier Statistikfeldern pro Messgröße nur ein Feld pro Messgröße beziehungsweise den schon vorhandenen stündlichen Zählerbatch. Die Tagesabschnitte entstehen aus gespeicherten Stundenstatistiken; ungleichmäßige Messhäufigkeiten werden weiter nach Messpunktzahl gewichtet. Zustandswechsel bleiben in den kompakten Messzeilen erhalten.
+
+Privater Build und App-Flash erfolgreich. Der neue lesende Gerätetest `tests/realtime_device.py` hat echte Mess- und Diagnoseframes über die WebSocket-Verbindung empfangen und beide als JSON geparst. Weitere Prüfung von Verlauf, Datenerhalt und mehrminütiger Erreichbarkeit läuft. `HM-NET STATE` bietet über das physische USB-Kabel eine einmalige lesende Momentaufnahme der TCP-Zustände und belegten Sendedaten; kein automatischer Neustart oder WLAN-Wechsel wird dadurch ausgelöst.
+
+### Nachtrag 2.5.5: wiederverwendbare HTTP-Verbindungen
+
+Im anschließenden Test von 2.5.4 antworteten zunächst acht Statusabfragen, anschließend fielen drei nacheinander aus. USB zeigte zahlreiche TIME_WAIT- und FIN_WAIT-Verbindungen sowie den ausdrücklichen Bibliotheksfehler „Not enough memory to allocate buffer“. Ein belegter Empfangspuffer und eine nicht erreichbare Website sind damit beobachtet; der vorherige Kandidat gilt nicht als dauerhaft behoben.
+
+Der gepinnte Arduino-WebServer schließt standardmäßig jede Antwort. 2.5.5 ergänzt im vorhandenen Adapter Wiederverwendung für körperlose HTTP/1.1-GETs. Derselbe SDK-Parser und dieselben Routen prüfen jede Anfrage. HTTP/1.0, ausdrücklich gewünschtes Connection: close, POST und Anfragekörper werden weiterhin geschlossen. Leerlauf ist auf 250 ms, die Zahl aufeinanderfolgender Anfragen auf 63 begrenzt; ein anderer Client muss nicht unbegrenzt warten. Fehlerhafte oder abgebrochene Antworten werden geschlossen. Header-Umschreibung und Teilfehler erhalten native Regressionstests; ein lesender Gerätetest prüft mehrere echte Antworten auf genau einer Verbindung sowie die Wartezeit eines zweiten Clients. Build erfolgreich; Geräteprüfung läuft.
+
+### Nachtrag 2.5.6/2.5.7: Funkzeit und gemessene Task-Reserven
+
+2.5.5 bestand den Funktions- und CSV-Erhaltungstest mit einzelnen Übertragungswiederholungen, fiel im anschließenden mehrminütigen Vergleich aber erneut aus. Auch die Umstellung von aktivem auf passiven BLE-Empfang nach erfolgreicher Identitätserkennung in 2.5.6 genügte allein nicht; der passive Empfang lieferte dabei weiterhin neue Govee-Messwerte an die SD-Aufzeichnung. Die zusätzliche Diagnose enthält jetzt den WLAN-Abbruchgrund und die kleinste gemessene freie Stack-Reserve der vier Anwendungstasks. Ein späterer Abbruch wurde als SDK-Grund 7 (`WIFI_REASON_NOT_ASSOCED`) gemeldet; das beweist für sich genommen keine Ursache der vorangegangenen Übertragungsfehler.
+
+2.5.7 begrenzt das BLE-Empfangsfenster auf 30 ms je 320 ms statt 25 ms je 100 ms. Nach der ersten erkannten Sensoridentität läuft der Empfang passiv mit unveränderten Adresscaches weiter. Der Govee-Task hatte mindestens 4.556 freie Bytes seines bisherigen 6.144-Byte-Stacks; sein Stack ist auf 4.096 Bytes verringert. Der Archiv-Task hatte dagegen unter 700 Bytes freie Reserve und wird ausdrücklich nicht verkleinert. Die automatischen Gateway-Pings sind entfernt; der explizite USB-Test bleibt. HTTP-Senden erhält höchstens 3,5 Sekunden je Schreibvorgang statt einer Sekunde, um auch eine TCP-Wiederholung zuzulassen; WebSocket- und Header-Lesezeitgrenzen bleiben unabhängig begrenzt. Private Kompilierung und App-Flash erfolgreich, echte Mess- und Diagnoseframes erneut als JSON geprüft. Mehrminütiger Geräte-/Verlaufsvergleich läuft; keine Behebung sämtlicher Ausfälle zugesichert.
+
+
+### Regressionseingrenzung 05.12.2026: Vergleich und Archiv-Metadaten
+
+Der Hinweis auf das Update vom 04.12. führte zu zwei getrennten Vergleichsständen bei unverändertem physischem Aufbau. Die frühere 2.3.5 wurde privat mit einer vorgeschalteten Sperre sämtlicher POST-Anfragen geprüft; sie erhielt weder einen neuen Besitzer-Schlüssel noch eine offene Administration. Nach 30 Sekunden Anlauf beantwortete sie 19 von 22 Statusproben im sechsminütigen Test. Die erste 2.4-Fassung aus `e719c57` beantwortete alle 24 Statusproben desselben Zeitrasters, davon 22 nach der Anlaufphase. Einzelne andere Transfers waren langsam oder mussten wiederholt werden. Die verwendeten Access Points wurden in diesen alten Statusformaten nicht aufgezeichnet. Der Vergleich belegt daher keine vollständige Funkgleichheit und keine langfristige Ausfallsicherheit, zeigt aber einen deutlich besseren Ausgangsstand. Das vorhandene Passwort wurde von 2.4 erkannt.
+
+2.5.8 gab den SD-Arbeitsbereich und den bislang ständig belegten Task nach der Aufbereitung frei; auch dieser Kandidat fiel später aus. 2.5.9 nahm die AP-Suchänderungen zurück, 2.5.10 zusätzlich BLE-Start und Scanparameter. Daraus folgte keine verlässliche Behebung. In 2.5.10 lieferte die USB-Ausgabe erstmals einen konkreten C++-Absturz: `operator new` / `std::vector<BootSource>::push_back` / `archive_view::scanBoots`. Der byteweise nutzbare interne Speicher war knapp und fragmentiert. Das ist ein belegter Fehler des neuen Archivcodes, kein Beweis der Ursache jeder vorherigen Netzwerkunterbrechung.
+
+2.5.11 ersetzt ungesicherte wachsende Metadatencontainer durch kleine, fallible Listen und sortierte Einträge. Neue Daten werden erst nach einem vollständigen Scan veröffentlicht; ein fehlgeschlagener Versuch erhält den bisherigen Stand. Zugehörige Zeitanker werden unmittelbar beim jeweiligen Start-CSV eingelesen. Ein 4-KiB-Task liest nur die Dateiliste; die Tagesaufbereitung behält wegen gemessener Stackreserve 8 KiB. Der Arbeitsbereich wird erst für einen Tagesauftrag angelegt. Startbedingungen lassen Reserven für Netzwerkpakete; Speicherdruck unterbricht einen Auftrag. Betroffen sind nur wiederherstellbare Ansichtsdateien, keine Original-CSV. Tests prüfen verweigerte Speicherreservierungen, unveränderte veröffentlichte Daten, Sortierung und Zeitanker mit ungültigen Werten/Überlauf.
+
+Lokale native Tests und JavaScript-/Auth-Prüfungen bestanden. 2.5.11 wurde gebaut und per App-Flash geprüft: komplette Website in acht Teilen, historische Kesselmessungen ohne Live-Optolink, gültige Mess-/Diagnose-WebSocket-Nachrichten, bytegleicher Originaltag und alle 1.554 zuvor gesicherten Raum-Messpunkte. Passwortstatus, gespeicherte Offsets und Öl-Durchsatz waren lesend bestätigt. Im frisch geladenen Browser erschienen sieben gespeicherte Kurven und Tageszähler. Anschließend fielen nach etwa drei Minuten erneut Anfragen aus; ein weiterer Archivabruf scheiterte. 2.5.11 gilt ausdrücklich nicht als Behebung der Erreichbarkeit.
+
+2.5.12 stellt für den nächsten Vergleich den ursprünglichen SDK-Request-Ablauf ohne selbst implementierte HTTP-Wiederverwendung sowie dessen Sendezeitbudget wieder her. Die Begrenzung leerer Vorabverbindungen und die begrenzte Ausgabe von Chunk-Antworten bleiben erhalten. Funkparameter entsprechen weiterhin dem Ausgangsstand. Build und App-Flash erfolgreich; mehrminütige Geräteprüfung läuft. Die erste 2.4-Fassung bleibt als privater Rückfallstand verfügbar. Keine SD-Formatierung, keine Löschung der Messdateien, kein Passwort-Reset und keine Änderung der Heizungsregelung.
+
+
+### Ergebnis 2.5.12 und Rückfall auf 2.4.0
+
+Auch 2.5.12 bestand den längeren Test nicht. Die acht Website-Teile und historische Kesselwerte waren zunächst abrufbar. Beim anschließenden vollständigen Raumverlaufsabruf wurde die Antwort jedoch unvollständig; Wiederholungen und Statusproben fielen danach aus. Von 13 Statusproben beantwortete der Kandidat zehn, die letzten drei scheiterten. Das Zurücknehmen der HTTP-Wiederverwendung belegt daher keine ausreichende Behebung. Der strenge Speicher-Startschutz kann zudem neue Indexaufträge zurückstellen; die vollständige Aufbereitung des neuesten Tages wurde nicht erfolgreich bestätigt.
+
+Das Gerät wurde per App-Flash mit überprüfter Prüfsumme wieder auf die erste 2.4.0-Fassung aus `e719c57` zurückgesetzt. Die vollständige Website wurde neu geladen; Live-WebSocket, Govee-Messwerte und sieben ausgewählte historische Kurven waren wieder sichtbar. Die ältere Tagesansicht verwendet wieder ihre bisherige UTC-Auswahl und das langsamere Laden der Rohdateien. Die neuen Berliner Tagesgrenzen und die Indexbeschleunigung sind im Rückfallstand nicht enthalten. Die neue Archivimplementierung bleibt ausschließlich im Entwicklungsentwurf. Die Wiederherstellung löscht weder Passwort noch ursprüngliche SD-/Flash-Messdateien. Eine erneute mehrminütige Geräte- und Datenerhaltprüfung wird separat erfasst; langfristige Ausfallsicherheit bleibt offen.

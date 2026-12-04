@@ -1,8 +1,4 @@
 #pragma once
-String maintenanceKey;
-bool maintenanceAuthorized(WebServer& web){
-    return maintenanceKey.length() && web.header("X-Maintenance-Key")==maintenanceKey;
-}
 static uint32_t lastEventAt;
 static String eventText;
 void noteEvent(const char* message,const char* metric,int value) {
@@ -23,6 +19,16 @@ void collectTask(void*) {
         uartReader.tick();
         sensor1.tick(offsets[0]); sensor2.tick(offsets[1]);
         logHardware(liveMetrics,sensor1,sensor2);
+        static uint32_t planLogged[28]{};
+        for(unsigned i=0;i<28;++i){
+            const auto& sample=uartReader.schedules[i];
+            if(sample.at && sample.at!=planLogged[i]){
+                for(unsigned phase=0;phase<4;++phase){char key[24];snprintf(key,sizeof key,"plan_%04X_p%u",scheduleAddress(i/7,i%7),phase+1);
+                    logCsv(sampleTimestamp(sample.at),"optolink",key,(sample.bytes[phase*2]<<8)|sample.bytes[phase*2+1],"raw_pair","",sample.at);
+                }
+                planLogged[i]=sample.at;
+            }
+        }
         xSemaphoreGive(readingsLock);
         recordRoom();
         collectorBeat=millis(); esp_task_wdt_reset(); vTaskDelay(pdMS_TO_TICKS(5));
@@ -74,7 +80,7 @@ void writeTask(void*) {
     for (;;) {
         if (!pending) pending=xQueueReceive(csvQueue,&row,pdMS_TO_TICKS(250))==pdTRUE;
         if (!sdMaintenance && xSemaphoreTakeRecursive(diskLock,pdMS_TO_TICKS(100))==pdTRUE) {
-            if (!sdMaintenance && !sdExporting && !sdReady && millis()-lastMount>=60000) {
+            if (!sdMaintenance && !sdExporting && !archiveIndexBusy && !sdReady && millis()-lastMount>=60000) {
                 lastMount=millis(); SD.end(); beginSdSpi(); mountSdCard();
             }
             if (!sdMaintenance && pending && sdReady && (!lastSdFailure || millis()-lastSdFailure>=30000)) {
@@ -103,6 +109,7 @@ void writeTask(void*) {
                     file.close();
                     anchorSaved=ok && SD.rename(tmp,path);
                 }
+                if(anchorSaved)archiveManifestDirty=true;
             }
             if (!sdMaintenance && sdReady && (!capacityChecked || millis()-capacityChecked>600000)) {
                 const uint64_t total=SD.totalBytes(), used=SD.usedBytes();
@@ -115,6 +122,7 @@ void writeTask(void*) {
     }
 }
 bool localPost() {
+    if(!adminAuthorized(server))return false;
     if(server.header("X-Heizungsmonitor")=="settings" &&
        server.header("Origin")=="http://"+server.hostHeader()) return true;
     server.send(403,"text/plain","Lokales Dashboard erforderlich"); return false;
@@ -128,9 +136,10 @@ String probeJson(const ProbeReading& p) {
 void systemReport() {
     String j; j.reserve(1800);
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
-    j=String("{\"version\":\"2.3.5\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
+    j=String("{\"version\":\"2.5.12\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
       ",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load()+
-      ",\"rssi\":"+WiFi.RSSI()+",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
+      ",\"rssi\":"+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel()+
+      ",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
       ",\"largestHeapBlock\":"+ESP.getMaxAllocHeap()+",\"sd\":"+(sdReady?"true":"false")+
       ",\"clock\":"+(now>=earliestValidTime?"true":"false")+",\"collectorAgeMs\":"+(millis()-collectorBeat.load())+
       ",\"writerAgeMs\":"+(millis()-writerBeat.load())+",\"queue\":"+uxQueueMessagesWaiting(csvQueue)+
@@ -185,9 +194,7 @@ void previousCodes() {
         if(available){
             auto dir=SD.open("/logs");
             String newest;
-            for(File entry=dir.openNextFile(); entry; entry=dir.openNextFile()){
-                String name=entry.name();
-                entry.close();
+            for(String name=nextLogName(dir);name.length();name=nextLogName(dir)){
                 if(name.startsWith("codes-") && name.endsWith(".json") && name.length()==21 && name>newest) newest=name;
             }
             dir.close();
@@ -226,16 +233,16 @@ void archiveInventory(){
         if(!sdReady || sdMaintenance){server.send(503,"text/plain","SD nicht bereit");return;}
         auto dir=SD.open("/logs");
         if(!dir){server.send(503,"text/plain","Verzeichnis nicht lesbar");return;}
-        for(File f=dir.openNextFile();f;f=dir.openNextFile()){
-            if(visited>=unsigned(skip)+48){more=true;f.close();break;}
+        for(String n=nextLogName(dir);n.length();n=nextLogName(dir)){
+            if(visited>=unsigned(skip)+48){more=true;break;}
             if(visited++>=unsigned(skip)){
-                String n=f.name();
                 if((n.length()==14 && n.endsWith(".csv") && n[4]=='-' && n[7]=='-') || archiveName(n,"codes-",".json") || archiveName(n,"boot-",".csv") || archiveName(n,"clock-",".json")){
+                    auto f=SD.open("/logs/"+n,FILE_READ);
+                    if(!f)continue;
                     if(emitted++)json+=',';
                     json+="[\""+n+"\","+String(f.size())+"]";
                 }
             }
-            f.close();
         }
     }
     json+="],\"next\":";json+=more?String(visited):String("null");json+="}";

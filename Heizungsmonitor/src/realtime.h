@@ -11,6 +11,10 @@ protected:
             // WebSockets passes milliseconds to WiFiClient::setTimeout(), which
             // expects seconds in Arduino 2.0.17. Stream reads need milliseconds.
             static_cast<Stream&>(*client->tcp).setTimeout(WEBSOCKETS_TCP_TIMEOUT);
+            // newClient() also sets the socket send timeout in seconds.
+            // Correct it before a handshake/cleanup can close a full queue.
+            if(client->status!=WSC_CONNECTED)
+                setSocketSendDeadline(client->tcp->fd(),WEBSOCKETS_TCP_TIMEOUT);
         }
         return WebSocketsServer::clientIsConnected(client);
     }
@@ -57,8 +61,7 @@ void tickRealtime(GoveeReceiver& receiver, bool flashReady, uint32_t roomTime, i
     mix(probe1.valid); mix(probe2.valid);
     for (const auto& metric : heatingMetrics) { mix(metric.receivedAt); mix(metric.fresh(now)); }
     if (realtimeSnapshot || fingerprint != realtimeFingerprint || now - realtimeSentAt >= 5000) {
-        String packet;
-        if (!packet.reserve(2400)) return;
+        BoundedText packet(dashboardJsonBuffer,sizeof dashboardJsonBuffer);
         char part[400];
         snprintf(part, sizeof(part), "{\"type\":\"live\",\"uptime\":%llu,\"rssi\":%ld,\"room\":{\"scanning\":%s",
             static_cast<unsigned long long>(esp_timer_get_time() / 1000000ULL),
@@ -105,16 +108,16 @@ void tickRealtime(GoveeReceiver& receiver, bool flashReady, uint32_t roomTime, i
             packet += part;
         }
         packet += "]}}";
-        realtime.broadcastTXT(packet);
+        if(!packet.length())return;
+        realtime.broadcastTXT(packet.c_str(),packet.length());
         realtimeSequence = hardwareSequence;
         realtimeFingerprint = fingerprint;
         realtimeSentAt = now;
     }
     if (realtimeSnapshot || now - realtimeDiagnosticsAt >= 2000) {
-        String diagnostics = diagnosticsJson(receiver, flashReady);
+        const auto diagnostics = diagnosticsJson(receiver, flashReady, true);
         if (diagnostics.length()) {
-            diagnostics = "{\"type\":\"diagnostics\",\"data\":" + diagnostics + "}";
-            realtime.broadcastTXT(diagnostics);
+            realtime.broadcastTXT(diagnostics.c_str(),diagnostics.length());
         }
         realtimeDiagnosticsAt = now;
     }
