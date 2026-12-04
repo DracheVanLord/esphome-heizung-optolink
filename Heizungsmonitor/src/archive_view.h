@@ -128,6 +128,7 @@ bool build(uint32_t day){
         for(size_t at=0;at<rowsOffset;at+=sizeof zeros)if(!writeAt(cache,at,zeros,std::min(sizeof zeros,rowsOffset-at)))return false;
         h=Header{};h.day=day;h.keys=keyCount;h.bootHash=bootVersion;
     }
+    uint32_t previousCounters[3];std::copy(std::begin(h.counterRows),std::end(h.counterRows),previousCounters);
     auto hourly=std::unique_ptr<Stats[]>(new(std::nothrow) Stats[keyCount]);
     auto parts=std::unique_ptr<Stats[]>(new(std::nothrow) Stats[keyCount*3]);
     if(!hourly||!parts)return false;
@@ -213,6 +214,9 @@ bool build(uint32_t day){
     // counters in bounded hourly batches (3 KiB scratch), with explicit flags
     // if an unusually dense hour exceeds the supported batch size.
     for(unsigned key=0;key<heatingMetricCount;++key){const int counter=counterIndex(key);if(counter<0||!h.counterRows[counter])continue;
+        // A Govee-only append cannot change any counter statistics. Preserve
+        // their exact previous result instead of sorting the entire day again.
+        if(reusable&&h.counterRows[counter]==previousCounters[counter])continue;
         Stats counterParts[3]{};
         if(!readAt(cache,partsOffset+key*3*sizeof(Stats),counterParts,sizeof counterParts))return false;
         bool unordered=false;for(const auto& part:counterParts)unordered|=bool(part.flags&1);

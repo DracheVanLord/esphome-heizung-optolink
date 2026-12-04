@@ -1,6 +1,10 @@
 #pragma once
 #include <ping/ping_sock.h>
 #include <atomic>
+#include <esp_netif.h>
+#include <esp_netif_net_stack.h>
+#include <lwip/etharp.h>
+#include <lwip/tcpip.h>
 
 // Three small, read-only startup checks distinguish association from an
 // actual path to the local gateway. No reconnect, restart or settings change.
@@ -9,9 +13,31 @@ std::atomic<int> gatewayProbeReplies{-1};
 std::atomic<bool> gatewayProbeFinished{false};
 unsigned gatewayProbeRound=0;
 bool usbReconnectRequested=false,usbProbeRequested=false;
+bool usbAnnounceRequested=false;
+std::atomic<bool> stationAnnouncePending{false},stationAnnounceFinished{false};
+std::atomic<int> stationAnnounceResult{ERR_OK};
+void tickStationAnnouncement(){
+    static uint32_t last=0;
+    if(stationAnnounceFinished.exchange(false))
+        Serial.printf("Netztest: Eigene ARP-Ankuendigung Ergebnis=%d\n",stationAnnounceResult.load());
+    if(WiFi.status()!=WL_CONNECTED||!uint32_t(WiFi.localIP())){last=0;return;}
+    if(stationAnnouncePending||(!usbAnnounceRequested&&last&&uint32_t(millis()-last)<60000))return;
+    last=millis();usbAnnounceRequested=false;stationAnnouncePending=true;
+    // Announce only our own DHCP address/MAC. Execute the lwIP operation in
+    // its owning thread; no waits, reconnects or router-setting changes.
+    const auto error=tcpip_try_callback([](void*){
+        auto* station=esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+        auto* iface=station?static_cast<netif*>(esp_netif_get_netif_impl(station)):nullptr;
+        stationAnnounceResult=iface&&netif_is_up(iface)&&!ip4_addr_isany_val(*netif_ip4_addr(iface))
+            ?etharp_gratuitous(iface):ERR_IF;
+        stationAnnouncePending=false;stationAnnounceFinished=true;
+    },nullptr);
+    if(error!=ERR_OK){stationAnnounceResult=error;stationAnnouncePending=false;stationAnnounceFinished=true;}
+}
 IPAddress usbProbeTarget,activeProbeTarget;
 bool handleNetworkUsbCommand(const char* line){
     // Physical USB diagnostics only. No credentials, storage or heater writes.
+    if(!strcmp(line,"HM-NET ANNOUNCE")){usbAnnounceRequested=true;return true;}
     if(!strcmp(line,"HM-NET RECONNECT")){
         usbReconnectRequested=true;Serial.println("HM-NET RECONNECT QUEUED");return true;
     }

@@ -270,7 +270,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.5.1");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.5.2");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -388,6 +388,7 @@ void setup() {
 
 void loop() {
     authTick();
+    tickStationAnnouncement();
     tickGatewayProbe();
     const uint32_t loopAt = millis();
     if (lastLoopAt) maxLoopPauseMs = std::max(maxLoopPauseMs, uint32_t(loopAt - lastLoopAt));

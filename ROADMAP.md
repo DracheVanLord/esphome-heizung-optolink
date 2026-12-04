@@ -1,6 +1,6 @@
 # Entwicklungsroadmap für den KW2-Heizungsmonitor
 
-**Stand 04.12.2026 · Gerät 2.5.1 · historische SD-Kurven ohne Optolink geprüft · erste Besitzer-Anmeldung und weitere Feldtests offen**
+**Stand 04.12.2026 · Gerät 2.5.2 · erneuter Verbindungsfehler unter Untersuchung · erste Besitzer-Anmeldung und weitere Feldtests offen**
 
 Die Aufgaben betreffen das lokale Webdashboard im Ordner [Heizungsmonitor](Heizungsmonitor/). Seine Optolink-Abfrage liest Heizungsdaten. Die separate ESPHome-Firmware im selben Repository kann laut [Projektbeschreibung](README.md) bereits das normale Raumsoll von Heizkreis 2 schreiben. Für den eigenständigen Heizungsmonitor ist die Bedienung über die Website ein langfristiges Ziel.
 
@@ -229,3 +229,12 @@ Der Kurvenkatalog ist in der Website enthalten und benötigt keine aktuelle Opto
 Privater Build und App-Flash mit überprüftem Hash ausgeführt. Zwei geschlossene SD-Tage wurden vollständig messpunktweise gegen vorhandene Original-CSV verglichen; Zählerdifferenzen und Stundenmittel stimmten. Im Browser wurde ein vollständiger Berliner Tag mit mehreren historischen Kurven und Zeitraum-Summen bei fehlenden Live-Optolink-Antworten angezeigt. Frühere Kandidaten zeigten erneut unvollständige Antworten und zeitweise LAN-Unerreichbarkeit bei laufender Aufbereitung; die erfolgreiche Tagesansicht ist daher keine Zusicherung dauerhafter Netzwerkstabilität. Weitere Geräte-/Last- und Langzeitergebnisse sind getrennt zu beurteilen.
 
 USB-Diagnose: `HM-NET PROBE` prüft das Gateway mit drei Paketen, `HM-NET PROBE <IPv4>` ein ausdrücklich gewähltes Ziel. `HM-NET RECONNECT` stößt genau einen neuen WLAN-Verbindungsaufbau ohne ESP-Neustart an; Mess-/SD-Tasks laufen weiter. Kein Netzwerk-Endpunkt stellt diese USB-Befehle bereit. Keine Passwörter werden ausgegeben, keine Router-Konfiguration geändert.
+
+
+### Nachtrag 2.5.2: erneut ausgefallene Verbindung
+
+Nach zunächst erfolgreichem Neuladen und historischem Tagesabruf meldete der Besitzer erneut einen fehlgeschlagenen Archivabruf. USB zeigte laufende Erfassung und fehlerfreie Govee-SD-Schreibvorgänge; selbst eine kleine Statusanfrage vom PC scheiterte. Ein gleichzeitig über USB ausgelöster Router-Test lieferte drei Antworten, während vom PC kein ARP-Eintrag für den ESP verfügbar war. Ein einmaliger WLAN-Neuaufbau ohne ESP-Neustart stellte den Zugang wieder her. Die erfolgreiche Teilprüfung von 2.5.1 belegt daher keine dauerhafte Behebung.
+
+2.5.2 ergänzt eine nicht wartende Ankündigung ausschließlich der eigenen zugeteilten IP-/MAC-Adresse im lokalen Netz, beim Verbinden und danach einmal pro Minute. Die ARP-Operation läuft im zuständigen lwIP-Thread. `HM-NET ANNOUNCE` stößt denselben einzelnen Vorgang über USB an. Keine Änderung von WLAN-Zugangsdaten, IP-Konfiguration oder Router-Einstellungen und kein neuer automatischer Neustart-/Reconnect-Zyklus. Die Wirkung wird am Gerät geprüft; die genaue Ursache des Netzwerkfehlers ist weiterhin offen.
+
+Zusätzlich werden bereits aufbereitete Zählerstatistiken bei einem reinen Govee-Anhang unverändert wiederverwendet. Ohne neue Brenner-Zählerwerte wird der ganze Tag nicht noch einmal für diese Zähler sortiert. Die Rohdateien bleiben erhalten.
