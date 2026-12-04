@@ -1,6 +1,6 @@
 # Entwicklungsroadmap für den KW2-Heizungsmonitor
 
-**Stand 05.12.2026 · Kandidat 2.5.12 in Geräteprüfung · Archiv-Absturz nachgewiesen und abgesichert · Erreichbarkeit weiter zu prüfen · erste Besitzer-Anmeldung und Feldtests offen**
+**Stand 05.12.2026 · Gerät wieder auf erster 2.4.0-Fassung · Kandidaten bis 2.5.12 nicht zuverlässig erreichbar · neuer Archiv-Absturz abgesichert, weitere Regressionsursache offen**
 
 Die Aufgaben betreffen das lokale Webdashboard im Ordner [Heizungsmonitor](Heizungsmonitor/). Seine Optolink-Abfrage liest Heizungsdaten. Die separate ESPHome-Firmware im selben Repository kann laut [Projektbeschreibung](README.md) bereits das normale Raumsoll von Heizkreis 2 schreiben. Für den eigenständigen Heizungsmonitor ist die Bedienung über die Website ein langfristiges Ziel.
 
@@ -278,3 +278,10 @@ Der Hinweis auf das Update vom 04.12. führte zu zwei getrennten Vergleichsstän
 Lokale native Tests und JavaScript-/Auth-Prüfungen bestanden. 2.5.11 wurde gebaut und per App-Flash geprüft: komplette Website in acht Teilen, historische Kesselmessungen ohne Live-Optolink, gültige Mess-/Diagnose-WebSocket-Nachrichten, bytegleicher Originaltag und alle 1.554 zuvor gesicherten Raum-Messpunkte. Passwortstatus, gespeicherte Offsets und Öl-Durchsatz waren lesend bestätigt. Im frisch geladenen Browser erschienen sieben gespeicherte Kurven und Tageszähler. Anschließend fielen nach etwa drei Minuten erneut Anfragen aus; ein weiterer Archivabruf scheiterte. 2.5.11 gilt ausdrücklich nicht als Behebung der Erreichbarkeit.
 
 2.5.12 stellt für den nächsten Vergleich den ursprünglichen SDK-Request-Ablauf ohne selbst implementierte HTTP-Wiederverwendung sowie dessen Sendezeitbudget wieder her. Die Begrenzung leerer Vorabverbindungen und die begrenzte Ausgabe von Chunk-Antworten bleiben erhalten. Funkparameter entsprechen weiterhin dem Ausgangsstand. Build und App-Flash erfolgreich; mehrminütige Geräteprüfung läuft. Die erste 2.4-Fassung bleibt als privater Rückfallstand verfügbar. Keine SD-Formatierung, keine Löschung der Messdateien, kein Passwort-Reset und keine Änderung der Heizungsregelung.
+
+
+### Ergebnis 2.5.12 und Rückfall auf 2.4.0
+
+Auch 2.5.12 bestand den längeren Test nicht. Die acht Website-Teile und historische Kesselwerte waren zunächst abrufbar. Beim anschließenden vollständigen Raumverlaufsabruf wurde die Antwort jedoch unvollständig; Wiederholungen und Statusproben fielen danach aus. Von 13 Statusproben beantwortete der Kandidat zehn, die letzten drei scheiterten. Das Zurücknehmen der HTTP-Wiederverwendung belegt daher keine ausreichende Behebung. Der strenge Speicher-Startschutz kann zudem neue Indexaufträge zurückstellen; die vollständige Aufbereitung des neuesten Tages wurde nicht erfolgreich bestätigt.
+
+Das Gerät wurde per App-Flash mit überprüfter Prüfsumme wieder auf die erste 2.4.0-Fassung aus `e719c57` zurückgesetzt. Die vollständige Website wurde neu geladen; Live-WebSocket, Govee-Messwerte und sieben ausgewählte historische Kurven waren wieder sichtbar. Die ältere Tagesansicht verwendet wieder ihre bisherige UTC-Auswahl und das langsamere Laden der Rohdateien. Die neuen Berliner Tagesgrenzen und die Indexbeschleunigung sind im Rückfallstand nicht enthalten. Die neue Archivimplementierung bleibt ausschließlich im Entwicklungsentwurf. Die Wiederherstellung löscht weder Passwort noch ursprüngliche SD-/Flash-Messdateien. Eine erneute mehrminütige Geräte- und Datenerhaltprüfung wird separat erfasst; langfristige Ausfallsicherheit bleibt offen.
