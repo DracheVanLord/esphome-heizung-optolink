@@ -55,7 +55,7 @@ size_t boundedTcpWrite(WiFiClient& client, const uint8_t* data, size_t length,
 
 class BoundedWebServer : public WebServer {
 public:
-    using WebServer::WebServer;
+    explicit BoundedWebServer(int port=80):WebServer(port){_server=WiFiServer(port,1);}
     void handleClient() override {
         // Accept before the base parser so even a newly accepted connection
         // gets a millisecond Stream timeout. WiFiClient::setTimeout uses
@@ -66,6 +66,11 @@ public:
             _currentClient.setNoDelay(true);
             _currentStatus = HC_WAIT_READ;
             _statusChange = millis();
+        }
+        // Browsers may preconnect without sending headers. The base server's
+        // five-second wait otherwise holds up real requests and receive RAM.
+        if(_currentStatus==HC_WAIT_READ&&!_currentClient.available()&&uint32_t(millis()-_statusChange)>=250){
+            closeIncompleteClient(_currentClient);_currentClient=WiFiClient();_currentStatus=HC_NONE;return;
         }
         static_cast<Stream&>(_currentClient).setTimeout(250);
         WebServer::handleClient();

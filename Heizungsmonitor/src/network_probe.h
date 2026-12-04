@@ -17,12 +17,11 @@ bool usbAnnounceRequested=false;
 std::atomic<bool> stationAnnouncePending{false},stationAnnounceFinished{false};
 std::atomic<int> stationAnnounceResult{ERR_OK};
 void tickStationAnnouncement(){
-    static uint32_t last=0;
     if(stationAnnounceFinished.exchange(false))
         Serial.printf("Netztest: Eigene ARP-Ankuendigung Ergebnis=%d\n",stationAnnounceResult.load());
-    if(WiFi.status()!=WL_CONNECTED||!uint32_t(WiFi.localIP())){last=0;return;}
-    if(stationAnnouncePending||(!usbAnnounceRequested&&last&&uint32_t(millis()-last)<60000))return;
-    last=millis();usbAnnounceRequested=false;stationAnnouncePending=true;
+    if(WiFi.status()!=WL_CONNECTED||!uint32_t(WiFi.localIP()))return;
+    if(stationAnnouncePending||!usbAnnounceRequested)return;
+    usbAnnounceRequested=false;stationAnnouncePending=true;
     // Announce only our own DHCP address/MAC. Execute the lwIP operation in
     // its owning thread; no waits, reconnects or router-setting changes.
     const auto error=tcpip_try_callback([](void*){

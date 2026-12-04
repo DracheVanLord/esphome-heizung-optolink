@@ -270,7 +270,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.5.2");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.5.3");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -426,7 +426,7 @@ void loop() {
         if(wifiSocketReset.exchange(false)&&online){
             realtime.close();auto client=server.client();closeIncompleteClient(client);server.stop();online=false;
         }
-        const bool connected = !reconnectWaiting && WiFi.status() == WL_CONNECTED && uint32_t(WiFi.localIP())!=0;
+        const bool connected = !reconnectWaiting && bleStartFinished && archive_view::initialized && WiFi.status() == WL_CONNECTED && uint32_t(WiFi.localIP())!=0;
         if (connected && !online) {
             noteEvent("WLAN verbunden","wifi_connected",1);
             server.begin();

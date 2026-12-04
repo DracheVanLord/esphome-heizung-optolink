@@ -1,6 +1,6 @@
 # Entwicklungsroadmap für den KW2-Heizungsmonitor
 
-**Stand 04.12.2026 · Gerät 2.5.2 · erneuter Verbindungsfehler unter Untersuchung · erste Besitzer-Anmeldung und weitere Feldtests offen**
+**Stand 04.12.2026 · Gerät 2.5.3 · Speicher-/Verbindungskorrektur in Prüfung · erste Besitzer-Anmeldung und weitere Feldtests offen**
 
 Die Aufgaben betreffen das lokale Webdashboard im Ordner [Heizungsmonitor](Heizungsmonitor/). Seine Optolink-Abfrage liest Heizungsdaten. Die separate ESPHome-Firmware im selben Repository kann laut [Projektbeschreibung](README.md) bereits das normale Raumsoll von Heizkreis 2 schreiben. Für den eigenständigen Heizungsmonitor ist die Bedienung über die Website ein langfristiges Ziel.
 
@@ -238,3 +238,10 @@ Nach zunächst erfolgreichem Neuladen und historischem Tagesabruf meldete der Be
 2.5.2 ergänzt eine nicht wartende Ankündigung ausschließlich der eigenen zugeteilten IP-/MAC-Adresse im lokalen Netz, beim Verbinden und danach einmal pro Minute. Die ARP-Operation läuft im zuständigen lwIP-Thread. `HM-NET ANNOUNCE` stößt denselben einzelnen Vorgang über USB an. Keine Änderung von WLAN-Zugangsdaten, IP-Konfiguration oder Router-Einstellungen und kein neuer automatischer Neustart-/Reconnect-Zyklus. Die Wirkung wird am Gerät geprüft; die genaue Ursache des Netzwerkfehlers ist weiterhin offen.
 
 Zusätzlich werden bereits aufbereitete Zählerstatistiken bei einem reinen Govee-Anhang unverändert wiederverwendet. Ohne neue Brenner-Zählerwerte wird der ganze Tag nicht noch einmal für diese Zähler sortiert. Die Rohdateien bleiben erhalten.
+
+
+### Nachtrag 2.5.3: zusammenhängender Arbeitsspeicher und wartende Clients
+
+Der mehrminütige Vergleich mit 2.5.2 enthielt erneut Ausfälle kleiner Statusabfragen trotz erfolgreich gesendeter ARP-Ankündigung. Während der Archivaufbereitung war der größte freie Block des tatsächlich byteweise nutzbaren RAM zeitweise nur rund 1,4 KiB groß; eine Netzwerk-Task konnte nicht mehr angelegt werden. Die allgemeinere Heap-Angabe enthält beim ESP32 außerdem Speicher, den diese Operationen nicht gleichermaßen verwenden können. Die ARP-Hypothese genügt daher nicht zur Behebung; automatische Ankündigungen sind wieder abgeschaltet.
+
+2.5.3 initialisiert Bluetooth vor der Archiv-Arbeitsbereichsreservierung und öffnet die lokalen Listener erst danach. Ein einmal reservierter Arbeitsbereich wird zwischen Statistiken und stündlichen Zählerbatches wiederverwendet. Dadurch müssen diese großen Felder nicht zwischen bereits aktiven Netzwerkpuffern neu angelegt und freigegeben werden. Die Warteschlange des HTTP-Listeners ist auf eine wartende Verbindung begrenzt. Ein Browser-Vorabkontakt ohne Daten wird nach 250 ms geschlossen, statt weitere Anfragen bis zu fünf Sekunden aufzuhalten. Ein neuer Gerätetest prüft ausdrücklich diesen Fall. Prüfung am Gerät und längerer Betrieb bleiben getrennt von Build-/Unit-Ergebnissen zu berichten.

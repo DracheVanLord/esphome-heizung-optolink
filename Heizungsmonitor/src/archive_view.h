@@ -10,6 +10,13 @@ constexpr size_t keyCount=heatingMetricCount+6;
 constexpr size_t statsOffset=sizeof(Header);
 constexpr size_t partsOffset=statsOffset+keyCount*24*sizeof(Stats);
 constexpr size_t rowsOffset=partsOffset+keyCount*3*sizeof(Stats);
+union IndexScratch {
+    Stats values[keyCount*4];
+    CounterHour<256> sorted;
+    IndexScratch(){} ~IndexScratch(){}
+};
+std::unique_ptr<IndexScratch> scratch;
+std::atomic<bool> initialized{false};
 QueueHandle_t jobs=nullptr;
 std::atomic<uint32_t> activeDay{0},progress{0},target{0},failedDay{0};
 uint32_t queued[4]{};
@@ -109,6 +116,7 @@ bool writeAt(File& file,size_t offset,const void* bytes,size_t length){
 bool valid(const Header& h,File& file,uint32_t day){return h.signature==magic&&h.format==version&&h.day==day&&h.keys==keyCount&&file.size()==rowsOffset+size_t(h.rows)*sizeof(Row);}
 
 bool build(uint32_t day){
+    if(!scratch)return false;
     File source,cache;Header h{};uint32_t size=0;
     {
         DiskGuard guard;
@@ -129,17 +137,16 @@ bool build(uint32_t day){
         h=Header{};h.day=day;h.keys=keyCount;h.bootHash=bootVersion;
     }
     uint32_t previousCounters[3];std::copy(std::begin(h.counterRows),std::end(h.counterRows),previousCounters);
-    auto hourly=std::unique_ptr<Stats[]>(new(std::nothrow) Stats[keyCount]);
-    auto parts=std::unique_ptr<Stats[]>(new(std::nothrow) Stats[keyCount*3]);
-    if(!hourly||!parts)return false;
-    if(reusable&&!readAt(cache,partsOffset,parts.get(),keyCount*3*sizeof(Stats)))return false;
+    new(scratch->values) Stats[keyCount*4];
+    auto* hourly=scratch->values;auto* parts=hourly+keyCount;
+    if(reusable&&!readAt(cache,partsOffset,parts,keyCount*3*sizeof(Stats)))return false;
     h.signature=0;if(!writeAt(cache,0,&h,sizeof h))return false;
     int hour=-1;
     bool visited[24]{};if(reusable)std::fill(std::begin(visited),std::end(visited),true);
     auto saveHour=[&](){
         if(hour<0)return true;
         for(unsigned k=0;k<keyCount;++k)
-            if(hourly[k].count&&!writeAt(cache,statsOffset+(k*24+hour)*sizeof(Stats),hourly.get()+k,sizeof(Stats)))return false;
+            if(hourly[k].count&&!writeAt(cache,statsOffset+(k*24+hour)*sizeof(Stats),hourly+k,sizeof(Stats)))return false;
         return true;
     };
     char line[256];size_t used=0;bool tooLong=false;
@@ -155,8 +162,8 @@ bool build(uint32_t day){
             if(!saveHour())return false;hour=next;
             if(visited[hour]){
                 for(unsigned k=0;k<keyCount;++k)
-                    if(!readAt(cache,statsOffset+(k*24+hour)*sizeof(Stats),hourly.get()+k,sizeof(Stats)))return false;
-            }else{std::fill(hourly.get(),hourly.get()+keyCount,Stats{});visited[hour]=true;}
+                    if(!readAt(cache,statsOffset+(k*24+hour)*sizeof(Stats),hourly+k,sizeof(Stats)))return false;
+            }else{std::fill(hourly,hourly+keyCount,Stats{});visited[hour]=true;}
         }
         const auto& known=hourly[row.key];
         if(fromBoot&&known.count&&row.t>=known.firstAt&&row.t<=known.lastAt){
@@ -205,10 +212,7 @@ bool build(uint32_t day){
         }
     }
     if(!flush()||!saveHour())return false;
-    if(!writeAt(cache,partsOffset,parts.get(),keyCount*3*sizeof(Stats)))return false;
-    // The full-day counter sort must not overlap both large statistics arrays
-    // in RAM: Wi-Fi still needs receive/transmit buffers during indexing.
-    hourly.reset();parts.reset();
+    if(!writeAt(cache,partsOffset,parts,keyCount*3*sizeof(Stats)))return false;
     // Reconstructed start measurements follow UTC rows. A full-day sort used
     // up to 48 KiB and could starve the Wi-Fi stack. Rebuild only unordered
     // counters in bounded hourly batches (3 KiB scratch), with explicit flags
@@ -221,7 +225,7 @@ bool build(uint32_t day){
         if(!readAt(cache,partsOffset+key*3*sizeof(Stats),counterParts,sizeof counterParts))return false;
         bool unordered=false;for(const auto& part:counterParts)unordered|=bool(part.flags&1);
         if(!unordered)continue;
-        auto sorted=std::unique_ptr<CounterHour<256>>(new(std::nothrow) CounterHour<256>);if(!sorted)return false;
+        auto* sorted=new(&scratch->sorted) CounterHour<256>;
         Stats hours[24]{};std::fill(std::begin(counterParts),std::end(counterParts),Stats{});Row rows[64];
         for(unsigned hour=0;hour<24;++hour){
             sorted->used=0;sorted->overflow=false;
@@ -243,6 +247,12 @@ bool build(uint32_t day){
     return true;
 }
 void worker(void*){
+    // Reserve one reusable, contiguous workspace after BLE initialization,
+    // before HTTP clients can fragment the remaining general-purpose heap.
+    while(!bleStartFinished)vTaskDelay(pdMS_TO_TICKS(50));
+    scratch.reset(new(std::nothrow) IndexScratch);
+    Serial.printf("SD-Index: Arbeitsbereich=%u Bytes bereit=%d\n",unsigned(sizeof(IndexScratch)),bool(scratch));
+    initialized=true;
     uint32_t day=0;
     for(;;){
         if(!manifestReady||archiveManifestDirty)scanBoots();
@@ -423,6 +433,7 @@ void days(){
 void begin(){
     jobs=xQueueCreate(4,sizeof(uint32_t));
     if(jobs&&xTaskCreate(worker,"sd-view",8192,nullptr,0,nullptr)!=pdPASS){vQueueDelete(jobs);jobs=nullptr;}
+    if(!jobs)initialized=true;
     server.on("/api/archive/meta",HTTP_GET,meta);server.on("/api/archive/summary",HTTP_GET,summary);
     server.on("/api/archive/days",HTTP_GET,days);
     server.on("/api/archive/raw",HTTP_GET,raw);server.on("/api/archive/bins",HTTP_GET,bins);
