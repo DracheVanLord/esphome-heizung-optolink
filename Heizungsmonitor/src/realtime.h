@@ -11,6 +11,10 @@ protected:
             // WebSockets passes milliseconds to WiFiClient::setTimeout(), which
             // expects seconds in Arduino 2.0.17. Stream reads need milliseconds.
             static_cast<Stream&>(*client->tcp).setTimeout(WEBSOCKETS_TCP_TIMEOUT);
+            // newClient() also sets the socket send timeout in seconds.
+            // Correct it before a handshake/cleanup can close a full queue.
+            if(client->status!=WSC_CONNECTED)
+                setSocketSendDeadline(client->tcp->fd(),WEBSOCKETS_TCP_TIMEOUT);
         }
         return WebSocketsServer::clientIsConnected(client);
     }

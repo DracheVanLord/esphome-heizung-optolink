@@ -268,10 +268,8 @@ void sendBuffer(WebServer& web, const char* contentType, const char* content, si
     auto client = web.client();
     size_t sent = 0;
     const uint32_t startedAt = millis();
-    // Large pages can still be making progress after five seconds on weak WiFi.
-    // Each individual stalled write keeps its independent finite deadline.
-    const uint32_t transferLimitMs = length > 32768 ? 15000 : 5000;
-    while (sent < length && client.connected() && millis() - startedAt < transferLimitMs) {
+    // Drop a stalled transfer so the next dashboard request can be served.
+    while (sent < length && client.connected() && millis() - startedAt < 5000) {
         const size_t remaining = length - sent;
         const size_t chunk = remaining < 512 ? remaining : 512;
         const size_t written = boundedTcpWrite(client, reinterpret_cast<const uint8_t*>(content + sent), chunk, httpWriteTimeoutMs);
@@ -282,8 +280,7 @@ void sendBuffer(WebServer& web, const char* contentType, const char* content, si
     if (sent < length) {
         // WebServer::client() is a shared copy; stop() alone on that copy can
         // leave the original socket alive after sending an incomplete body.
-        if(client.fd()>=0)::shutdown(client.fd(),SHUT_RDWR);
-        client.stop();
+        closeIncompleteClient(client);
     }
 }
 

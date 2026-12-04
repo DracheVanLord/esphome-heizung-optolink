@@ -6,9 +6,28 @@
 #include "network_write.h"
 
 uint32_t networkWriteAborts = 0;
-// Allow a TCP retransmission on the weak radio link; WebSocket writes keep
-// their independent 250 ms budget. No write can wait without a deadline.
-constexpr uint32_t httpWriteTimeoutMs = 2500;
+// Keep a stalled HTTP receiver from delaying other dashboard requests.
+// WebSocket writes use their independent 250 ms budget.
+constexpr uint32_t httpWriteTimeoutMs = 1000;
+
+void setSocketSendDeadline(int socket, uint32_t timeoutMs) {
+    if(socket<0)return;
+    timeval timeout{};
+    timeout.tv_sec=timeoutMs/1000;
+    timeout.tv_usec=(timeoutMs%1000)*1000;
+    // lwIP also uses SO_SNDTIMEO while closing a full TCP send queue. A
+    // Stream timeout alone leaves close()/shutdown() waiting independently.
+    if(::setsockopt(socket,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof timeout)!=0)
+        Serial.println("Netzwerk: Socket-Zeitgrenze konnte nicht gesetzt werden.");
+}
+
+void closeIncompleteClient(WiFiClient& client) {
+    if(client.fd()>=0){
+        setSocketSendDeadline(client.fd(),250);
+        ::shutdown(client.fd(),SHUT_RDWR);
+    }
+    client.stop();
+}
 
 // Arduino 2.0.17 WiFiClient::write can wait repeatedly inside a single call.
 // Use nonblocking socket sends so our deadline also covers that inner wait.
@@ -17,6 +36,7 @@ size_t boundedTcpWrite(WiFiClient& client, const uint8_t* data, size_t length,
     if (!length) return 0;
     const int socket = client.fd();
     if (!data || socket < 0) return 0;
+    setSocketSendDeadline(socket,timeoutMs);
     const size_t sent = writeWithDeadline(data, length, timeoutMs,
         [socket](const uint8_t* bytes, size_t count) -> ptrdiff_t {
             const int result = ::send(socket, bytes, count, MSG_DONTWAIT);
@@ -28,8 +48,7 @@ size_t boundedTcpWrite(WiFiClient& client, const uint8_t* data, size_t length,
         ++networkWriteAborts;
         // WebServer::client() returns a shared copy. stop() on that copy alone
         // leaves the server's socket alive in Arduino 2.0.17.
-        ::shutdown(socket, SHUT_RDWR);
-        client.stop();
+        closeIncompleteClient(client);
     }
     return sent;
 }

@@ -3,6 +3,7 @@
 #include <WebServer.h>
 #include <esp_timer.h>
 #include <esp_system.h>
+#include <esp_wifi.h>
 #include <LittleFS.h>
 #include <esp_partition.h>
 #include <time.h>
@@ -44,12 +45,14 @@ uint32_t lastAttempt = 0;
 uint32_t lastLoopAt = 0, maxLoopPauseMs = 0, lastConsoleStatusAt = 0;
 
 void sendState() {
+    wifi_ps_type_t powerSave;
+    const int powerSaveMode = esp_wifi_get_ps(&powerSave) == ESP_OK ? int(powerSave) : -1;
     char status[256];
     snprintf(status, sizeof(status), "{\"uptime\":%llu,\"rssi\":%ld,\"heap\":%u,\"minHeap\":%u,"
-             "\"resetReason\":%u,\"maxLoopPauseMs\":%lu,\"networkWriteAborts\":%lu}",
+             "\"resetReason\":%u,\"maxLoopPauseMs\":%lu,\"networkWriteAborts\":%lu,\"wifiPowerSave\":%d}",
              static_cast<unsigned long long>(esp_timer_get_time() / 1000000ULL),
              static_cast<long>(WiFi.RSSI()), ESP.getFreeHeap(), ESP.getMinFreeHeap(),
-             unsigned(esp_reset_reason()), (unsigned long)maxLoopPauseMs, (unsigned long)networkWriteAborts);
+             unsigned(esp_reset_reason()), (unsigned long)maxLoopPauseMs, (unsigned long)networkWriteAborts, powerSaveMode);
     server.sendHeader("Cache-Control", "no-store");
     server.send(200, "application/json", status);
 }
@@ -260,10 +263,11 @@ void sendRoom() {
 #include "operations.h"
 #include "control_api.h"
 #include "schedule_api.h"
+#include "wifi_selection.h"
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.4.1");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.4.2");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -333,6 +337,10 @@ void setup() {
     importRoomHistory();
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
+    // The default fast scan stops at the first matching SSID. In a home with
+    // repeaters, inspect every channel and prefer the strongest matching AP.
+    WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+    WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
     WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t){++wifiLosses;}, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     WiFi.setAutoReconnect(true);
     WiFi.setHostname("heizungsmonitor");
@@ -377,6 +385,7 @@ void loop() {
     if(xQueueReceive(roomUpdates,&point,0)==pdTRUE) addRoomPoint(point);
     collectHardwareHistory();
     if (WIFI_SSID[0]) {
+        preferNearbyAccessPoint(lastAttempt);
         const bool connected = WiFi.status() == WL_CONNECTED;
         if (connected && !online) {
             noteEvent("WLAN verbunden","wifi_connected",1);
@@ -398,7 +407,9 @@ void loop() {
         } else if (millis() - lastAttempt >= 30000UL) {
             lastAttempt = millis();
             Serial.printf("WLAN-Status %d. Neuer Verbindungsversuch.\n", WiFi.status());
-            WiFi.reconnect();
+            // Clear a previously selected BSSID so another matching AP can
+            // take over when a repeater has disappeared.
+            WiFi.begin(WIFI_SSID,WIFI_PASSWORD);
         }
     }
     if (millis() - lastConsoleStatusAt >= 15000) {

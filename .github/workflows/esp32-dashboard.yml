@@ -56,6 +56,7 @@ jobs:
           /tmp/schedule-reader-test
           python tests/auth_audit.py
           node tests/dashboard.mjs
+          node tests/dashboard_startup.mjs
       - name: Build firmware with public WLAN template
         working-directory: Heizungsmonitor
         run: |

@@ -3,6 +3,19 @@
 const char DASHBOARD[] PROGMEM = R"HTML(<!doctype html>
 <html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heizungsmonitor</title>
+<script id="load-watchdog">
+window.dashboardReady=false;
+setTimeout(()=>{
+  if(window.dashboardReady)return;
+  const badge=document.getElementById('connection-badge'),status=document.getElementById('status');
+  if(badge){badge.textContent='LADEFEHLER';badge.className='badge offline';}
+  if(status){
+    status.textContent='Die Seite konnte nicht vollständig gestartet werden. Bitte neu laden. ';
+    const retry=document.createElement('button');retry.type='button';retry.textContent='Neu laden';
+    retry.onclick=()=>location.reload();status.append(retry);
+  }
+},20000);
+</script>
 <style>
 :root{color-scheme:dark;--bg:#0c1419;--panel:#142128;--card:#1a2a32;--line:#2b404a;--text:#edf5f4;--muted:#a2b8bd;--mint:#84e4cb;--amber:#ffc688;--red:#ffada7}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0,#17352f 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1240px;margin:auto;padding:32px 28px 48px}h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.045em;line-height:1.12}h2{font-size:20px;letter-spacing:-.025em}h3{font-size:14px}a{color:var(--mint);text-underline-offset:4px}button,a,input,select,summary{ -webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
@@ -1662,4 +1675,5 @@ el('plan-check').onclick=async()=>{
  }catch(e){el('plan-status').textContent=e.message;}
 };
 
+window.dashboardReady=true;
 </script></html>)HTML";
