@@ -17,6 +17,11 @@ struct ProbeReading {
 };
 extern SemaphoreHandle_t diskLock;
 struct DiskGuard { DiskGuard(){xSemaphoreTakeRecursive(diskLock,portMAX_DELAY);} ~DiskGuard(){xSemaphoreGiveRecursive(diskLock);} };
+// Directory names do not require opening/stat-ing every unrelated log file.
+String nextLogName(File& directory){
+    const String path=directory.getNextFileName();
+    return path.substring(path.lastIndexOf('/')+1);
+}
 class TemperatureProbe : public ProbeReading {
 public:
     explicit TemperatureProbe(int pin) : ProbeReading{pin}, bus(pin), sensor(&bus) {}
@@ -83,6 +88,8 @@ uint32_t hardwareRecorded[heatingMetricCount + 2]{};
 uint32_t hardwareLogged[heatingMetricCount + 2]{};
 std::atomic<bool> sdReady{false};
 std::atomic<bool> sdMaintenance{false};
+std::atomic<bool> archiveIndexBusy{false};
+std::atomic<bool> archiveManifestDirty{true};
 std::atomic<uint32_t> sdErrors{0}, lastSdFailure{0};
 std::atomic<uint32_t> lastSdSuccess{0};
 std::atomic<bool> sdStartupTestPassed{false};
@@ -102,7 +109,7 @@ void mountSdCard(bool writeTest = true) {
     const bool previousTest = sdStartupTestPassed;
     sdStartupTestPassed = false;
     for(uint32_t frequency : {1000000u,400000u}) {
-        if(SD.begin(sdCsPin,SPI,frequency,"/sd",2,false) && SD.cardType()!=CARD_NONE){
+        if(SD.begin(sdCsPin,SPI,frequency,"/sd",6,false) && SD.cardType()!=CARD_NONE){
             sdReady=true;
             break;
         }
@@ -111,6 +118,7 @@ void mountSdCard(bool writeTest = true) {
         digitalWrite(sdCsPin,HIGH);
         delay(200);
     }
+    if(sdReady)archiveManifestDirty=true;
     if (!writeTest) {
         sdStartupTestPassed = sdReady && previousTest;
         return;
@@ -186,6 +194,7 @@ bool writeCsv(uint32_t timestamp, const char* source, const char* metric, float 
     auto file = SD.open(path, FILE_APPEND);
     bool ok = bool(file);
     if (ok && file.size() == 0) {
+        archiveManifestDirty=true;
         const char* header = relative ? "uptime_s,source,metric,value,unit\n" : "timestamp_utc,source,metric,value,unit\n";
         ok = file.print(header) == strlen(header);
     }

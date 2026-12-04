@@ -102,7 +102,7 @@ void finishSdProbe() {
 
 bool beginSdProbe() {
     DiskGuard guard;
-    if (sdMaintenance) return false;
+    if (sdMaintenance || archiveIndexBusy) return false;
     sdFormatGuard.clear();
     sdMaintenance.store(true);
     sdReady = false;

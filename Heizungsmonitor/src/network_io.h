@@ -69,6 +69,17 @@ public:
         static_cast<Stream&>(_currentClient).setTimeout(250);
         WebServer::handleClient();
     }
+    // Arduino's chunk footer bypasses its virtual writer. Keep every byte of
+    // our streamed responses on the same bounded socket path.
+    void sendContent(const char* data, size_t length) {
+        if (_chunked) {
+            writeHttpChunks(reinterpret_cast<const uint8_t*>(data),length,
+                [this](const uint8_t* bytes,size_t count){return _currentClientWrite(reinterpret_cast<const char*>(bytes),count);});
+            if (!length) _chunked=false;
+        }else if(length)_currentClientWrite(data,length);
+    }
+    void sendContent(const String& data) {sendContent(data.c_str(),data.length());}
+    void sendContent(const char* data) {sendContent(data,strlen(data));}
 protected:
     size_t _currentClientWrite(const char* data, size_t length) override {
         return boundedTcpWrite(_currentClient, reinterpret_cast<const uint8_t*>(data), length, httpWriteTimeoutMs);

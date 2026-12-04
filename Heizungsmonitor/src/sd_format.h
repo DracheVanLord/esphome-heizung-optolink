@@ -107,6 +107,7 @@ bool sdRequestAllowed(WebServer& web) {
         sdJsonError(web, 409, "SD-Wartung läuft bereits.");
         return false;
     }
+    if(archiveIndexBusy){sdJsonError(web,409,"SD-Leseindex wird vorbereitet. Bitte kurz warten.");return false;}
     return true;
 }
 

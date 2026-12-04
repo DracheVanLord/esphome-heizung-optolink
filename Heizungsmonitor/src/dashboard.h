@@ -67,11 +67,11 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <div class="card"><small>Brennerfreigabe</small><strong id="burner">—</strong></div>
 <div class="card"><small>Brennerstarts gesamt</small><strong id="starts">—</strong></div>
 <div class="card"><small>Brennerstunden gesamt</small><strong id="runtime">—</strong></div>
-<div class="card"><small>Öl geschätzt seit Erfassung</small><strong id="oil">—</strong></div>
+<div class="card"><small>Öl geschätzt seit Erfassungsbeginn</small><strong id="oil">—</strong><small id="oil-basis" class="section-info">SD-Grundlage wird ermittelt …</small></div>
 </div><p id="hardware-status" class="section-info" role="status">Optolink und Temperaturfühler werden geprüft …</p></section>
 <section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">15 Minuten</option><option value="1800">30 Minuten</option><option value="3600">1 Stunde</option><option value="7200">2 Stunden</option><option value="10800">3 Stunden</option><option value="21600">6 Stunden</option><option value="36000">10 Stunden</option><option value="43200">12 Stunden</option><option value="86400" selected>24 Stunden</option><option value="172800">48 Stunden</option><option value="259200">3 Tage</option><option value="604800">7 Tage</option><option value="1209600">14 Tage</option><option value="2592000">30 Tage</option><option value="31536000">365 Tage</option><option value="all">Gesamter verfügbarer Zeitraum</option><option value="custom">Benutzerdefiniert</option></select></div></div>
 <div class="grid period-totals" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="card"><small>Brennerstarts im Zeitraum</small><strong id="period-starts">—</strong><small id="period-starts-note"></small></div><div class="card"><small>Brennerstunden im Zeitraum</small><strong id="period-hours">—</strong><small id="period-hours-note"></small></div><div class="card"><small>Ölverbrauch im Zeitraum · Regelung</small><strong id="period-oil">—</strong><small id="period-oil-note"></small></div></div>
-<div id="chart-custom" class="export-tools" hidden><label>Von (Berlin) <input type="datetime-local" id="chart-from"></label><label>Bis (Berlin) <input type="datetime-local" id="chart-until"></label><label>Doppelte Herbststunde <select id="chart-fold"><option value="earlier">Früheres Vorkommen</option><option value="later">Späteres Vorkommen</option></select></label><button id="chart-apply">Zeitraum anzeigen</button></div><div class="export-tools"><label for="archive-date">Einzelnen SD-Tag anzeigen (UTC)</label><input type="date" id="archive-date"><button type="button" id="archive-live" hidden>Zur Live-Ansicht</button></div><p id="chart-range" class="section-info" role="status"></p><p class="section-info" id="archive-status" role="status"></p>
+<div id="chart-custom" class="export-tools" hidden><label>Von (Berlin) <input type="datetime-local" id="chart-from"></label><label>Bis (Berlin) <input type="datetime-local" id="chart-until"></label><label>Doppelte Herbststunde <select id="chart-fold"><option value="earlier">Früheres Vorkommen</option><option value="later">Späteres Vorkommen</option></select></label><button id="chart-apply">Zeitraum anzeigen</button></div><div class="export-tools"><label for="archive-date">Einzelnen Tag anzeigen (Berlin)</label><input type="date" id="archive-date"><button type="button" id="archive-live" hidden>Zur Live-Ansicht</button></div><p id="chart-range" class="section-info" role="status"></p><p class="section-info" id="archive-status" role="status"></p>
 <div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><div id="series-live"></div></div></details></div>
 <div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve aus. Sobald echte Messpunkte vorliegen, erscheinen sie hier.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
 <section><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
@@ -153,21 +153,36 @@ const fmt = (value, digits) => value.toLocaleString('de-DE', {
 });
 const duration = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
   .map(value => String(value).padStart(2, '0')).join(':');
-let rate = 2.5;
+let rate = null;
 let liveBurnerRuntime = null;
+let oilHistory=null,liveRuntimeSample=null;
 try {
   const stored = Number(localStorage.getItem('heizungsmonitor.oilRate'));
-  if (stored >= 0.01 && stored <= 100) rate = stored;
+  if (stored >= 0.01 && stored <= 100) el('rate').value = stored;
 } catch {}
-el('rate').value = rate;
 function showOil() {
-  setValue(el('oil'), liveBurnerRuntime === null ? null : Number((liveBurnerRuntime * rate).toFixed(3)), 'l');
+  if(oilHistory){
+    let hours=oilHistory.value;
+    if(liveRuntimeSample && liveRuntimeSample.at>=oilHistory.last && liveRuntimeSample.value>=oilHistory.lastValue){
+      const delta=liveRuntimeSample.value-oilHistory.lastValue;
+      if(delta<=(liveRuntimeSample.at-oilHistory.last)/3600+.05)hours+=delta;
+    }
+    liveBurnerRuntime=hours;
+  }else liveBurnerRuntime=null;
+  const readyRate=Number.isFinite(rate)&&rate>0;
+  setValue(el('oil'), liveBurnerRuntime === null || !readyRate || oilHistory?.flags&1 ? null : Number((liveBurnerRuntime * rate).toFixed(3)), 'l');
+  el('oil-basis').textContent=!readyRate?'Ein ausdrücklich auf dem ESP gespeicherter Öl-Durchsatz wird benötigt.':oilHistory?
+    'Brennerstunden-Zunahme '+fmt(liveBurnerRuntime,3)+' h × '+fmt(rate,2)+' l/h · seit '+fullStamp(oilHistory.first)+
+    (oilHistory.resets?' · Zählerabfälle getrennt':'')+(oilHistory.flags?' · auffällige Teilabschnitte, siehe Zeitraum':''):
+    'Noch keine vollständig ausgewertete Brennerstunden-Grundlage von der SD-Karte.';
 }
 let rateEdited=false;
 el('rate').oninput=()=>{rateEdited=true;};
-fetch('/api/oil-rate',{cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>r.json()).then(n=>{
-  if(!rateEdited && Number.isInteger(n) && n>0){rate=n/100;el('rate').value=rate;showOil();}
-}).catch(()=>{});
+async function refreshOilRate(){try{
+  const r=await fetch('/api/oil-rate',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();const n=await r.json();
+  if(Number.isInteger(n)&&n>0){rate=n/100;if(!rateEdited)el('rate').value=rate;}else rate=null;showOil();
+}catch{}finally{setTimeout(refreshOilRate,60000);}}
+refreshOilRate();
 el('settings').addEventListener('submit',async event=>{
   event.preventDefault();rateEdited=true;
   const input=el('rate').valueAsNumber;
@@ -278,12 +293,15 @@ el('chart-fold').value=preferences.custom?.[2] || 'earlier';
 el('chart-apply').onclick=()=>{try{customWindow=parseChartRange(el('chart-from').value,el('chart-until').value,el('chart-fold').value);archiveDate.value='';periodSelect.value='custom';scheduleArchive();saveChartPreferences();hideInspection();draw();}catch(e){el('chart-range').textContent=e.message;}};
 function chartWindow(){
   if(archiveDate.value){
-    const start=Date.parse(archiveDate.value+'T00:00:00Z')/1000;
-    return {start,end:start+daySeconds-1};
+    return berlinDayWindow(archiveDate.value);
   }
   const end=Math.floor(Date.now()/1000);
   if(periodSelect.value==='custom')return customWindow || {start:end-86400,end};
   return {start:periodSelect.value==='all'?allTimeStart:end-Number(periodSelect.value),end};
+}
+function berlinDayWindow(date){
+  const next=new Date(Date.parse(date+'T00:00:00Z')+daySeconds*1000).toISOString().slice(0,10);
+  return {start:berlinEpoch(date+'T00:00'),end:berlinEpoch(next+'T00:00')-1};
 }
 function isStateKey(key){return ['0x0842','0x0883','0x0847','0x0845','0x0846','0x2906','0x3906','0x3301'].includes(key);}
 function archiveLine(day,line){
@@ -321,14 +339,17 @@ function chartPoints(item,start,end){
       const t=day.hourly?value.t:time;
       if(t<start || t>end)continue;
       if(!day.hourly)points.set(t,[t,value]);
-      else if(isStateKey(item.archiveKey)){for(const [at,v] of value.edges)points.set(at,[at,v]);points.set(t,[t,value.v]);}
-      else points.set(t,[t,item.kind==='numeric'?value.sum/value.count:value.v,value.count,true,{from:value.from,min:value.min,max:value.max}]);
+      else if(isStateKey(item.archiveKey)||['binary','state','counter'].includes(item.kind)){
+        for(const [at,v] of value.edges)points.set(at,[at,v,1,!value.raw,{from:at,min:v,max:v}]);
+        points.set(t,[t,value.v,value.count,!value.raw,{from:value.from,min:value.min,max:value.max,hasGap:value.hasGap}]);
+      }
+      else points.set(t,[t,item.kind==='numeric'?value.sum/value.count:value.v,value.count,true,{from:value.from,min:value.min,max:value.max,hasGap:value.hasGap}]);
     }
   }
   return [...points.values()].filter(p=>{
     if(p[3])return true;
     const day=archive.get(utcDay(p[0]));
-    return !day?.hourly || !day.series.get(item.archiveKey)?.has(Math.floor(p[0]/3600)*3600);
+    return !day?.hourly || ![...(day.series.get(item.archiveKey)?.values()||[])].some(v=>p[0]>=v.from&&p[0]<=v.t);
   }).sort((a,b)=>a[0]-b[0]);
 }
 async function archiveFetch(url,controller,read){
@@ -367,81 +388,200 @@ async function loadDatedBootFiles(start,end,controller){
     bootArchives.set(boot,day);
   }
 }
-async function loadArchive(){
-  archiveRequest?.abort();
+let rangeTotals=null,totalsLoading=true,totalsError='',oilStarted=false;
+let inventoryDays=[],inventoryLoadedAt=0;
+let inventoryVersions=new Map();
+const metaCache=new Map();
+const summaryCache=new Map();
+let sdReadTail=Promise.resolve();
+const selectionToken=()=>[periodSelect.value,archiveDate.value,customWindow?.start,customWindow?.end].join('/');
+function readView(url,controller,type='json',cached=false){
+  const task=sdReadTail.catch(()=>{}).then(async()=>{
+    for(let attempt=0;;attempt++){
+      controller.signal.throwIfAborted();
+      const request=new AbortController(),stop=()=>request.abort(controller.signal.reason);
+      controller.signal.addEventListener('abort',stop,{once:true});
+      const timer=setTimeout(()=>request.abort(new DOMException('ESP antwortet zu langsam','TimeoutError')),12000);
+      try{
+        const response=await fetch(url,{cache:cached?'force-cache':'no-store',signal:request.signal});
+        if(!response.ok)throw Object.assign(Error((await response.text())||'SD-Lesefehler '+response.status),{status:response.status});
+        return {data:await response[type](),status:response.status,headers:response.headers};
+      }catch(e){
+        controller.signal.throwIfAborted();
+        if(attempt>=2||e.status||!(e instanceof TypeError||['AbortError','TimeoutError'].includes(e.name)))throw e;
+      }finally{clearTimeout(timer);controller.signal.removeEventListener('abort',stop);}
+      await new Promise(resolve=>setTimeout(resolve,350));
+    }
+  });
+  sdReadTail=task.then(()=>{},()=>{});return task;
+}
+async function archiveDaysList(controller){
+  if(Date.now()-inventoryLoadedAt<60000)return inventoryDays;
+  let response;do{response=await readView('/api/archive/days',controller);if(response.status===202)await new Promise(r=>setTimeout(r,500));}while(response.status===202);
+  const dates=response.data.map(row=>row[0]).sort((a,b)=>a-b);
+  controller.signal.throwIfAborted();inventoryVersions=new Map(response.data.map(([day,bytes,boot])=>[day,{bytes,boot}]));inventoryDays=dates;inventoryLoadedAt=Date.now();return dates;
+}
+async function readyDay(day,controller,notify=()=>{}){
+  controller.signal.throwIfAborted();
+  const cached=metaCache.get(day),known=inventoryVersions.get(day);
+  if(day+2*daySeconds<=Date.now()/1000&&known&&cached?.bytes===known.bytes&&cached.bootHash===known.boot)return cached;
+  const began=Date.now();
+  for(;;){
+    const {data,status}=await readView('/api/archive/meta?day='+day,controller);
+    if(status!==202){metaCache.set(day,data);if(metaCache.size>1000)metaCache.delete(metaCache.keys().next().value);return data;}
+    notify(data.bytes?'Historische Daten werden einmalig vorbereitet · '+Math.min(99,Math.floor(data.read/data.bytes*100))+' %':'Historische Daten werden vorbereitet …');
+    if(Date.now()-began>180000)throw Error('Aufbereitung dauert zu lange; bitte später erneut versuchen.');
+    await new Promise((resolve,reject)=>{
+      const stop=()=>{clearTimeout(timer);reject(new DOMException('Abgebrochen','AbortError'));};
+      const timer=setTimeout(()=>{controller.signal.removeEventListener('abort',stop);resolve();},750);
+      controller.signal.addEventListener('abort',stop,{once:true});
+      if(controller.signal.aborted)stop();
+    });
+  }
+}
+function mergeCounter(a,b,runtime=false){
+  if(!b?.count)return a;
+  if(!a?.count)return {...b};
+  let value=a.value+b.value,resets=a.resets+b.resets,flags=a.flags|b.flags;
+  const delta=b.firstValue-a.lastValue;
+  if(b.first<a.last)flags|=1;
+  if(delta<0)resets++;
+  else if(runtime&&delta>(b.first-a.last)/3600+.05)flags|=2;
+  else value+=delta;
+  return {count:a.count+b.count,first:a.first,firstValue:a.firstValue,last:b.last,lastValue:b.lastValue,value,resets,flags};
+}
+function combineCounterSummaries(days,start,end){
+  const results={};
+  for(const key of ['0x088A','0x08A7','0x7574']){
+    let before=null,combined=null;
+    for(const rows of days){
+      const row=rows.find(r=>r[0]===key);if(!row)continue;
+      const [at,v]=row[1],s=row[2];
+      if(at&&at<=start&&(!before||at>before.first))before={count:1,first:at,firstValue:v,last:at,lastValue:v,value:0,resets:0,flags:0};
+      if(s[0])combined=mergeCounter(combined,{count:s[0],first:s[1],firstValue:s[2],last:s[3],lastValue:s[4],value:s[5],resets:s[6],flags:s[7]},key==='0x08A7');
+    }
+    if(before&&combined&&before.first<combined.first)combined=mergeCounter(before,combined,key==='0x08A7');
+    if(combined?.count>=2){const tolerance=key==='0x7574'?1830:90;
+      combined.incomplete=combined.first>start+tolerance||start-combined.first>tolerance||end-combined.last>tolerance;
+      results[key]=combined;
+    }else results[key]=null;
+  }
+  return results;
+}
+async function daySummary(day,start,end,controller,notify){
+  let from=Math.max(day,start),until=Math.min(day+daySeconds,end+1);
+  if(until<=from){from=day+daySeconds;until=from+1;}
+  for(let retry=0;;retry++){
+    const meta=await readyDay(day,controller,notify);
+    const key=[day,meta.bytes,meta.bootHash,meta.rows,from,until].join('/');
+    if(summaryCache.has(key))return summaryCache.get(key);
+    try{
+      const response=await readView('/api/archive/summary?day='+day+'&from='+from+'&until='+until+'&version='+meta.bytes+'&boot='+meta.bootHash,controller);
+      if(response.status===202)continue;
+      controller.signal.throwIfAborted();summaryCache.set(key,response.data);
+      if(summaryCache.size>1000)summaryCache.delete(summaryCache.keys().next().value);
+      return response.data;
+    }catch(e){if(e.status===409&&retry<3)continue;throw e;}
+  }
+}
+async function periodSummary(days,start,end,controller,notify){
+  const selected=days.filter(day=>day<=end&&day+daySeconds>start),results=new Map();
+  // Boundary days first; curves never hold up the counter cards.
+  const ordered=[...new Set([selected[0],selected.at(-1),...selected].filter(x=>x!=null))];
+  for(const day of ordered)results.set(day,await daySummary(day,start,end,controller,notify));
+  const first=selected[0],firstRows=results.get(first);
+  if(firstRows?.some(r=>!r[1][0]&&(!r[2][0]||r[2][1]>start))){
+    const previous=days.findLast(day=>day<(first??utcDay(start)));
+    if(previous!=null)results.set(previous,await daySummary(previous,start,end,controller,notify));
+  }
+  return combineCounterSummaries([...results].sort((a,b)=>a[0]-b[0]).map(([,s])=>s),start,end);
+}
+function neededRows(meta,day,start,end){
+  if(!meta.hours)return [0,meta.rows];
+  const hours=meta.hours.filter((b,h)=>b[0]!==4294967295&&day+h*3600<=end&&day+(h+1)*3600>start);
+  return hours.length?[Math.min(...hours.map(b=>b[0])),Math.max(...hours.map(b=>b[1]))]:[0,0];
+}
+async function loadViewDay(day,start,end,controller,notify){
+  const meta=await readyDay(day,controller,notify),hourly=end-start>7*daySeconds;
+  const keys=series.filter(s=>s.input.checked).map(s=>s.archiveKey),ids=meta.keys.map((name,i)=>keys.includes(name)?i:-1).filter(i=>i>=0);
+  const from=Math.max(start,day),until=Math.min(end+1,day+daySeconds),viewKey=hourly?[from,until,ids.join(','),end-start>30*daySeconds].join('/'):'raw';
+  const [lo,hi]=neededRows(meta,day,start,end),old=archive.get(day);
+  if(old?.version===meta.bytes&&old.bootHash===meta.bootHash&&old.rows===meta.rows&&old.hourly===hourly&&old.viewKey===viewKey&&
+    (hourly||old.lo<=lo&&old.hi>=hi))return;
+  const incremental=!hourly&&old&&!old.hourly&&old.bootHash===meta.bootHash&&old.lo===lo&&old.hi===old.rows&&hi===meta.rows&&old.rows<meta.rows;
+  const staged={series:incremental?new Map([...old.series].map(([k,rows])=>[k,new Map(rows)])):new Map(),hourly,version:meta.bytes,bootHash:meta.bootHash,rows:meta.rows,viewKey,lo,hi};
+  if(!hourly){
+    for(let cursor=incremental?old.hi:lo;cursor<hi;){
+      const response=await readView('/api/archive/raw?day='+day+'&cursor='+cursor+'&version='+meta.bytes+'&boot='+meta.bootHash,controller,'arrayBuffer',true);
+      if(response.status===202)throw Object.assign(Error('Index wird aktualisiert'),{status:409});
+      const next=Number(response.headers.get('X-Next-Cursor')),buffer=response.data;
+      if(next<=cursor||buffer.byteLength!==(next-cursor)*12)throw Error('Leseindex unvollständig');
+      const values=new DataView(buffer);
+      for(let i=0;i<buffer.byteLength;i+=12){const t=values.getUint32(i,true),key=meta.keys[values.getUint16(i+8,true)];if(!key)throw Error('Unbekannter Indexschlüssel');
+        if(!staged.series.has(key))staged.series.set(key,new Map());staged.series.get(key).set(t,values.getFloat32(i+4,true));}
+      cursor=next;controller.signal.throwIfAborted();
+    }
+  }else if(ids.length){
+    const {data,status}=await readView('/api/archive/bins?day='+day+'&from='+from+'&until='+until+'&keys='+ids.join(',')+'&coarse='+(end-start>30*daySeconds?1:0)+'&version='+meta.bytes+'&boot='+meta.bootHash,controller,'json',true);
+    if(status===202)throw Object.assign(Error('Index wird aktualisiert'),{status:409});
+    for(const [id,bucket,count,first,last,mean,min,max,firstValue,value,,,flags,maxGap,raw] of data){
+      const key=meta.keys[id];if(!staged.series.has(key))staged.series.set(key,new Map());
+      const gap=series.find(s=>s.archiveKey===key)?.maxGap||180;
+      staged.series.get(key).set(bucket+':'+first+':'+last,{sum:mean*count,count,t:last,v:value,from:first,min,max,raw:Boolean(raw),hasGap:maxGap>gap,edges:[[first,firstValue],[last,value]]});
+    }
+  }
+  controller.signal.throwIfAborted();return staged;
+}
+async function loadOilHistory(){
   const controller=new AbortController();
-  archiveRequest=controller;
-  try{if(periodSelect.value==='all'){
-    const inventory=await fileInventory(controller.signal);
-    const days=[...inventory.keys()].filter(n=>/^\d{4}-\d{2}-\d{2}\.csv$/.test(n)).map(n=>Date.parse(n.slice(0,10)+'T00:00:00Z')/1000);
-    allTimeStart=Math.min(Date.now()/1000,...days,...(archivedRoomRows?.length?[archivedRoomRows[0][0]]:[]));
-  }}catch(e){if(controller===archiveRequest){el('archive-status').textContent='SD-Dateiliste nicht erreichbar · '+e.message;archiveTimer=setTimeout(loadArchive,60000);}return;}
-  const {start,end}=chartWindow(),first=utcDay(start)-daySeconds,last=utcDay(end);
-  const signature=[first,last,periodSelect.value,archiveDate.value].join('/');
-  const full=signature!==lastWindow;
-  const state=el('archive-status');
-  for(const day of archive.keys())if(day<first || day>last)archive.delete(day);
-  let daysRead=0;
   try{
-    if(full)state.textContent='Messwerte von der SD-Karte werden geladen …';
-    if(!archivedRoomRows){
-      try{archivedRoomRows=decodeRoomBackup(await archiveFetch('/api/sd/room-backup',controller,'arrayBuffer'));}catch(e){if(e.status!==404)throw e;}
+    const days=await archiveDaysList(controller);
+    if(days.length){const end=Math.floor(Date.now()/1000),results=await periodSummary(days,days[0],end,controller);
+      oilHistory=results['0x08A7'];showOil();}
+  }catch{el('oil-basis').textContent='SD-Grundlage noch nicht vollständig auswertbar · erneuter Versuch folgt.';}
+  finally{setTimeout(loadOilHistory,60000);}
+}
+async function loadArchive(){
+  archiveRequest?.abort();const controller=new AbortController();archiveRequest=controller;
+  const token=selectionToken(),state=el('archive-status');
+  const notify=text=>{if(controller===archiveRequest)state.textContent=text;};
+  try{
+    const days=await archiveDaysList(controller);allTimeStart=Math.min(Date.now()/1000,...days,...(archivedRoomRows?.length?[archivedRoomRows[0][0]]:[]));
+    const {start,end}=chartWindow();
+    const totals=await periodSummary(days,start,end,controller,notify);
+    if(controller!==archiveRequest)return;
+    rangeTotals={token,values:totals};totalsLoading=false;renderPeriodTotals();
+    notify('Zeitraum-Summen bereit · Kurven werden geladen …');
+    if(!archivedRoomRows){try{archivedRoomRows=decodeRoomBackup(await archiveFetch('/api/sd/room-backup',controller,'arrayBuffer'));}catch(e){if(e.status!==404)throw e;}}
+    const selected=days.filter(day=>day<=end&&day+daySeconds>start);
+    for(const key of archive.keys())if(!selected.includes(key))archive.delete(key);
+    let loaded=0;
+    for(const day of selected){
+      let staged;
+      for(let retry=0;;retry++){try{staged=await loadViewDay(day,start,end,controller,notify);break;}catch(e){if(e.status===409&&retry<3)continue;throw e;}}
+      if(controller!==archiveRequest)return;
+      if(staged)archive.set(day,staged);
+      notify('Kurven · '+(++loaded)+' von '+selected.length+' Tagesabschnitten geladen');draw();
     }
-    for(let until=last;until>=first;){
-      const from=full?Math.max(first,until-30*daySeconds):until;
-      const files=await archiveFetch('/api/sd/days?first='+from+'&days='+((until-from)/daySeconds+1),controller,'json');
-      const present=new Set(files.map(f=>f[0]));
-      for(let t=from;t<=until;t+=daySeconds)if(!present.has(t))archive.delete(t);
-      for(const [t,size] of files.reverse()){
-        const hourly=end-start>7*daySeconds && t>first && t<last-2*daySeconds;
-        let day=archive.get(t);
-        if(!day || day.hourly!==hourly || day.offset>size){
-          day={series:new Map(),offset:0,tail:'',hourly};
-          archive.set(t,day);
-        }
-        const date=new Date(t*1000).toISOString().slice(0,10);
-        while(day.offset<size){
-          const count=Math.min(8192,size-day.offset);
-          const bytes=await archiveFetch('/api/export?date='+date+'&offset='+day.offset+'&bytes='+count,controller,'arrayBuffer');
-          if(bytes.byteLength!==count)throw Error('Dateiausschnitt unvollständig');
-          if(controller!==archiveRequest)return;
-          // CSV keys, numbers and timestamps are ASCII. A split UTF-8 unit is unused.
-          const lines=(day.tail+new TextDecoder().decode(bytes)).split('\n');
-          day.tail=lines.pop();
-          for(const line of lines)archiveLine(day,line);
-          day.offset+=count;
-          await new Promise(resolve=>setTimeout(resolve,10));
-        }
-        if(full){daysRead++;state.textContent='SD-Karte · '+daysRead+' Tagesdatei(en) geladen';draw();}
-      }
-      if(!full)break;
-      until=from-daySeconds;
-    }
-    await loadDatedBootFiles(start,end,controller);
-    lastWindow=signature;
-    state.textContent=archive.size?'SD-Verlauf · '+archive.size+' UTC-Tagesdatei(en)'+
-      ([...archive.values()].some(d=>d.hourly)?' · ältere volle Tage stündlich (Mittelwert bzw. letzter Zustand/Zähler)':' · einzelne Messpunkte'):
-      'Für diesen Zeitraum liegt keine Tagesdatei auf der SD-Karte.';
-    draw();
-  }catch(e){
-    if(controller===archiveRequest)state.textContent='SD-Verlauf unvollständig · '+(controller.signal.aborted?'Zeitüberschreitung':e.message)+'. Erneuter Versuch folgt.';
-  }finally{
-    if(controller===archiveRequest)archiveTimer=setTimeout(loadArchive,60000);
+    if(controller!==archiveRequest)return;
+    lastWindow=token;notify(selected.length?'SD-Verlauf geladen · '+(end-start>7*daySeconds?'gewichtete Mittelwerte, Min/Max und Zustandswechsel':'gespeicherte Messpunkte'):'Keine SD-Tagesdaten für diesen Zeitraum vorhanden.');draw();
+  }catch(e){if(controller===archiveRequest){totalsLoading=false;totalsError=e.message;renderPeriodTotals();if(!controller.signal.aborted)notify('SD-Verlauf noch nicht vollständig · '+e.message);}}
+  finally{
+    if(controller===archiveRequest){archiveTimer=setTimeout(loadArchive,60000);if(!oilStarted){oilStarted=true;setTimeout(loadOilHistory,1000);}}
   }
 }
 function scheduleArchive(){
-  clearTimeout(archiveTimer);
-  archiveRequest?.abort();
-  archiveRequest=null;
-  lastWindow='';
+  clearTimeout(archiveTimer);archiveRequest?.abort();archiveRequest=null;lastWindow='';
+  rangeTotals=null;totalsLoading=true;totalsError='';renderPeriodTotals();
+  for(const [day,value] of archive)if(value.hourly)archive.delete(day);
   periodSelect.disabled=Boolean(archiveDate.value);
-  el('chart-custom').hidden=periodSelect.value!=='custom';
-  el('archive-live').hidden=!archiveDate.value && periodSelect.value!=='custom';
+  el('chart-custom').hidden=periodSelect.value!=='custom';el('archive-live').hidden=!archiveDate.value&&periodSelect.value!=='custom';
   archiveTimer=setTimeout(loadArchive,50);
 }
-archiveDate.addEventListener('change',()=>{scheduleArchive();saveChartPreferences();draw();});
+archiveDate.addEventListener('change',()=>{scheduleArchive();saveChartPreferences();hideInspection();draw();});
 el('archive-live').onclick=()=>{archiveDate.value='';if(periodSelect.value==='custom')periodSelect.value='86400';scheduleArchive();saveChartPreferences();draw();};
 scheduleArchive();
+
 picker.open = preferences.open === true;
 function saveChartPreferences() {
   try {
@@ -486,7 +626,7 @@ function addSeries(name, unit, kind, archiveKey, getPoints, selected = false, in
   input.checked = Array.isArray(preferences.series) ? preferences.series.includes(key) : selected;
   input.addEventListener('change', () => {
     saveChartPreferences();
-    groupCurves();draw();
+    groupCurves();scheduleArchive();draw();
   });
   const color = palette[[...archiveKey].reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,0)%palette.length];
   const label = document.createElement('label');
@@ -517,13 +657,11 @@ function counterPeriod(points,start,end,interval){
    incomplete:first[0]>start+tolerance || start-first[0]>tolerance || end-last[0]>tolerance};
 }
 function renderPeriodTotals(){
- const {start,end}=chartWindow();
  for(const [address,id,unit,digits] of [['0x088A','period-starts','Starts',0],['0x08A7','period-hours','h',2],['0x7574','period-oil','l',3]]){
-   const item=series.find(s=>s.archiveKey===address);
-   const result=item?counterPeriod(chartPoints(item,start-daySeconds,end),start,end,(item.maxGap-30)/3):null;
-   setValue(el(id),result?Number(result.value.toFixed(digits)):null,unit);
-   el(id+'-note').textContent=!result?'Mindestens zwei gespeicherte Zählerstände nötig':
-     (result.resets?'Zählerabfall erkannt · positive Zunahmen · ':result.incomplete?'Teilzeitraum · ':'')+
+   const result=rangeTotals?.token===selectionToken()?rangeTotals.values[address]:null;
+   setValue(el(id),result&&!(result.flags&1)?Number(result.value.toFixed(digits)):null,unit);
+   el(id+'-note').textContent=totalsLoading?'Zeitraum-Summe wird ermittelt …':!result?(totalsError?'Noch nicht auswertbar · '+totalsError:'Mindestens zwei gespeicherte Zählerstände nötig'):
+     (result.flags&1?'Zeitliche Reihenfolge der Zählerstände prüfen · ':result.flags&2?'Unplausible Zunahme ausgelassen · ':result.resets?'Zählerabfall erkannt · positive Zunahmen · ':result.incomplete?'Teilzeitraum · ':'Zählerstände · ')+
      stamp(result.first)+' bis '+stamp(result.last);
  }
 }
@@ -566,9 +704,9 @@ function displayTrace(item,raw,resolution){
   for(const p of source){
     const sourceWidth=p[3]===true?3600:0;
     const width=(item.kind==='binary' || item.kind==='state')?1:Math.max(resolution,sourceWidth);
-    const gap=Math.max(item.maxGap,sourceWidth*2,previous?.[3]===true?7200:0);
+    const gap=item.maxGap;
     const counterDrop=previous && item.kind==='counter' && p[1]<previous[1];
-    const interrupted=previous && (p[0]-previous[0]>gap || counterDrop);
+    const interrupted=previous && ((p[3]?(p[4]?.from??p[0]):p[0])-previous[0]>gap || counterDrop);
     const bucket=displayBucket(p[0],width);
     const count=p[2] || 1;
     if(!group || group.bucket!==bucket || group.segment!==segment){
@@ -577,6 +715,7 @@ function displayTrace(item,raw,resolution){
         sum:0,count:0,value:p[1],width,hasGap:false,min:Infinity,max:-Infinity};
       points.push([p[0],p[1],count,width,group]);
     } else if(interrupted)group.hasGap=true;
+    if(p[4]?.hasGap)group.hasGap=true;
     group.min=Math.min(group.min,p[4]?.min ?? p[1]);group.max=Math.max(group.max,p[4]?.max ?? p[1]);
     group.sum+=p[1]*count;group.count+=count;group.value=p[1];group.to=p[0];
     const view=points.at(-1);
@@ -727,8 +866,8 @@ function draw() {
       }
     }
   }
-  const notes = ['Berlin · ' + stamp(first) + ' bis ' + stamp(end)];
-  if (first > start + 600) notes.push('Nur der verfügbare Teil des Zeitraums ist dargestellt');
+  const notes = ['Berlin · ' + stamp(start) + ' bis ' + stamp(end)];
+  if (first > start + 600) notes.push('Erste verfügbare Messung '+stamp(first)+' · der gewählte Zeitraum bleibt vollständig auf der Achse');
   if (axes.size > 1) notes.push('Jede Einheit hat ihre eigene Höhenskala');
   notes.push('Darstellung in Fenstern von '+resolutionLabel(resolution)+' · Temperaturen als Mittelwert mit Min/Max-Spanne, Zustandswechsel bleiben erhalten, Zähler als letzter Stand');
   const oil=traces.find(t=>t.archiveKey==='0x7574' && t.resetAt);
@@ -860,6 +999,7 @@ function startLiveData() {
   refreshHardware();
 }
 function renderHardware(state) {
+    const previousSelection=series.filter(s=>s.input.checked).map(s=>s.archiveKey).join('/');
     hardwareState = state;
     const available=new Set(state.fields.map(f=>f.address));
     for(let i=series.length-1;i>=0;i--)if(series[i].archiveKey.startsWith('0x') || series[i].archiveKey.startsWith('GPIO')){
@@ -893,7 +1033,7 @@ function renderHardware(state) {
       card.append(age);
       cards.append(card);
       if (field.address !== '0x00F8' && !series.some(s=>s.archiveKey===field.address)) {
-        addSeries(field.name, field.unit, field.binary ? 'binary' : field.address==='0x3301' ? 'state' : ['0x088A','0x08A7','0x7574'].includes(field.address) ? 'counter' : 'numeric',field.address,
+        addSeries(field.name, field.unit, field.binary ? 'binary' : ['0x3301','0x2301'].includes(field.address) ? 'state' : ['0x088A','0x08A7','0x7574'].includes(field.address) ? 'counter' : 'numeric',field.address,
           () => hardwareRows.filter(row => row[1] === field.id).map(row => [row[0], row[2]]),
           field.address === '0x0802' || field.address === '0x080C' || field.address === 'GPIO4', field.interval || 60);
       }
@@ -909,9 +1049,10 @@ function renderHardware(state) {
     const burner = byAddress('0x0842');
     el('burner').closest('.card').hidden=!burner && h.profile_known;
     setValue(el('burner'), burner?.value == null ? null : Boolean(burner.value));
-    const hours = hardwareRows.filter(row => row[1] === byAddress('0x08A7')?.id);
-    liveBurnerRuntime = hours.length >= 2 && hours.at(-1)[2] >= hours[0][2] ? hours.at(-1)[2] - hours[0][2] : null;
+    const runtime=byAddress('0x08A7');
+    liveRuntimeSample=runtime?.value!=null&&runtime.age>=0?{value:runtime.value,at:Math.floor(Date.now()/1000)-runtime.age}:null;
     showOil();
+    if(previousSelection!==series.filter(s=>s.input.checked).map(s=>s.archiveKey).join('/'))scheduleArchive();
     draw();
 }
 async function refreshHardware() {

@@ -1,6 +1,6 @@
 # Entwicklungsroadmap für den KW2-Heizungsmonitor
 
-**Stand 04.12.2026 · Gerät 2.4.0 · USB-Update und Erhalt der Daten geprüft · Passwortvergabe und weitere Feldtests offen**
+**Stand 04.12.2026 · Gerät 2.5.0 · SD-Archivvergleich bestanden · erste Besitzer-Anmeldung und weitere Feldtests offen**
 
 Die Aufgaben betreffen das lokale Webdashboard im Ordner [Heizungsmonitor](Heizungsmonitor/). Seine Optolink-Abfrage liest Heizungsdaten. Die separate ESPHome-Firmware im selben Repository kann laut [Projektbeschreibung](README.md) bereits das normale Raumsoll von Heizkreis 2 schreiben. Für den eigenständigen Heizungsmonitor ist die Bedienung über die Website ein langfristiges Ziel.
 

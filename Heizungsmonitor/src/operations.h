@@ -80,7 +80,7 @@ void writeTask(void*) {
     for (;;) {
         if (!pending) pending=xQueueReceive(csvQueue,&row,pdMS_TO_TICKS(250))==pdTRUE;
         if (!sdMaintenance && xSemaphoreTakeRecursive(diskLock,pdMS_TO_TICKS(100))==pdTRUE) {
-            if (!sdMaintenance && !sdExporting && !sdReady && millis()-lastMount>=60000) {
+            if (!sdMaintenance && !sdExporting && !archiveIndexBusy && !sdReady && millis()-lastMount>=60000) {
                 lastMount=millis(); SD.end(); beginSdSpi(); mountSdCard();
             }
             if (!sdMaintenance && pending && sdReady && (!lastSdFailure || millis()-lastSdFailure>=30000)) {
@@ -109,6 +109,7 @@ void writeTask(void*) {
                     file.close();
                     anchorSaved=ok && SD.rename(tmp,path);
                 }
+                if(anchorSaved)archiveManifestDirty=true;
             }
             if (!sdMaintenance && sdReady && (!capacityChecked || millis()-capacityChecked>600000)) {
                 const uint64_t total=SD.totalBytes(), used=SD.usedBytes();
@@ -135,7 +136,7 @@ String probeJson(const ProbeReading& p) {
 void systemReport() {
     String j; j.reserve(1800);
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
-    j=String("{\"version\":\"2.4.2\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
+    j=String("{\"version\":\"2.5.0\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
       ",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load()+
       ",\"rssi\":"+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel()+
       ",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
@@ -193,9 +194,7 @@ void previousCodes() {
         if(available){
             auto dir=SD.open("/logs");
             String newest;
-            for(File entry=dir.openNextFile(); entry; entry=dir.openNextFile()){
-                String name=entry.name();
-                entry.close();
+            for(String name=nextLogName(dir);name.length();name=nextLogName(dir)){
                 if(name.startsWith("codes-") && name.endsWith(".json") && name.length()==21 && name>newest) newest=name;
             }
             dir.close();
@@ -234,16 +233,16 @@ void archiveInventory(){
         if(!sdReady || sdMaintenance){server.send(503,"text/plain","SD nicht bereit");return;}
         auto dir=SD.open("/logs");
         if(!dir){server.send(503,"text/plain","Verzeichnis nicht lesbar");return;}
-        for(File f=dir.openNextFile();f;f=dir.openNextFile()){
-            if(visited>=unsigned(skip)+48){more=true;f.close();break;}
+        for(String n=nextLogName(dir);n.length();n=nextLogName(dir)){
+            if(visited>=unsigned(skip)+48){more=true;break;}
             if(visited++>=unsigned(skip)){
-                String n=f.name();
                 if((n.length()==14 && n.endsWith(".csv") && n[4]=='-' && n[7]=='-') || archiveName(n,"codes-",".json") || archiveName(n,"boot-",".csv") || archiveName(n,"clock-",".json")){
+                    auto f=SD.open("/logs/"+n,FILE_READ);
+                    if(!f)continue;
                     if(emitted++)json+=',';
                     json+="[\""+n+"\","+String(f.size())+"]";
                 }
             }
-            f.close();
         }
     }
     json+="],\"next\":";json+=more?String(visited):String("null");json+="}";

@@ -263,11 +263,11 @@ void sendRoom() {
 #include "operations.h"
 #include "control_api.h"
 #include "schedule_api.h"
-#include "wifi_selection.h"
+#include "archive_view.h"
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.4.2");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.5.0");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -337,6 +337,7 @@ void setup() {
     importRoomHistory();
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
+    // Keep the default modem sleep: this SDK's NimBLE coexistence requires it.
     // The default fast scan stops at the first matching SSID. In a home with
     // repeaters, inspect every channel and prefer the strongest matching AP.
     WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
@@ -363,6 +364,7 @@ void setup() {
         bleStartFinished=true;
         noteEvent("BLE-Start: zu wenig RAM","ble_start_failed",1);
     }
+    archive_view::begin();
 }
 
 void loop() {
@@ -385,7 +387,8 @@ void loop() {
     if(xQueueReceive(roomUpdates,&point,0)==pdTRUE) addRoomPoint(point);
     collectHardwareHistory();
     if (WIFI_SSID[0]) {
-        preferNearbyAccessPoint(lastAttempt);
+        // Full-channel AP selection is performed on connection. Avoid an
+        // additional background radio scan while BLE is receiving sensors.
         const bool connected = WiFi.status() == WL_CONNECTED;
         if (connected && !online) {
             noteEvent("WLAN verbunden","wifi_connected",1);
@@ -420,6 +423,9 @@ void loop() {
         Serial.printf("Logger: SD=%d Govee=%lu Fühler=%lu KW=%lu Queue=%u Fehler=%lu Erfassung=%lu ms SD-Task=%lu ms\n",
             int(sdReady.load()),(unsigned long)writes[0].ok.load(),(unsigned long)writes[1].ok.load(),(unsigned long)writes[2].ok.load(),
             (unsigned)uxQueueMessagesWaiting(csvQueue),(unsigned long)sdErrors.load(),(unsigned long)(millis()-collectorBeat.load()),(unsigned long)(millis()-writerBeat.load()));
+        Serial.printf("Netzwerk: IP=%s Kanal=%ld RSSI=%ld dBm\n",WiFi.localIP().toString().c_str(),(long)WiFi.channel(),(long)WiFi.RSSI());
+        Serial.printf("SD-Index: Tag=%lu Bytes=%lu/%lu Fehler-Tag=%lu\n",(unsigned long)archive_view::activeDay.load(),
+            (unsigned long)archive_view::progress.load(),(unsigned long)archive_view::target.load(),(unsigned long)archive_view::failedDay.load());
     }
     esp_task_wdt_reset();
     delay(2);
