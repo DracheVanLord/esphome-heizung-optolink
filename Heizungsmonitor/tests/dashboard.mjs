@@ -194,7 +194,7 @@ const previewSource=script.slice(script.indexOf('async function previewControl('
 async function previewScenario(expert,answers,key='fixture-owner-key'){
  const nodes=new Map(),requests=[],prompts=[];
  const el=id=>{if(!nodes.has(id))nodes.set(id,{value:key,checked:true,textContent:''});return nodes.get(id);};
- const preview=vm.runInNewContext(previewSource+'previewControl;',{el,URLSearchParams,AbortSignal,authState:{authenticated:!!key},authHeaders:()=>({'X-CSRF-Token':'fixture-csrf'}),openAuth(){},confirm(text){prompts.push(text);return answers.shift();},fetch:async(url,options)=>{requests.push({url,options});return {ok:true,json:async()=>({simulated:true,transmitted:false})};}});
+ const preview=vm.runInNewContext(previewSource+'previewControl;',{el,URLSearchParams,AbortSignal,authState:{authenticated:!!key},authHeaders:()=>({'X-CSRF-Token':'fixture-csrf'}),openAuth(){},confirm(text){prompts.push(text);return answers.shift();},deviceFetch:async(url,options)=>{requests.push({url,options});return {ok:true,json:async()=>({simulated:true,transmitted:false})};}});
  await preview({expert,key:expert?'circ_interval':'normal_m2',name:'Fixture',value:19,unit:'°C'},{value:'20',checkValidity:()=>true});
  return {nodes,requests,prompts};
 }

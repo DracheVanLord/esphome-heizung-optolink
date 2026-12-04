@@ -94,6 +94,19 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <dialog id="auth-dialog" aria-labelledby="auth-title"><form id="auth-form" class="form-stack"><h2 id="auth-title">Anmelden</h2><p id="auth-info">Administrationspasswort für Einstellungen. Messwerte bleiben ohne Anmeldung sichtbar.</p><label>Passwort<input id="auth-password" type="password" autocomplete="current-password" required maxlength="128"></label><label id="auth-next-label" hidden>Neues Passwort<input id="auth-next" type="password" autocomplete="new-password" minlength="12" maxlength="128"></label><label><input id="auth-show" type="checkbox"> Passwort anzeigen</label><p id="auth-message" role="status" aria-live="polite"></p><div class="actions"><button id="auth-submit" type="submit">Anmelden</button><button id="auth-close" type="button">Schließen</button><button id="auth-forgot" type="button">Passwort vergessen?</button></div></form></dialog>
 <script>
 'use strict';
+// One HTTP transfer at a time, including the body. Concurrent startup/status
+// requests otherwise reserve multiple TCP windows on this small shared radio.
+let deviceHttpTail=Promise.resolve();
+function deviceFetch(url,options={}){
+  const task=deviceHttpTail.catch(()=>{}).then(async()=>{
+    options.signal?.throwIfAborted();
+    const response=await fetch(url,options);
+    await response.clone().arrayBuffer();
+    return response;
+  });
+  deviceHttpTail=task.then(()=>{},()=>{});
+  return task;
+}
 const el = id => document.getElementById(id);
 let authState={authenticated:false,configured:false},authChanging=false;
 function authHeaders(){return {'X-CSRF-Token':authState.csrf||''};}
@@ -102,7 +115,7 @@ function renderAuth(){
  el('auth-status').textContent=authState.authenticated?'Angemeldet · Einstellungen freigegeben':authState.configured?'Nur lesen · für Änderungen anmelden':'Nur lesen · Passwort noch nicht eingerichtet';
 }
 async function refreshAuth(){
- try{const r=await fetch('/api/auth/status',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();authState=await r.json();renderAuth();}catch{}
+ try{const r=await deviceFetch('/api/auth/status',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();authState=await r.json();renderAuth();}catch{}
 }
 function openAuth(change=false){
  authChanging=change;el('auth-title').textContent=change?'Passwort ändern':'Anmelden';el('auth-submit').textContent=change?'Passwort ändern':'Anmelden';
@@ -116,7 +129,7 @@ el('auth-forgot').onclick=()=>{el('auth-message').textContent='ESP per USB mit W
 el('auth-show').onchange=()=>{el('auth-password').type=el('auth-next').type=el('auth-show').checked?'text':'password';};
 el('auth-dialog').addEventListener('close',()=>{el('auth-password').value=el('auth-next').value='';});
 async function authPost(path,body={},extra={}){
- const r=await fetch('/api/auth/'+path,{method:'POST',headers:{...authHeaders(),'X-Heizungsmonitor':'auth',...extra},body:new URLSearchParams(body),cache:'no-store',signal:AbortSignal.timeout(10000)});
+ const r=await deviceFetch('/api/auth/'+path,{method:'POST',headers:{...authHeaders(),'X-Heizungsmonitor':'auth',...extra},body:new URLSearchParams(body),cache:'no-store',signal:AbortSignal.timeout(10000)});
  const d=await r.json();if(!r.ok)throw Error(d.error||'Anmeldung fehlgeschlagen.');return {status:r.status,data:d};
 }
 el('auth-form').onsubmit=async event=>{
@@ -180,7 +193,7 @@ function showOil() {
 let rateEdited=false;
 el('rate').oninput=()=>{rateEdited=true;};
 async function refreshOilRate(){try{
-  const r=await fetch('/api/oil-rate',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();const n=await r.json();
+  const r=await deviceFetch('/api/oil-rate',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();const n=await r.json();
   if(Number.isInteger(n)&&n>0){rate=n/100;if(!rateEdited)el('rate').value=rate;}else rate=null;showOil();
 }catch{}finally{setTimeout(refreshOilRate,60000);}}
 refreshOilRate();
@@ -358,7 +371,7 @@ function chartPoints(item,start,end){
 async function archiveFetch(url,controller,read){
   const timeout=setTimeout(()=>controller.abort(),30000);
   try {
-    const res=await fetch(url,{cache:'no-store',signal:controller.signal});
+    const res=await deviceFetch(url,{cache:'no-store',signal:controller.signal});
     if(!res.ok)throw Object.assign(Error(res.status===503?'SD-Karte nicht bereit':'Lesefehler ('+res.status+')'),{status:res.status});
     return await res[read]();
   } finally {clearTimeout(timeout);}
@@ -406,7 +419,7 @@ function readView(url,controller,type='json',cached=false){
       controller.signal.addEventListener('abort',stop,{once:true});
       const timer=setTimeout(()=>request.abort(new DOMException('ESP antwortet zu langsam','TimeoutError')),12000);
       try{
-        const response=await fetch(url,{cache:cached?'force-cache':'no-store',signal:request.signal});
+        const response=await deviceFetch(url,{cache:cached?'force-cache':'no-store',signal:request.signal});
         if(!response.ok)throw Object.assign(Error((await response.text())||'SD-Lesefehler '+response.status),{status:response.status});
         return {data:await response[type](),status:response.status,headers:response.headers};
       }catch(e){
@@ -974,14 +987,14 @@ plot.addEventListener('keydown', event => {
 });
 async function refreshRoomHistory() {
   try {
-    const response = await fetch('/api/room/history', {cache:'no-store', signal:AbortSignal.timeout(8000)});
+    const response = await deviceFetch('/api/room/history', {cache:'no-store', signal:AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error();
     const data = await response.json();
     roomRows = data.rows.map(([t, temperature, humidity]) => [t, temperature / 100, humidity / 100]);
     el('room-storage').textContent = !data.storageReady ? 'Flash-Speicher nicht verfügbar. Neue Raumwerte bleiben im RAM.'
       : !data.clockReady ? 'Warte auf die Uhrzeit aus dem Netzwerk, bevor neue Raumwerte gespeichert werden.'
       : 'Raumverlauf im ESP32 gespeichert · etwa 24–48 Stunden bei minütlichen Messungen';
-    const hardware = await fetch('/api/hardware/history', {cache:'no-store', signal:AbortSignal.timeout(8000)});
+    const hardware = await deviceFetch('/api/hardware/history', {cache:'no-store', signal:AbortSignal.timeout(8000)});
     if (hardware.ok) hardwareRows = (await hardware.json()).rows;
     draw();
   } catch {
@@ -996,7 +1009,7 @@ function renderStatus(data) {
 async function updateStatus() {
   try {
     if (realtimeHealthy()) return;
-    const response = await fetch('/api/status', {cache:'no-store', signal:AbortSignal.timeout(5000)});
+    const response = await deviceFetch('/api/status', {cache:'no-store', signal:AbortSignal.timeout(5000)});
     if (!response.ok) throw new Error();
     const data = await response.json();
     renderStatus(data);
@@ -1082,8 +1095,8 @@ async function refreshHardware() {
   try {
     // Refresh metadata too: a profile may be identified after WebSocket startup.
     const [stateResponse, historyResponse] = await Promise.all([
-      fetch('/api/hardware', {cache:'no-store', signal:AbortSignal.timeout(8000)}),
-      fetch('/api/hardware/history', {cache:'no-store', signal:AbortSignal.timeout(8000)})
+      deviceFetch('/api/hardware', {cache:'no-store', signal:AbortSignal.timeout(8000)}),
+      deviceFetch('/api/hardware/history', {cache:'no-store', signal:AbortSignal.timeout(8000)})
     ]);
     if (!stateResponse.ok || !historyResponse.ok) throw new Error();
     const state = await stateResponse.json();
@@ -1125,7 +1138,7 @@ function renderRoom(room) {
 async function refreshRoom() {
   try {
     if (realtimeHealthy()) return;
-    const response = await fetch('/api/room', {cache:'no-store', signal:AbortSignal.timeout(5000)});
+    const response = await deviceFetch('/api/room', {cache:'no-store', signal:AbortSignal.timeout(5000)});
     if (!response.ok) throw new Error();
     const room = await response.json();
     renderRoom(room);
@@ -1159,7 +1172,7 @@ async function refreshDiagnostics() {
   const summary = el('checks-summary');
   try {
     if (realtimeHealthy()) return;
-    const response = await fetch('/api/diagnostics', {cache:'no-store', signal:AbortSignal.timeout(5000)});
+    const response = await deviceFetch('/api/diagnostics', {cache:'no-store', signal:AbortSignal.timeout(5000)});
     if (!response.ok) throw new Error();
     const data = await response.json();
     renderDiagnostics(data);
@@ -1225,7 +1238,7 @@ setInterval(() => {
   if (socket?.readyState === WebSocket.OPEN && lastPushAt && Date.now() - lastPushAt > 20000) socket.close();
 }, 5000);
 async function sdRequest(action, token) {
-  const response = await fetch('/api/sd/' + action, {
+  const response = await deviceFetch('/api/sd/' + action, {
     method:'POST', headers:{...authHeaders(),'X-Heizungsmonitor':'sd-format', 'Content-Type':'application/x-www-form-urlencoded'},
     body:new URLSearchParams({...token?{token}:{},confirmation:el("format-word").value}), cache:'no-store', signal:AbortSignal.timeout(15000)
   });
@@ -1264,7 +1277,7 @@ async function refreshSdProbe() {
   clearTimeout(sdProbeTimer);
   let again = 15000;
   try {
-    const response = await fetch('/api/sd/diagnose', {cache:'no-store', signal:AbortSignal.timeout(8000)});
+    const response = await deviceFetch('/api/sd/diagnose', {cache:'no-store', signal:AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error();
     const data = await response.json();
     el('probe-sd').disabled = data.busy;
@@ -1293,7 +1306,7 @@ let sdWasBusy = false;
 async function refreshSdStatus(preserveMessage = false) {
   clearTimeout(sdStatusTimer);
   try {
-    const response = await fetch('/api/sd/status', {cache:'no-store', signal:AbortSignal.timeout(8000)});
+    const response = await deviceFetch('/api/sd/status', {cache:'no-store', signal:AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error();
     const state = await response.json();
     el('format-sd').disabled = state.busy || sdDialogOpen;
@@ -1370,7 +1383,7 @@ async function exportRead(url,signal,type='json',optional=false){
     signal.addEventListener('abort',cancel,{once:true});
     const timeout=setTimeout(cancel,20000);
     try{
-      const res=await fetch(url,{cache:'no-store',signal:c.signal});
+      const res=await deviceFetch(url,{cache:'no-store',signal:c.signal});
       if(optional && res.status===404)return null;
       if(!res.ok)throw Error('SD-Lesefehler '+res.status);
       return await res[type]();
@@ -1518,7 +1531,7 @@ async function serviceRequest(path,body){
   const options={cache:'no-store',signal:AbortSignal.timeout(8000)};
   if(body!==undefined)Object.assign(options,{method:'POST',headers:{...authHeaders(),'X-Heizungsmonitor':'settings'},body:new URLSearchParams(body)});
   if(body!==undefined && !authState.authenticated){openAuth();throw Error('Bitte anmelden.');}
-  const r=await fetch('/api/'+path,options);
+  const r=await deviceFetch('/api/'+path,options);
   if(!r.ok)throw new Error((await r.text()).slice(0,140)||String(r.status));
   return r;
 }
@@ -1569,7 +1582,7 @@ async function previewControl(spec,input){
  if(!confirm('Nur simulieren: '+spec.name+'\nZuletzt gelesen: '+(spec.value??'Unbekannt')+' '+spec.unit+'\nEntwurf: '+input.value+' '+spec.unit+'\nEs wird nichts an die Heizung übertragen.'))return;
  if(spec.expert && !confirm('Zusätzliche Expertenbestätigung · nur Simulation\nCodierung 73: '+(spec.value??'Unbekannt')+' → '+input.value+'\nKeine Änderung an der Heizung.'))return;
  try{
-  const r=await fetch('/api/control/preview',{method:'POST',headers:{'X-Heizungsmonitor':'control',...authHeaders()},body:new URLSearchParams({key:spec.key,tenths:Math.round(Number(input.value)*10),confirmation:'SIMULIEREN',expert_confirmation:spec.expert?'EXPERTE':''}),signal:AbortSignal.timeout(8000)});
+  const r=await deviceFetch('/api/control/preview',{method:'POST',headers:{'X-Heizungsmonitor':'control',...authHeaders()},body:new URLSearchParams({key:spec.key,tenths:Math.round(Number(input.value)*10),confirmation:'SIMULIEREN',expert_confirmation:spec.expert?'EXPERTE':''}),signal:AbortSignal.timeout(8000)});
   if(!r.ok)throw Error((await r.text()).slice(0,180));
   const result=await r.json();if(!result.simulated || result.transmitted!==false)throw Error('Unerwartete Antwort');
   resultNode.textContent='SIMULATION erfolgreich geprüft · keine Übertragung · Protokoll als Simulation vorgemerkt.';
@@ -1613,7 +1626,7 @@ function renderControl(){
 }
 let controlRequest;
 async function loadControls(){
- if(!controlRequest)controlRequest=fetch('/api/control',{cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error(String(r.status));return r.json();}).finally(()=>controlRequest=null);
+ if(!controlRequest)controlRequest=deviceFetch('/api/control',{cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error(String(r.status));return r.json();}).finally(()=>controlRequest=null);
  controlState=await controlRequest;return controlState;
 }
 async function showControl(){
@@ -1642,7 +1655,7 @@ window.addEventListener('pageshow',()=>{el('control-mode').checked=false;el('exp
 let codingDocs=null,codingDocsRequest;
 async function loadCodingDocs(){
  if(codingDocs)return codingDocs;
- if(!codingDocsRequest)codingDocsRequest=fetch('/api/codes/docs',{cache:'no-cache',signal:AbortSignal.timeout(20000)}).then(r=>{if(!r.ok)throw Error('Codierdokumentation nicht erreichbar');return r.json();}).then(d=>codingDocs=d).finally(()=>codingDocsRequest=null);
+ if(!codingDocsRequest)codingDocsRequest=deviceFetch('/api/codes/docs',{cache:'no-cache',signal:AbortSignal.timeout(20000)}).then(r=>{if(!r.ok)throw Error('Codierdokumentation nicht erreichbar');return r.json();}).then(d=>codingDocs=d).finally(()=>codingDocsRequest=null);
  return codingDocsRequest;
 }
 function codeInfo(row){

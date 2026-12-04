@@ -78,13 +78,13 @@ await assert.rejects(loading);assert.equal(existing.series.get('room_temperature
 // and a real SD error is surfaced without turning it into an endless retry.
 let reads=0;
 const readContext={sdReadTail:Promise.resolve(),AbortController,DOMException,TypeError,Error,setTimeout,clearTimeout,
-  fetch:async()=>{if(++reads===1)throw new TypeError('Temporary network loss');return {ok:true,status:200,headers:{},json:async()=>[42]};}};
+  deviceFetch:async()=>{if(++reads===1)throw new TypeError('Temporary network loss');return {ok:true,status:200,headers:{},json:async()=>[42]};}};
 const readView=vm.runInNewContext(slice('function readView(','async function archiveDaysList(')+'readView;',readContext);
 assert.deepEqual(await readView('/sample',new AbortController()).then(r=>r.data),[42]);assert.equal(reads,2);
-readContext.fetch=async()=>{reads++;return {ok:false,status:503,text:async()=> 'SD nicht bereit'};};
+readContext.deviceFetch=async()=>{reads++;return {ok:false,status:503,text:async()=> 'SD nicht bereit'};};
 await assert.rejects(readView('/sample',new AbortController()),e=>e.status===503);assert.equal(reads,3);
 const cancelled=new AbortController();let started;
-readContext.fetch=async(_url,{signal})=>new Promise((resolve,reject)=>{
+readContext.deviceFetch=async(_url,{signal})=>new Promise((resolve,reject)=>{
   started=true;signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
 });
 const pending=readView('/sample',cancelled);await new Promise(setImmediate);assert.ok(started);cancelled.abort();
