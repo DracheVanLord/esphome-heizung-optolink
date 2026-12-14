@@ -1467,7 +1467,8 @@ function settingsTimeline(files,start,end){
   changes.sort((a,b)=>a.first_observed_new_utc.localeCompare(b.first_observed_new_utc));
   return {last_observations_before_range:baseline,snapshot_columns:['address','raw_value','observed_utc'],snapshots,observed_changes:changes};
 }
-async function exportRead(url,signal,type='json',optional=false){
+async function exportRead(url,signal,type='json',optional=false,progress){
+  const started=Date.now();
   const file=url.match(/[?&](?:name|date|boot)=([^&]+)/)?.[1];
   const label=file?(url.includes('boot=')?'boot-'+file+'.csv':file):url.split('?')[0];
   for(let attempt=0;;attempt++){
@@ -1489,10 +1490,13 @@ async function exportRead(url,signal,type='json',optional=false){
       signal.throwIfAborted();
       const busy=e.status===503 || e.status===429;
       if(e.status && e.status<500 && !busy)throw e;
-      if(attempt>=(busy?7:2)){
+      const offline=!e.status && (e.name==='TypeError'||c.signal.aborted);
+      if(attempt>=(busy?7:offline&&progress?20:2) || Date.now()-started>=90000){
+        if(offline)throw Error(label+' · ESP im Netzwerk nicht erreichbar');
         if(e.status)throw e;
         throw Error(label+' · '+(c.signal.aborted?'Zeitüberschreitung':e.message));
       }
+      if(progress)progress(label+' · '+(offline?'Verbindung unterbrochen':'Abruf verzögert')+' · erneuter Versuch '+(attempt+1));
       const ms=Math.max(e.retryMs||0,Math.min(4000,500*2**attempt));
       await new Promise((resolve,reject)=>{
         const stop=()=>{clearTimeout(timer);reject(signal.reason);};
@@ -1502,20 +1506,21 @@ async function exportRead(url,signal,type='json',optional=false){
     }finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel);}
   }
 }
-async function fileInventory(signal){
+async function fileInventory(signal,progress){
   const inventory=new Map();
   let cursor=0;
-  do{const page=await exportRead('/api/sd/inventory?skip='+cursor,signal);
+  do{const page=await exportRead('/api/sd/inventory?skip='+cursor,signal,'json',false,progress);
+    if(!cursor)inventory.firmware=page.version;
     for(const [name,size] of page.files)inventory.set(name,size);
     cursor=page.next;
   }while(cursor!==null);
   return inventory;
 }
 async function exportAnalysis(start,end,signal,write,progress,csv=false,source=''){
-  const get=(url,type,optional)=>exportRead(url,signal,type,optional);
-  const system=await get('/api/system'), hardware=await get('/api/hardware');
-  if(!system.sd)throw Error('SD-Karte nicht bereit.');
-  const inventory=await fileInventory(signal);
+  const get=(url,type,optional)=>exportRead(url,signal,type,optional,progress);
+  progress('SD-Verzeichnis');
+  const inventory=await fileInventory(signal,progress);
+  const hardware=csv?{fields:[]}:await get('/api/hardware');
   const days=Array.from(inventory).filter(([f])=>/^\d{4}-\d\d-\d\d\.csv$/.test(f))
     .map(([f,size])=>[Date.parse(f.slice(0,10)+'T00:00:00Z')/1000,size])
     .filter(([t])=>t<end&&t+daySeconds>start).sort((a,b)=>a[0]-b[0]);
@@ -1543,7 +1548,7 @@ async function exportAnalysis(start,end,signal,write,progress,csv=false,source='
     range:{from_inclusive_utc:utcIso(start),until_exclusive_utc:utcIso(end)},display_timezone:'Europe/Berlin',
     simulation_events:{source:'control_sim',meaning:'Nur validierter Entwurf, keine Übertragung an die Regelung',value:'angefragter Wert',offset_column:'zuletzt bekannter alter Wert, sonst leer'},
     installation:{controller:'Vitotronic 200 KW2',boiler:'Vitola 200',burner:'Vitoflame 22 kW',storage:'Vitocell 100 CHA 160 l',room_sensor:'Govee H5179'},
-    exporting_firmware:system.version,
+    exporting_firmware:inventory.firmware||null,
     manual_reference_settings:{provenance:'Manuell mitgeteilte Anlagenreferenz, Aktivierungszeit unbekannt.',room_normal_C:20,room_reduced_C:16,hot_water_C:60,
       heating_curve_slope:1.4,heating_curve_level_K:0,schedule_timezone:'Europe/Berlin',
       heating_mon_fri:['05:30–08:00','15:00–21:30'],heating_sat_sun:['08:30–21:30'],hot_water_daily:['05:00–21:30'],circulation_daily:['05:00–21:30']},

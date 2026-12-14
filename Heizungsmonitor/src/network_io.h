@@ -10,7 +10,7 @@
 // Neither needs a fresh multi-kilobyte heap allocation for every update.
 char dashboardJsonBuffer[4096];
 
-uint32_t networkWriteAborts = 0;
+uint32_t networkWriteAborts = 0, lastHttpInput = 0;
 // Keep a stalled HTTP receiver from delaying other dashboard requests.
 // WebSocket writes use their independent 250 ms budget.
 constexpr uint32_t httpWriteTimeoutMs = 1000;
@@ -79,6 +79,7 @@ public:
         static_cast<Stream&>(_currentClient).setTimeout(250);
         // Restore the SDK's original one-response lifecycle. The experimental
         // keep-alive parser replacement did not pass the stability comparison.
+        if(_currentStatus==HC_WAIT_READ && _currentClient.available())lastHttpInput=millis();
         WebServer::handleClient();
     }
     // Arduino's chunk footer bypasses its virtual writer. Keep every byte of
