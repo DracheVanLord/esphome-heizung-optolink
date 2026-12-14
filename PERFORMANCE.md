@@ -1,5 +1,13 @@
 # SD und I/O im lokalen Heizungsmonitor
 
+## WLAN-Nachtest mit 2.6.5
+
+Unter 2.6.4 zeigte die serielle Diagnose bei ausbleibendem Gerätestatus nach 240 Sekunden die Adresse 0.0.0.0, keinen TCP-Listener und weiterhin fehlerfreie SD-Erfassung. Die Ursache des Adressverlustes ist offen. Die unten beschriebene Wiederverbindung wurde in 2.6.5 angepasst.
+
+Bei fehlender WLAN-Verbindung oder IP-Adresse initialisiert die Firmware die Station nach 30 Sekunden neu. Bei weiterem Ausfall steigen die Abstände auf 60, 120 und maximal 240 Sekunden. Der erneute Start erfolgt zeitgesteuert, ohne Warteschleife. Nach erfolgreicher Adressvergabe kündigt der ESP seine Adresse im LAN an. Bei Sendefehlern und zweimal erfolgloser Prüfung eines zuvor erreichbaren Routers ist nach zwei Minuten eine weitere Wiederherstellung möglich. Einzelne fehlende Ping-Antworten allein lösen keine Trennung aus.
+
+Gerätetest mit SD und Govee, ohne angeschlossene Heizungsregelung. Über USB wurde nach 39 Sekunden einmal HM-NET RECONNECT ausgelöst. Die nächste Prüfung nach rund 43 Sekunden lieferte gültigen Status und alle acht Diagnoseeinträge. Die Laufzeit stieg weiter. Bei 53,5 Sekunden trat parallel zum WebSocket-Test ein TCP-Reset auf. Die n�chste HTTP-Pr�fung war erfolgreich. WebSocket lieferte vor und nach dem Test Live- und Diagnosedaten. Anschließend stimmten in fünf Abrufen alle 1.392 Kesseltemperaturpunkte des Berliner 02.12. mit der Referenz überein. Das prüft den Neustart der WLAN-Schnittstelle. Ein dauerhafter Ausfall der Adressvergabe wurde nicht künstlich erzeugt.
+
 ## Zweite Messreihe vom 14.12.2026 · 2.6.4
 
 Das 100×-Ziel bezieht sich auf den funktionierenden Abschnittsabruf von 2.4.0 mit 146.883,45 ms für den 02.12. Die Zielzeit beträgt 1.468,8345 ms. Die ursprünglich abgebrochenen Einzelübertragungen haben keine Laufzeit für einen vollständigen Download. Deshalb sind dafür keine Faktoren definiert. Zusätzlich zeigt die Tabelle die Änderung seit 2.6.0.

@@ -90,7 +90,7 @@ bool handleNetworkUsbCommand(const char* line){
 void tickGatewayProbe(){
     static IPAddress verifiedGateway;
     static uint32_t lastAuto=0,lastRecovery=0,seenErrors=0;
-    static bool automatic=false,suspect=false;
+    static bool automatic=false,suspect=false,followUp=false;
     static unsigned failed=0;
     const uint32_t now=millis();
     const uint32_t errors=networkWriteAborts+io.errors.load();
@@ -100,11 +100,11 @@ void tickGatewayProbe(){
         esp_ping_delete_session(gatewayProbe);gatewayProbe=nullptr;
         if(automatic&&WiFi.status()==WL_CONNECTED&&activeProbeTarget==WiFi.gatewayIP()){
             const int replies=gatewayProbeReplies.load();
-            if(replies>0){verifiedGateway=activeProbeTarget;failed=0;suspect=false;}
+            if(replies>0){verifiedGateway=activeProbeTarget;failed=0;suspect=false;followUp=false;}
             else if(replies==0&&verifiedGateway==activeProbeTarget&&suspect){
                 if(++failed>=2&&!sdExporting&&!sdMaintenance){
-                    usbReconnectRequested=true;lastRecovery=now;failed=0;suspect=false;
-                    verifiedGateway=IPAddress();
+                    followUp=!followUp;usbReconnectRequested=true;lastRecovery=now;failed=0;suspect=false;
+                    // Retain the proven router address for a bounded follow-up retry.
                     Serial.println("HM-NET: gateway unreachable twice after I/O error, reconnect");
                 }
             }else{failed=0;suspect=false;}
@@ -118,7 +118,8 @@ void tickGatewayProbe(){
            archiveIndexBusy||!viewWorkerIdle()||usbReconnectRequested||
            (lastRecovery&&now-lastRecovery<120000)||
            heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<28672)return;
-        if(!suspect&&(verifiedGateway==WiFi.gatewayIP()||(lastAuto&&now-lastAuto<60000)))return;
+        if(!suspect&&lastAuto&&now-lastAuto<60000)return;
+        if(followUp && verifiedGateway==WiFi.gatewayIP())suspect=true;
         if(lastAuto&&now-lastAuto<5000)return;
         automatic=true;lastAuto=now;
     }else automatic=false;

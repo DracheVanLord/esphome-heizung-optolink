@@ -271,7 +271,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.6.4");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.6.5");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -411,13 +411,29 @@ void loop() {
     if (WIFI_SSID[0]) {
         static bool reconnectWaiting=false;
         static uint32_t reconnectAt=0;
-        if(usbReconnectRequested){
+        static unsigned retries=0;
+        const bool hasAddress=WiFi.status()==WL_CONNECTED && uint32_t(WiFi.localIP())!=0;
+        if(hasAddress && !reconnectWaiting){lastAttempt=millis();retries=0;}
+        // Recreate the station after DHCP stalls. Do not retry merely because
+        // BLE or the archive is still initializing. Keep sampling throughout.
+        const uint32_t retryDelay=30000UL << std::min(retries,3u);
+        if(!hasAddress && !reconnectWaiting && millis()-lastAttempt>=retryDelay &&
+           !sdMaintenance && !sdExporting && !gatewayProbe){
+            if(retries<3)++retries;
+            Serial.println("HM-NET: no address, restarting station");
+            usbReconnectRequested=true;
+        }
+        if(usbReconnectRequested && !gatewayProbe && !stationAnnouncePending && !reconnectWaiting){
             usbReconnectRequested=false;
             realtime.close();auto client=server.client();closeIncompleteClient(client);server.stop();online=false;
             WiFi.setAutoReconnect(false);WiFi.disconnect(false,false);
+            WiFi.mode(WIFI_OFF);
             reconnectWaiting=true;reconnectAt=millis();
         }
-        if(reconnectWaiting&&millis()-reconnectAt>=300){
+        if(reconnectWaiting&&millis()-reconnectAt>=1000){
+            WiFi.mode(WIFI_STA);
+            WiFi.setScanMethod(WIFI_FAST_SCAN);
+            WiFi.setHostname("heizungsmonitor");
             WiFi.begin(WIFI_SSID,WIFI_PASSWORD);WiFi.setAutoReconnect(true);
             lastAttempt=millis();reconnectWaiting=false;Serial.println("HM-NET RECONNECT STARTED");
         }
@@ -430,6 +446,7 @@ void loop() {
         const bool connected = !reconnectWaiting && bleStartFinished && archive_view::initialized && WiFi.status() == WL_CONNECTED && uint32_t(WiFi.localIP())!=0;
         if (connected && !online) {
             noteEvent("WLAN verbunden","wifi_connected",1);
+            usbAnnounceRequested=true;
             server.begin();
             beginRealtime();
             Serial.print("Dashboard: http://");
@@ -445,12 +462,6 @@ void loop() {
             const auto latest = roomCount ? roomHistory[(roomNext + roomCapacity - 1) % roomCapacity] : RoomPoint{};
             tickRealtime(govee, storageReady, roomCount ? latest.seconds : 0, latest.temperature, latest.humidity);
             server.handleClient();
-        } else if (!reconnectWaiting && millis() - lastAttempt >= 30000UL) {
-            lastAttempt = millis();
-            Serial.printf("WLAN-Status %d. Neuer Verbindungsversuch.\n", WiFi.status());
-            // Clear a previously selected BSSID so another matching AP can
-            // take over when a repeater has disappeared.
-            WiFi.begin(WIFI_SSID,WIFI_PASSWORD);
         }
     }
     if (millis() - lastConsoleStatusAt >= 15000) {
