@@ -15,7 +15,7 @@ async function exportRead(url){
   return body.slice(i,i+Number(q.get('bytes'))).buffer;
 }
 const run=vm.runInNewContext(slice('const utcIso=','async function exportRead(')+slice('async function fileInventory(','const exportPeriod=')+'exportAnalysis;',
- {exportRead,daySeconds:86400,catalog:[],TextDecoder});
+ {exportRead,requestPackedDay:async()=>{throw Error('cache miss');},daySeconds:86400,catalog:[],TextDecoder});
 for(const csv of [false,true])for(const src of ['','govee','optolink']){
   let text='';
   const r=await run(day,day+86400,new AbortController().signal,x=>{text+=x;},()=>{},csv,src);

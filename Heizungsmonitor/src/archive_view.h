@@ -439,20 +439,36 @@ void summary(){uint32_t day,from,until;Header h;CacheReader reader;File f;if(!ra
 }
 void raw(){uint32_t day,cursor;Header h;CacheReader reader;File f;if(!parameter("cursor",cursor,0,UINT32_MAX)){server.send(400,"text/plain","Cursor ungueltig");return;}if(!openReady(day,h,f,reader))return;
     if(cursor>h.rows){server.send(409,"text/plain","Index geaendert");return;}
+    const String keys=server.arg("keys");
+    const bool narrow=keys.length()&&keys.indexOf(',')<0;
     uint32_t limit=512,stop=h.rows;
-    if((server.hasArg("limit")&&!parameter("limit",limit,1,2048))||
+    if((server.hasArg("limit")&&!parameter("limit",limit,1,narrow?32768:2048))||
        (server.hasArg("stop")&&!parameter("stop",stop,cursor,h.rows))){server.send(400,"text/plain","Block ungueltig");return;}
     const uint32_t end=cursor+std::min(stop-cursor,limit);
     server.sendHeader("X-Next-Cursor",String(end));server.sendHeader("X-Source-Bytes",String(h.sourceBytes));
     server.sendHeader("Cache-Control","private, max-age=86400");
     const bool filtered=server.arg("keys").length()>0;
     server.setContentLength(filtered?CONTENT_LENGTH_UNKNOWN:size_t(end-cursor)*sizeof(Row));server.send(200,"application/octet-stream","");
-    Row rows[64];
+    Row fallback[64];
+    std::unique_ptr<Row[]> block(new(std::nothrow) Row[256]);
+    Row* rows=block?block.get():fallback;
+    const unsigned capacity=block?256:64;
     bool keep[keyCount];for(unsigned k=0;k<keyCount;++k)keep[k]=selected(k);
-    for(uint32_t at=cursor;at<end;){const size_t n=std::min(uint32_t(64),end-at);if(!readAt(f,rowsOffset+size_t(at)*sizeof(Row),rows,n*sizeof(Row))){auto c=server.client();closeIncompleteClient(c);return;}
-        size_t used=0;for(size_t i=0;i<n;++i)if(rows[i].key<keyCount&&keep[rows[i].key])rows[used++]=rows[i];
-        if(used){server.sendContent(reinterpret_cast<char*>(rows),used*sizeof(Row));io.rows+=used;}at+=n;esp_task_wdt_reset();
-    }if(filtered)server.sendContent("");
+    size_t used=0;
+    for(uint32_t at=cursor;at<end;){
+        const size_t n=std::min(size_t(capacity-used),size_t(end-at));
+        if(!readAt(f,rowsOffset+size_t(at)*sizeof(Row),rows+used,n*sizeof(Row))){
+            auto c=server.client();closeIncompleteClient(c);return;
+        }
+        const size_t base=used;
+        for(size_t i=base;i<base+n;++i)if(rows[i].key<keyCount&&keep[rows[i].key])rows[used++]=rows[i];
+        at+=n;
+        if(used&&(used>=capacity/2||at==end)){
+            server.sendContent(reinterpret_cast<char*>(rows),used*sizeof(Row));io.rows+=used;used=0;
+        }
+        esp_task_wdt_reset();
+    }
+    if(filtered)server.sendContent("");
 }
 void bins(){uint32_t day,from,until;Header h;CacheReader reader;File f;if(!range(from,until)||!openReady(day,h,f,reader))return;
     const bool coarse=server.arg("coarse")=="1";
@@ -506,8 +522,8 @@ void days(){
 void ioStatus(){
     char buf[1360];
     const int n=snprintf(buf,sizeof buf,
-        R"({"hz":%u,"verified":%u,"readBytes":%u,"readUs":%u,"reads":%u,"opens":%u,"openUs":%u,"seeks":%u,"seekUs":%u,"written":%u,"writeUs":%u,"lastWriteUs":%u,"sent":%u,"rows":%u,"hits":%u,"misses":%u,"ready":%u,"building":%u,"scanMs":%u,"buildMs":%u,"queue":%u,"jobs":%u,"downloads":%u,"errors":%u,"sdErrors":%u,"dropped":%u ,"budgetWaitsAndScanRetries":%u,"gapMs":%u,"heap":%u,"minHeap":%u,"seq":[%u,%u,%u,%u],"randomUs":[%u,%u,%u,%u],"openProbeUs":[%u,%u,%u,%u]})",
-        io.hz.load(),io.qualified.load(),io.readBytes.load(),io.readUs.load(),io.reads.load(),io.opens.load(),io.openUs.load(),io.seeks.load(),io.seekUs.load(),
+        R"({"packMs":%u,"packBytes":%u,"hz":%u,"verified":%u,"readBytes":%u,"readUs":%u,"reads":%u,"opens":%u,"openUs":%u,"seeks":%u,"seekUs":%u,"written":%u,"writeUs":%u,"lastWriteUs":%u,"sent":%u,"rows":%u,"hits":%u,"misses":%u,"ready":%u,"building":%u,"scanMs":%u,"buildMs":%u,"queue":%u,"jobs":%u,"downloads":%u,"errors":%u,"sdErrors":%u,"dropped":%u ,"budgetWaitsAndScanRetries":%u,"gapMs":%u,"heap":%u,"minHeap":%u,"seq":[%u,%u,%u,%u],"randomUs":[%u,%u,%u,%u],"openProbeUs":[%u,%u,%u,%u]})",
+        lastPackMs,lastPackBytes,io.hz.load(),io.qualified.load(),io.readBytes.load(),io.readUs.load(),io.reads.load(),io.opens.load(),io.openUs.load(),io.seeks.load(),io.seekUs.load(),
         io.writeBytes.load(),io.writeUs.load(),io.lastWriteUs.load(),io.sent.load(),io.rows.load(),io.hits.load(),io.misses.load(),unsigned(manifestReady.load()),activeDay.load(),io.scanMs.load(),io.buildMs.load(),
         unsigned(uxQueueMessagesWaiting(csvQueue)),jobs?unsigned(uxQueueMessagesWaiting(jobs)):0,io.active.load(),io.errors.load(),sdErrors.load(),
         writes[0].dropped.load()+writes[1].dropped.load()+writes[2].dropped.load()+writes[3].dropped.load(),io.retries.load(),io.maxCollectGap.load(),
@@ -533,3 +549,5 @@ bool knownDaySize(uint32_t day,uint32_t& bytes){
     DiskGuard guard;auto i=daySizes.find(day);bytes=i==daySizes.end()?0:i->second;
     return true;
 }
+
+bool viewWorkerIdle(){return !archive_view::workerRunning;}

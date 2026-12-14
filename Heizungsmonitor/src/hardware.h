@@ -420,6 +420,7 @@ void archiveDays(WebServer& web) {
 }
 // SDK WiFiClient copies share the socket. Keep just one response in flight,
 // advance at most one block per loop, and never wait for the TCP send window.
+#include "pack_job.h"
 struct CsvTransfer {
     File file;WiFiClient client;
     std::unique_ptr<uint8_t[]> buffer;
@@ -449,6 +450,11 @@ struct CsvTransfer {
     }
 } csvTransfer;
 void exportCsv(WebServer& web) {
+    const bool packed=web.arg("packed")=="1";
+    if(packing&&packed&&web.arg("date")==packing->date){
+        web.send(202,"application/json",String("{\"percent\":")+uint32_t(100ULL*packing->read/packing->size)+"}");
+        return;
+    }
     if(sdExporting){web.sendHeader("Retry-After","1");web.send(503,"text/plain","Download aktiv");return;}
     const String date = web.arg("date");
     bool valid = date.length() == 10;
@@ -468,10 +474,15 @@ void exportCsv(WebServer& web) {
     const String stem=relative?"boot-"+boot:date;
     File file;
     size_t left=0;
-    { DiskGuard guard; if(sdReady && !sdMaintenance) file=ioOpen("/logs/"+stem+".csv"); if(file)left=file.size(); }
-    if (!file) {
-        web.send(404, "text/plain; charset=utf-8", "Für diesen UTC-Tag liegt keine CSV-Datei vor.");
-        return;
+    if(packed){
+        if(!valid||relative||web.hasArg("offset")||web.hasHeader("Range")){web.send(400,"text/plain","P1");return;}
+        const auto result=packedFile(date,file,left,false,web.arg("cached")=="1");
+        if(result==PackState::Started){web.send(202,"application/json","{\"percent\":0}");return;}
+        if(result==PackState::Busy){web.send(503,"text/plain","Archiv belegt");return;}
+        if(result!=PackState::Ready){web.send(409,"text/plain","Original verwenden");return;}
+    }else{
+        {DiskGuard guard;if(sdReady&&!sdMaintenance)file=ioOpen("/logs/"+stem+".csv");if(file)left=file.size();}
+        if(!file){web.send(404,"text/plain; charset=utf-8","Für diesen UTC-Tag liegt keine CSV-Datei vor.");return;}
     }
     const size_t total=left;
     uint32_t offset=0;
@@ -494,10 +505,10 @@ void exportCsv(WebServer& web) {
     if(offset){DiskGuard guard;if(!ioSeek(file,offset)){web.send(503,"text/plain","Lesefehler");return;}}
     csvTransfer.buffer.reset(new(std::nothrow) uint8_t[4096]);
     if(!csvTransfer.buffer){web.send(503,"text/plain","Download derzeit nicht moeglich");return;}
-    if(!web.hasArg("offset"))web.sendHeader("Content-Disposition","attachment; filename=heizung-"+stem+".csv");
+    if(!packed&&!web.hasArg("offset"))web.sendHeader("Content-Disposition","attachment; filename=heizung-"+stem+".csv");
     web.sendHeader("Cache-Control","no-store");web.sendHeader("Accept-Ranges","bytes");
     if(ranged)web.sendHeader("Content-Range","bytes "+String(offset)+"-"+String(offset+left-1)+"/"+String(total));
-    web.setContentLength(left);web.send(ranged?206:200,"text/csv; charset=utf-8","");
+    web.setContentLength(left);web.send(ranged?206:200,packed?"application/octet-stream":"text/csv; charset=utf-8","");
     // A brownout occurred during a long transfer. Limit only strong-link
     // bursts and restore the original WiFi setting on every exit.
     if(left>=65536 && WiFi.RSSI()>-60 && WiFi.RSSI()<0){

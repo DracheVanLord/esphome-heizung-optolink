@@ -39,8 +39,8 @@ void tickTcpSnapshot(){
     if(error!=ERR_OK){tcpSnapshotPending=false;Serial.printf("Netzspeicher: Diagnose nicht eingereiht (%d)\n",int(error));}
 }
 
-// Explicit, read-only USB probes distinguish association from an actual path
-// to the local gateway. No automatic probe task, reconnect or restart.
+// A failed local send is not by itself evidence for a broken WLAN path.
+// Remember a responsive gateway. Confirm loss twice before one reconnect.
 esp_ping_handle_t gatewayProbe=nullptr;
 std::atomic<int> gatewayProbeReplies{-1};
 std::atomic<bool> gatewayProbeFinished{false};
@@ -88,14 +88,40 @@ bool handleNetworkUsbCommand(const char* line){
     return false;
 }
 void tickGatewayProbe(){
+    static IPAddress verifiedGateway;
+    static uint32_t lastAuto=0,lastRecovery=0,seenErrors=0;
+    static bool automatic=false,suspect=false;
+    static unsigned failed=0;
+    const uint32_t now=millis();
+    const uint32_t errors=networkWriteAborts+io.errors.load();
+    if(errors!=seenErrors){seenErrors=errors;suspect=true;}
+    if(WiFi.status()!=WL_CONNECTED){failed=0;suspect=false;}
     if(gatewayProbe && gatewayProbeFinished.exchange(false)){
         esp_ping_delete_session(gatewayProbe);gatewayProbe=nullptr;
+        if(automatic&&WiFi.status()==WL_CONNECTED&&activeProbeTarget==WiFi.gatewayIP()){
+            const int replies=gatewayProbeReplies.load();
+            if(replies>0){verifiedGateway=activeProbeTarget;failed=0;suspect=false;}
+            else if(replies==0&&verifiedGateway==activeProbeTarget&&suspect){
+                if(++failed>=2&&!sdExporting&&!sdMaintenance){
+                    usbReconnectRequested=true;lastRecovery=now;failed=0;suspect=false;
+                    verifiedGateway=IPAddress();
+                    Serial.println("HM-NET: gateway unreachable twice after I/O error, reconnect");
+                }
+            }else{failed=0;suspect=false;}
+        }
+        automatic=false;
         Serial.printf("Netztest: Ziel=%s Antworten=%d/3 Runde=%u\n",activeProbeTarget.toString().c_str(),gatewayProbeReplies.load(),gatewayProbeRound);
     }
     if(gatewayProbe||WiFi.status()!=WL_CONNECTED)return;
-    // Explicit USB requests only. Periodic diagnostics should not reserve a
-    // separate task stack in competition with archive and network traffic.
-    if(!usbProbeRequested)return;
+    if(!usbProbeRequested){
+        if(now<12000||!uint32_t(WiFi.gatewayIP())||sdExporting||sdMaintenance||
+           archiveIndexBusy||!viewWorkerIdle()||usbReconnectRequested||
+           (lastRecovery&&now-lastRecovery<120000)||
+           heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<28672)return;
+        if(!suspect&&(verifiedGateway==WiFi.gatewayIP()||(lastAuto&&now-lastAuto<60000)))return;
+        if(lastAuto&&now-lastAuto<5000)return;
+        automatic=true;lastAuto=now;
+    }else automatic=false;
     const auto gateway=usbProbeRequested?usbProbeTarget:WiFi.gatewayIP();
     ++gatewayProbeRound;
     usbProbeRequested=false;activeProbeTarget=gateway;

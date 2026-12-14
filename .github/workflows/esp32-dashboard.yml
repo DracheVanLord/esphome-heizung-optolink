@@ -63,6 +63,8 @@ jobs:
           node tests/device_fetch.mjs
           node tests/archive_view.mjs
           node tests/io_export.mjs
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -UNDEBUG -I src tests/io_pack.cpp -o /tmp/io-pack
+          node tests/io_pack.mjs /tmp/io-pack
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/archive_core.cpp -o /tmp/archive-core-test
           /tmp/archive-core-test
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I src tests/io_range.cpp -o /tmp/io-range

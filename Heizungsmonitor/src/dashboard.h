@@ -76,7 +76,7 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><div id="series-live"></div></div></details></div>
 <div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve aus. Sobald echte Messpunkte vorliegen, erscheinen sie hier.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
 <section><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
-<div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><details id="io-panel"><summary>SD-Leistung und Warteschlange</summary><p id="io-last"></p><p id="io-info"></p><button id="io-refresh" type="button">Aktualisieren</button></details>
+<div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><span id="csv-progress" role="status"></span><details id="io-panel"><summary>SD-Leistung und Warteschlange</summary><p id="io-last"></p><p id="io-info"></p><button id="io-refresh" type="button">Aktualisieren</button></details>
 <h3>Archiv exportieren</h3><div class="export-tools"><label>Format <select id="io-format"><option value="json">JSON mit Einstellungen</option><option value="csv">CSV Messwerte</option></select></label><label>Quelle <select id="io-source"><option value="">Alle</option><option>optolink</option><option>govee</option><option>ds18b20</option><option>calibration</option><option>calibration_event</option><option>system</option><option>monitor</option><option>control_sim</option><option>control_sim_before</option></select></label></div><div class="export-tools"><label for="json-period">Zeitraum</label><select id="json-period"><option value="1">Letzte 24 Stunden</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 365 Tage</option><option value="90">90 Tage</option><option value="180">180 Tage</option><option value="all">Gesamtes Archiv</option><option value="previous">Voriges Kalenderjahr (UTC)</option><option value="custom">Datum von/bis (UTC)</option></select><span id="json-dates" hidden><label>Von <input type="date" id="json-from"></label> <label>Bis einschließlich <input type="date" id="json-through"></label></span><button type="button" id="json-download">Export starten</button><button type="button" id="json-stop" hidden>Abbrechen</button></div><p id="json-status" class="section-info" role="status">Messwerte, Codierstände und beobachtete Einstellungsänderungen</p><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div></section>
 <section><div class="section-head"><div><p class="eyebrow">Konfiguration</p><h2>Öl-Schätzung</h2></div></div><form id="settings"><label for="rate">Durchsatz bei laufendem Brenner (l/h)</label><input id="rate" type="number" min="0.01" max="100" step="0.01" required value="2.50"><button>Speichern</button></form><p id="saved" class="muted" role="status">Geschätzter Verbrauch aus Brennerlaufzeit und eingestelltem Durchsatz.</p><small>Aufgezeichnete Brennerlaufzeit × Durchsatz. Der Verbrauch ist eine Schätzung. Ein geänderter Durchsatz berechnet den erfassten Zeitraum neu.</small></section></div>
 <footer><span>Heizungsmonitor · ESP32</span><span>Lokal im WLAN · Messwerte bleiben bei dir</span></footer>
@@ -414,7 +414,7 @@ async function showIo(){
   if(!el('io-panel').open)return;
   try{
     const m=await (await serviceRequest('io')).json(),rate=(b,u)=>u?Math.round(b*1000/u)+' kB/s':'offen';
-    el('io-info').textContent=['Seit Neustart (Archiv und CSV)',m.hz/1e6+' MHz',m.opens+' Dateiöffnungen',m.readBytes+' B gelesen · '+rate(m.readBytes,m.readUs),m.written+' B protokolliert · '+rate(m.written,m.writeUs),'Zuletzt geschrieben in '+m.lastWriteUs/1000+' ms',m.sent+' B CSV gesendet',m.rows+' Indexzeilen gesendet','Index '+(m.building?'im Aufbau':m.ready?'bereit':'startet'),m.hits+' Treffer / '+m.misses+' Fehlsuchen',m.heap+' B frei (Minimum '+m.minHeap+')',m.downloads+' Downloads',m.queue+' Messungen und '+m.jobs+' Indexaufträge warten',m.errors+' I/O-Fehler',m.sdErrors+' SD-Fehler',m.dropped+' verworfene Messungen','Längste Erfassungspause '+m.gapMs+' ms'].join(' · ');
+    el('io-info').textContent=['Seit Neustart (Archiv und CSV)',m.hz/1e6+' MHz',m.opens+' Dateiöffnungen',m.readBytes+' B gelesen · '+rate(m.readBytes,m.readUs),m.written+' B protokolliert · '+rate(m.written,m.writeUs),'Zuletzt geschrieben in '+m.lastWriteUs/1000+' ms',m.sent+' B CSV gesendet',m.rows+' Indexzeilen gesendet','Index '+(m.building?'im Aufbau':m.ready?'bereit':'startet'),m.hits+' Treffer / '+m.misses+' Fehlsuchen',m.heap+' B frei (Minimum '+m.minHeap+')',m.downloads+' Downloads','Letztes Tagespaket '+m.packBytes+' B in '+m.packMs+' ms',m.queue+' Messungen und '+m.jobs+' Indexaufträge warten',m.errors+' I/O-Fehler',m.sdErrors+' SD-Fehler',m.dropped+' verworfene Messungen','Längste Erfassungspause '+m.gapMs+' ms'].join(' · ');
   }catch(e){el('io-info').textContent=e.message;}
 }
 el('io-panel').ontoggle=el('io-refresh').onclick=showIo;
@@ -537,7 +537,7 @@ async function loadViewDay(day,start,end,controller,notify){
   const staged={series:incremental?new Map([...old.series].map(([k,rows])=>[k,new Map(rows)])):new Map(),hourly,version:meta.bytes,bootHash:meta.bootHash,rows:meta.rows,viewKey,lo,hi};
   if(!hourly){
     for(let cursor=incremental?old.hi:lo;cursor<hi;){
-      const response=await readView('/api/archive/raw?day='+day+'&cursor='+cursor+'&limit=2048&stop='+hi+'&keys='+ids.join(',')+'&version='+meta.bytes+'&boot='+meta.bootHash,controller,'arrayBuffer',true);
+      const response=await readView('/api/archive/raw?day='+day+'&cursor='+cursor+'&limit='+(ids.length===1?32768:2048)+'&stop='+hi+'&keys='+ids.join(',')+'&version='+meta.bytes+'&boot='+meta.bootHash,controller,'arrayBuffer',true);
       if(response.status===202)throw Object.assign(Error('Index wird aktualisiert'),{status:409});
       const next=Number(response.headers.get('X-Next-Cursor')),buffer=response.data;
       if(!Number.isInteger(next)||next<=cursor||next>hi||buffer.byteLength%12||buffer.byteLength>(next-cursor)*12||(!ids.length&&buffer.byteLength!==(next-cursor)*12))throw Error('Leseindex unvollständig');
@@ -1119,7 +1119,86 @@ async function refreshHardware() {
     setTimeout(refreshHardware, 30000);
   }
 }
+function unpackDay(data,date){
+  const b=new Uint8Array(data),end=b.length-8;
+  if(end<=0)throw Error('Paket zu kurz');
+  const footer=new DataView(data,end),size=footer.getUint32(0,true);
+  if(!size||size>16777216)throw Error('Dateigröße ungültig');
+  const out=new Uint8Array(size),dict=[],stamp=new TextEncoder().encode(date+'T00:00:00Z');
+  let i=0,pos=0,t=0;
+  const fail=()=>{throw Error('Archivpaket beschädigt');};
+  function pair(at,n){stamp[at]=48+Math.floor(n/10);stamp[at+1]=48+n%10;}
+  while(i<end){
+    const tag=b[i++];
+    if(tag===255){
+      const n=b[i++]+1;if(i+n>end)fail();
+      out.set(b.subarray(i,i+n),pos);pos+=n;i+=n;continue;
+    }
+    let id=tag&63;const d=b[i++];
+    if(tag>240||(tag<128&&id>=40))fail();
+    if(d===255){t=b[i]|(b[i+1]<<8)|(b[i+2]<<16);i+=3;}else t+=d;
+    if(t>=86400)fail();
+    if(tag===240){
+      id=40+b[i++];const n=b[i++];
+      if(id>151||n>64||i+n>end)fail();
+      dict[id]=b.subarray(i,i+n);i+=n;
+    }else if(tag>=128)id=40+tag-128;
+    else if(tag&64){
+      const old=dict[id]||new Uint8Array(0),a=b[i++],z=b[i++],n=b[i++];
+      if(a+z>old.length||a+z+n>64||i+n>end)fail();
+      const tail=new Uint8Array(a+n+z);
+      tail.set(old.subarray(0,a));tail.set(b.subarray(i,i+n),a);
+      tail.set(old.subarray(old.length-z),a+n);dict[id]=tail;i+=n;
+    }
+    if(!dict[id])fail();
+    pair(11,Math.floor(t/3600));pair(14,Math.floor(t/60)%60);pair(17,t%60);
+    out.set(stamp,pos);pos+=20;out.set(dict[id],pos);pos+=dict[id].length;
+  }
+  if(i!==end||pos!==size)fail();
+  const crc=new Uint32Array(256);
+  for(let j=0;j<256;j++){let v=j;for(let k=0;k<8;k++)v=(v>>>1)^((v&1)?0xedb88320:0);crc[j]=v;}
+  let check=0xffffffff;
+  for(let j=0;j<size;j++)check=(check>>>8)^crc[(check^out[j])&255];
+  if((~check>>>0)!==footer.getUint32(4,true))fail();
+  return out;
+}
+async function requestPackedDay(date,signal,progress,cachedOnly=false){
+  let retries=0;
+  for(let n=0;n<100;n++){
+    signal.throwIfAborted();
+    let res;
+    try{
+      res=await deviceFetch('/api/export?date='+date+'&packed=1'+(cachedOnly?'&cached=1':''),{cache:'no-store',signal});
+      if(res.status===200)return unpackDay(await res.arrayBuffer(),date);
+      if(res.status===503)throw Error('SD belegt');
+    }catch(error){
+      if(signal.aborted||cachedOnly||retries++>=3)throw error;
+      await new Promise(resolve=>setTimeout(resolve,500*retries));continue;
+    }
+    if(cachedOnly)throw Error('Kein Tagespaket');
+    if(res.status!==202)throw Error('Originalabruf erforderlich');
+    progress((await res.json()).percent);
+    await new Promise(resolve=>setTimeout(resolve,750));
+  }
+  throw Error('Zeitlimit');
+}
 const exportDate = el('export-date');
+el('export-link').onclick=async event=>{
+  const date=exportDate.value;
+  if(event.ctrlKey||event.metaKey||event.shiftKey||!date||date>=new Date().toISOString().slice(0,10))return;
+  event.preventDefault();
+  const link=el('export-link'),status=el('csv-progress'),original=link.href;
+  if(link.getAttribute('aria-busy')==='true')return;
+  link.setAttribute('aria-busy','true');status.textContent='Tagesdatei wird geladen …';
+  const save=url=>{const a=document.createElement('a');a.href=url;a.download='heizung-'+date+'.csv';a.click();};
+  try{
+    const bytes=await requestPackedDay(date,AbortSignal.timeout(90000),p=>status.textContent='Einmalige Vorbereitung · '+p+' %');
+    const url=URL.createObjectURL(new Blob([bytes],{type:'text/csv'}));
+    save(url);setTimeout(()=>URL.revokeObjectURL(url),60000);
+    status.textContent='CSV geprüft · '+bytes.length.toLocaleString('de-DE')+' Bytes';
+  }catch(e){status.textContent='Direkter CSV-Download vom ESP gestartet';save(original);}
+  finally{link.removeAttribute('aria-busy');}
+};
 exportDate.value = new Date().toISOString().slice(0,10);
 function updateExportLink() {
   el('export-link').href = '/api/export?date=' + encodeURIComponent(exportDate.value);
@@ -1493,9 +1572,16 @@ async function exportAnalysis(start,end,signal,write,progress,csv=false,source='
       if(csv){buffer+=csvRow([t===null?null:utcIso(t),src,key,val,unit,up,job.basis,job.file]);return;}
       buffer+=(first?'':',')+JSON.stringify([t===null?null:utcIso(t),src,key,Number(val),unit,up]);first=false;
     };
+    let packed=null;
+    if(job.basis==='utc'&&job.size>=65536&&job.file.slice(0,10)<utcIso(Date.now()/1000).slice(0,10)){
+      try{
+        const data=await requestPackedDay(job.file.slice(0,10),signal,()=>{},true);
+        if(data.length===job.size)packed=data;
+      }catch(error){signal.throwIfAborted();}
+    }
     for(let offset=0;offset<job.size;){
       const n=Math.min(131072,job.size-offset);
-      const bytes=await get('/api/export?'+job.query+'&offset='+offset+'&bytes='+n,'arrayBuffer');
+      const bytes=packed?packed.subarray(offset,offset+n):await get('/api/export?'+job.query+'&offset='+offset+'&bytes='+n,'arrayBuffer');
       if(bytes.byteLength!==n)throw Error('Datei hat sich verändert: '+job.file);
       offset+=n;progress(job.file+' ('+Math.floor(offset*100/job.size)+' %)');
       const lines=(tail+decoder.decode(bytes,{stream:offset<job.size})).split('\n');tail=lines.pop();

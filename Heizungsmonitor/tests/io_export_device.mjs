@@ -14,9 +14,9 @@ const deviceFetch=async(url,options)=>{
   ++calls;
   return response;
 };
-const run=vm.runInNewContext(slice('function decodeRoomBackup','const daySeconds')+
+const run=vm.runInNewContext(slice('function unpackDay(','const exportDate =')+slice('function decodeRoomBackup','const daySeconds')+
   slice('const utcIso=','const exportPeriod=')+'exportAnalysis;',
-  {deviceFetch,daySeconds:86400,catalog:JSON.parse(html.match(/const catalog=(\[.*?\]);/)[1]),TextDecoder,AbortController,setTimeout,clearTimeout});
+  {deviceFetch,TextEncoder,daySeconds:86400,catalog:JSON.parse(html.match(/const catalog=(\[.*?\]);/)[1]),TextDecoder,AbortController,setTimeout,clearTimeout});
 const chunks=[];
 const clock=performance.now();
 const result=await run(start,start+86400,new AbortController().signal,x=>chunks.push(x),()=>{},format==='csv',source);

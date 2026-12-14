@@ -1,11 +1,13 @@
 # Entwicklungsroadmap für den KW2-Heizungsmonitor
 
-**Stand 14.12.2026 · Priorität kritisch · SD und I/O, Kandidat 2.6.0**
+**Stand 14.12.2026 · Priorität kritisch · SD und I/O, Kandidat 2.6.4**
 
 [Messbericht und reproduzierbare Vergleiche](PERFORMANCE.md). Maßstab sind identischer Inhalt, durchgehende Aufzeichnung und das 100×-Ziel je Operation. Keine Freigabe als dauerstabil allein aufgrund eines schnellen Teiltests.
 
 - [x] Alte Firmware am realen Gerät messen, Fehlschläge und vollständige Übertragungen getrennt zählen. Flash privat sichern. Bestehende CSV und die abgeleiteten Tagesindizes weiterverwenden.
 - [x] Taktvergleich vor dem ersten Schreiben, blockweiser Download, HTTP-Teilbereiche, Zeit- und Quellenauswahl, Diagnose im Dashboard und reproduzierbare Größenreihe.
+- [x] Tagesabruf einer Messreihe auf wenige Anfragen begrenzen. Verlustfreie Tagespakete einschließlich Zeitprogramm-Zeilen, CRC32-Prüfung, automatische Vorbereitung des Vortags und Rückfall auf CSV implementieren. Abruf mit und ohne Paket getrennt bewerten.
+- [ ] Ersten Abruf ohne Paket beschleunigen. Für große Analyseexporte die Zeitanker gebündelt bereitstellen und Fehlerbehandlung bei mehreren gleichzeitigen Aufrufern prüfen. Den automatischen WLAN-Wiederaufbau bei gezielt unterbrochener Verbindung testen.
 - [ ] Unterspannung unter Last ausschließen. Dauerlauf mit angeschlossener Regelung, beiden Fühlern, parallel geöffneten Browsern und aktiver Govee-Aufzeichnung. Reale Datenlücken und verpasste Erfassungsintervalle an der Quelle prüfen.
 - [ ] Tage ohne Index und große Bestände weiter beschleunigen. Zeitanker seitenweise bündeln, mehrere Tage pro Diagrammantwort abrufen, Grenzwerte für Wartezeit und Speicher in der Geräteprüfung überwachen.
 - [ ] Ganzjahres- und Gesamtexport auf einer separaten Testkarte mit bekannten Prüfsummen, erneutem Verbindungsaufbau und Stromunterbrechung messen. Kein destruktiver Test am Produktivarchiv.

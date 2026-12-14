@@ -271,7 +271,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.6.0");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.6.4");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -388,8 +388,9 @@ void loop() {
     tickStationAnnouncement();
     tickGatewayProbe();
     tickTcpSnapshot();
-    csvTransfer.tick();
+    if(packing)packTick();else csvTransfer.tick();
     archive_view::tick();
+    prepareYesterday();
     const uint32_t loopAt = millis();
     if (lastLoopAt) maxLoopPauseMs = std::max(maxLoopPauseMs, uint32_t(loopAt - lastLoopAt));
     lastLoopAt = loopAt;
@@ -467,5 +468,5 @@ void loop() {
             (unsigned long)archive_view::progress.load(),(unsigned long)archive_view::target.load(),(unsigned long)archive_view::failedDay.load());
     }
     esp_task_wdt_reset();
-    delay(2);
+    delay(sdExporting?1:2);
 }
