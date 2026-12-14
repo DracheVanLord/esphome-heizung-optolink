@@ -424,7 +424,7 @@ void archiveDays(WebServer& web) {
 struct CsvTransfer {
     File file;WiFiClient client;
     std::unique_ptr<uint8_t[]> buffer;
-    size_t left=0,used=0,at=0;
+    size_t left=0,used=0,at=0,capacity=0;
     uint32_t last=0;
     wifi_power_t previousPower=WIFI_POWER_13dBm;
     bool limited=false;
@@ -439,7 +439,7 @@ struct CsvTransfer {
         if(!sdReady||sdMaintenance||client.fd()<0||uint32_t(millis()-last)>8000){finish(true);return;}
         if(at==used){
             if(!left){finish(false);return;}
-            size_t n=std::min(left,size_t(4096));
+            size_t n=std::min(left,capacity);
             {DiskGuard lock;used=ioRead(file,buffer.get(),n);}
             if(used!=n){finish(true);return;}
             left-=used;at=0;
@@ -503,8 +503,18 @@ void exportCsv(WebServer& web) {
         offset=r.first;left=r.length;
     }
     if(offset){DiskGuard guard;if(!ioSeek(file,offset)){web.send(503,"text/plain","Lesefehler");return;}}
-    csvTransfer.buffer.reset(new(std::nothrow) uint8_t[4096]);
-    if(!csvTransfer.buffer){web.send(503,"text/plain","Download derzeit nicht moeglich");return;}
+    // Tiny boot logs and fragmented heaps should not require a contiguous 4 KiB.
+    size_t capacity=std::min(left,size_t(4096));
+    while(capacity){
+        csvTransfer.buffer.reset(new(std::nothrow) uint8_t[capacity]);
+        if(csvTransfer.buffer)break;
+        if(capacity<=512){
+            web.sendHeader("Retry-After","2");
+            web.send(503,"text/plain","Zu wenig RAM fuer Download");return;
+        }
+        capacity=std::max(size_t(512),capacity/2);
+    }
+    csvTransfer.capacity=capacity;
     if(!packed&&!web.hasArg("offset"))web.sendHeader("Content-Disposition","attachment; filename=heizung-"+stem+".csv");
     web.sendHeader("Cache-Control","no-store");web.sendHeader("Accept-Ranges","bytes");
     if(ranged)web.sendHeader("Content-Range","bytes "+String(offset)+"-"+String(offset+left-1)+"/"+String(total));

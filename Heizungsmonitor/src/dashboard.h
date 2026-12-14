@@ -1468,6 +1468,8 @@ function settingsTimeline(files,start,end){
   return {last_observations_before_range:baseline,snapshot_columns:['address','raw_value','observed_utc'],snapshots,observed_changes:changes};
 }
 async function exportRead(url,signal,type='json',optional=false){
+  const file=url.match(/[?&](?:name|date|boot)=([^&]+)/)?.[1];
+  const label=file?(url.includes('boot=')?'boot-'+file+'.csv':file):url.split('?')[0];
   for(let attempt=0;;attempt++){
     signal.throwIfAborted();
     const c=new AbortController(),cancel=()=>c.abort();
@@ -1476,11 +1478,27 @@ async function exportRead(url,signal,type='json',optional=false){
     try{
       const res=await deviceFetch(url,{cache:'no-store',signal:c.signal});
       if(optional && res.status===404)return null;
-      if(!res.ok)throw Error('SD-Lesefehler '+res.status);
+      if(!res.ok){
+        const detail=(await res.text()).trim().slice(0,120);
+        const wait=Number(res.headers.get('Retry-After'));
+        throw Object.assign(Error(label+' · HTTP '+res.status+(detail?' · '+detail:'')),
+          {status:res.status,retryMs:wait>0?Math.min(wait*1000,4000):0});
+      }
       return await res[type]();
     }catch(e){
-      if(signal.aborted || attempt>=2)throw e;
-      await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+      signal.throwIfAborted();
+      const busy=e.status===503 || e.status===429;
+      if(e.status && e.status<500 && !busy)throw e;
+      if(attempt>=(busy?7:2)){
+        if(e.status)throw e;
+        throw Error(label+' · '+(c.signal.aborted?'Zeitüberschreitung':e.message));
+      }
+      const ms=Math.max(e.retryMs||0,Math.min(4000,500*2**attempt));
+      await new Promise((resolve,reject)=>{
+        const stop=()=>{clearTimeout(timer);reject(signal.reason);};
+        const timer=setTimeout(()=>{signal.removeEventListener('abort',stop);resolve();},ms);
+        signal.addEventListener('abort',stop,{once:true});
+      });
     }finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel);}
   }
 }

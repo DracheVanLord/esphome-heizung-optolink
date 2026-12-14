@@ -137,7 +137,7 @@ String probeJson(const ProbeReading& p) {
 void systemReport() {
     String j; j.reserve(1800);
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
-    j=String("{\"version\":\"2.6.5\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
+    j=String("{\"version\":\"2.6.6\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
       ",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load()+
       ",\"rssi\":"+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel()+
       ",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
@@ -249,26 +249,31 @@ void archiveInventory(){
     server.sendHeader("Cache-Control","no-store");server.send(200,"application/json",json);
 }
 void archiveDocument(){
-    String name=server.arg("name"),json;
+    String name=server.arg("name");
     if(!archiveName(name,"codes-",".json") && !archiveName(name,"clock-",".json")){
         server.send(400,"text/plain","Dateiname ungueltig");return;
     }
+    File file;size_t left=0;
     {
         DiskGuard guard;
         if(!sdReady || sdMaintenance){server.send(503,"text/plain","SD nicht bereit");return;}
-        auto f=SD.open("/logs/"+name,FILE_READ);
-        if(!f){server.send(404,"text/plain","Datei fehlt");return;}
-        const size_t n=f.size();
-        if(!n || n>16000 || !json.reserve(n+1)){server.send(503,"text/plain","Datei nicht lesbar");return;}
-        char buffer[256];
-        while(json.length()<n){
-            const size_t amount=std::min(sizeof buffer,n-json.length());
-            if(f.read((uint8_t*)buffer,amount)!=amount || !json.concat(buffer,amount)){
-                server.send(503,"text/plain","Lesefehler");return;
-            }
-        }
+        file=SD.open("/logs/"+name,FILE_READ);
+        if(!file){server.send(404,"text/plain","Datei fehlt");return;}
+        left=file.size();
+        if(!left || left>16000){server.send(422,"text/plain","Ungueltige Dokumentgroesse");return;}
     }
-    server.sendHeader("Cache-Control","no-store");server.send(200,"application/json",json);
+    server.sendHeader("Cache-Control","no-store");
+    server.setContentLength(left);server.send(200,"application/json","");
+    auto client=server.client();uint8_t bytes[512];
+    while(left){
+        size_t n;
+        {DiskGuard guard;n=file.read(bytes,std::min(left,sizeof bytes));}
+        if(!n || n>left || boundedTcpWrite(client,bytes,n,httpWriteTimeoutMs)!=n){
+            ++io.errors;closeIncompleteClient(client);break;
+        }
+        left-=n;
+    }
+    {DiskGuard guard;file.close();}
 }
 void archivedRoom(){
     File f;size_t left=0;

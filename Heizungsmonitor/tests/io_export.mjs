@@ -25,3 +25,29 @@ for(const csv of [false,true])for(const src of ['','govee','optolink']){
   if(src==='optolink')assert(!text.includes('20.00,C'));
 }
 console.log('Archive export: JSON and CSV across blocks, UTC filter and sources OK');
+
+// Exercise the real transport separately from the format fixtures above.
+const delays=[];
+let calls=0;
+const makeRead=response=>vm.runInNewContext(
+  slice('async function exportRead(','async function fileInventory(')+'exportRead;',
+  {AbortController,deviceFetch:async()=>response(++calls),clearTimeout,
+    setTimeout(fn,ms){if(ms<20000){delays.push(ms);queueMicrotask(fn);}}});
+const url='/api/sd/document?name=codes-123.json';
+const busy=()=>new Response('Download aktiv',{status:503,headers:{'Retry-After':'2'}});
+const recovered=makeRead(i=>i<=4?busy():new Response('{"ok":true}'));
+assert.equal((await recovered(url,new AbortController().signal)).ok,true);
+assert.deepEqual(delays,[2000,2000,2000,4000]);
+calls=0;
+await assert.rejects(makeRead(busy)(url,new AbortController().signal),/codes-123.json .*HTTP 503 .*Download aktiv/);
+assert.equal(calls,8);
+calls=0;
+const missing=makeRead(()=>new Response('Datei fehlt',{status:404}));
+assert.equal(await missing(url,new AbortController().signal,'json',true),null);
+await assert.rejects(missing(url,new AbortController().signal),/HTTP 404/);
+assert.equal(calls,2);
+const controller=new AbortController();
+controller.abort();
+await assert.rejects(missing(url,controller.signal),{name:'AbortError'});
+assert.equal(calls,2);
+console.log('Export transport: Retry-After, bounded busy retries, failure detail and abort OK');
