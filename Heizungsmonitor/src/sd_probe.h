@@ -79,11 +79,14 @@ void sdProbeWorker(void*) {
     vTaskDelete(nullptr);
 }
 
+bool sdRecoverStartup=false;
 void finishSdProbe() {
     if (!sdProbeDone.exchange(false)) return;
     beginSdSpi();
-    // Restore normal file access without creating a test file on the card.
-    mountSdCard(false);
+    // Only the automatic recovery of a failed power-on may complete the startup write check.
+    if(sdRecoverStartup)mountSdCard(true,true);
+    else mountSdCard(false);
+    sdRecoverStartup=false;
     sdMaintenance.store(false);
     sdProbeState = "done";
     const auto& slow = sdProbeResults[0];
@@ -102,7 +105,7 @@ void finishSdProbe() {
 
 bool beginSdProbe() {
     DiskGuard guard;
-    if (sdMaintenance || archiveIndexBusy) return false;
+    if (sdMaintenance || sdExporting || archiveIndexBusy) return false;
     sdFormatGuard.clear();
     sdMaintenance.store(true);
     sdReady = false;

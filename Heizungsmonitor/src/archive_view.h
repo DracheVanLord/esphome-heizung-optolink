@@ -37,28 +37,28 @@ bool archiveMemoryAvailable(){
         heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)>=4096;
 }
 bool scanBoots(){
-    File directory;ArchiveList<BootSource> found;ArchiveMap hashes,dates;
-    {DiskGuard guard;if(!sdReady||sdMaintenance)return false;archiveIndexBusy=true;archiveManifestDirty=false;directory=SD.open("/logs");}
+    LogDirectory directory;ArchiveList<BootSource> found;ArchiveMap hashes,dates;
+    {DiskGuard guard;if(!sdReady||sdMaintenance)return false;archiveIndexBusy=true;archiveManifestDirty=false;}
     struct Finish {
-        File& directory;bool complete=false;
+        LogDirectory& directory;bool complete=false;
         ~Finish(){DiskGuard guard;directory.close();archiveIndexBusy=false;if(!complete)archiveManifestDirty=true;}
     } finish{directory};
-    if(!directory)return false;
-    if(directory)for(;;){
+    if(!directory.open())return false;
+    while(directory.next()){
         if(!archiveMemoryAvailable())return false;
-        String name;
-        {DiskGuard guard;name=nextLogName(directory);if(!name.length())break;}
+        String name=directory.info.fname;
+        if(name.length()!=strlen(directory.info.fname))return false;
         if(name.length()==14&&name.endsWith(".csv")){
             const String date=name.substring(0,10)+"T00:00:00Z";const uint32_t day=parseUtc(date.c_str());
-            if(day){DiskGuard guard;auto f=SD.open("/logs/"+name);if(f&&!dates.set(day,f.size()))return false;}
+            if(day&&!dates.set(day,directory.info.fsize))return false;
         }
         if(name.startsWith("boot-")&&name.endsWith(".csv")){
             const String id=name.substring(5,name.length()-4);const uint32_t number=strtoul(id.c_str(),nullptr,10);
             if(number&&id==String(number)){
-                char text[512]{};uint32_t bytes=0;
-                {DiskGuard guard;auto clock=SD.open("/logs/clock-"+id+".json",FILE_READ);
-                    if(clock&&clock.size()<sizeof text){const size_t n=clock.size();if(clock.read((uint8_t*)text,n)!=n)return false;}
-                    auto source=SD.open("/logs/"+name,FILE_READ);if(source)bytes=source.size();}
+                char text[512]{};uint32_t bytes=directory.info.fsize;
+                {DiskGuard guard;auto clock=ioOpen("/logs/clock-"+id+".json",FILE_READ);
+                    if(clock&&clock.size()<sizeof text){const size_t n=clock.size();if(ioRead(clock,(uint8_t*)text,n)!=n)return false;}
+                }
                 uint32_t epoch=0,uptime=0;
                 if(parseBootAnchor(text,epoch,uptime)){
                     const BootSource b{number,epoch-uptime,epoch,bytes};if(!found.push_back(b))return false;
@@ -71,6 +71,7 @@ bool scanBoots(){
         }
         vTaskDelay(1);
     }
+    if(directory.failed)return false;
     for(const auto& entry:hashes)if(!dates.count(entry.first)&&!dates.set(entry.first,0))return false;
     {DiskGuard guard;boots.swap(found);bootHashes.swap(hashes);daySizes.swap(dates);manifestReady=true;finish.complete=true;}
     return true;
@@ -107,20 +108,32 @@ String sourcePath(uint32_t day){time_t t=day;tm utc{};gmtime_r(&t,&utc);char p[3
 String cachePath(uint32_t day){return "/logs/.view-v1/"+String(day)+".bin";}
 bool readAt(File& file,size_t offset,void* bytes,size_t length){
     auto* out=static_cast<uint8_t*>(bytes);
-    while(length){const size_t n=std::min(length,size_t(512));
-        {DiskGuard guard;if(!sdReady||sdMaintenance||!file.seek(offset)||file.read(out,n)!=n)return false;}
-        offset+=n;out+=n;length-=n;delay(1);
+    while(length){const size_t n=std::min(length,size_t(4096));
+        {DiskGuard guard;if(!sdReady||sdMaintenance||!ioSeek(file,offset)||ioRead(file,out,n)!=n)return false;}
+        offset+=n;out+=n;length-=n;if(length)delay(1);
     }return true;
 }
-bool writeAt(File& file,size_t offset,const void* bytes,size_t length){
+bool writeAt(File& file,size_t offset,const void* bytes,size_t length,bool consecutive=false){
     auto* in=static_cast<const uint8_t*>(bytes);
-    while(length){const size_t n=std::min(length,size_t(512));
-        {DiskGuard guard;if(!sdReady||sdMaintenance||!file.seek(offset)||file.write(in,n)!=n)return false;}
-        offset+=n;in+=n;length-=n;vTaskDelay(1);
+    while(length){const size_t n=std::min(length,size_t(4096));
+        {DiskGuard guard;if(!sdReady||sdMaintenance||(!(consecutive&&file.position()==offset)&&!file.seek(offset))||file.write(in,n)!=n)return false;}
+        offset+=n;in+=n;length-=n;if(length)vTaskDelay(1);
     }return true;
 }
 bool valid(const Header& h,File& file,uint32_t day){return h.signature==magic&&h.format==version&&h.day==day&&h.keys==keyCount&&file.size()==rowsOffset+size_t(h.rows)*sizeof(Row);}
 
+// Do not discard a partially built day when a TCP buffer or writer briefly
+// consumes the reserve. Wait outside diskLock. No new allocation while waiting.
+bool indexBudget(){
+    if(archiveMemoryAvailable())return true;
+    ++io.retries;
+    for(unsigned tries=0;tries<120;++tries){
+        if(!sdReady||sdMaintenance)return false;
+        vTaskDelay(pdMS_TO_TICKS(25));
+        if(archiveMemoryAvailable())return true;
+    }
+    return false;
+}
 bool build(uint32_t day){
     if(!scratch)return false;
     File source,cache;Header h{};uint32_t size=0;
@@ -129,14 +142,14 @@ bool build(uint32_t day){
         if(!sdReady||sdMaintenance)return false;
         archiveIndexBusy=true;
         if(!SD.exists("/logs/.view-v1")&&!SD.mkdir("/logs/.view-v1"))return false;
-        source=SD.open(sourcePath(day),FILE_READ);if(!source&&!bootHash(day))return false;size=source?source.size():0;
-        cache=SD.open(cachePath(day),"r+");
+        source=ioOpen(sourcePath(day),FILE_READ);if(!source&&!bootHash(day))return false;size=source?source.size():0;
+        cache=ioOpen(cachePath(day),"r+");
     }
     target=size;progress=0;
     const uint32_t bootVersion=bootHash(day);
     const bool reusable=cache&&readAt(cache,0,&h,sizeof h)&&valid(h,cache,day)&&h.sourceBytes<=size&&h.bootHash==bootVersion;
     if(!reusable){
-        {DiskGuard guard;cache.close();cache=SD.open(cachePath(day),"w+");}
+        {DiskGuard guard;cache.close();cache=ioOpen(cachePath(day),"w+");}
         if(!cache)return false;
         uint8_t zeros[512]{};
         for(size_t at=0;at<rowsOffset;at+=sizeof zeros)if(!writeAt(cache,at,zeros,std::min(sizeof zeros,rowsOffset-at)))return false;
@@ -156,7 +169,9 @@ bool build(uint32_t day){
     h.signature=0;if(!writeAt(cache,0,&h,sizeof h))return false;
     int hour=-1;
     bool visited[24]{};if(reusable)std::fill(std::begin(visited),std::end(visited),true);
+    bool sequential=false;
     auto saveHour=[&](){
+        sequential=false;
         if(hour<0)return true;
         for(unsigned k=0;k<keyCount;++k)
             if(hourly[k].count&&!writeAt(cache,statsOffset+(k*24+hour)*sizeof(Stats),hourly+k,sizeof(Stats)))return false;
@@ -165,7 +180,8 @@ bool build(uint32_t day){
     char line[256];size_t used=0;bool tooLong=false;
     uint8_t input[1024];Row output[64];size_t outputCount=0;
     auto flush=[&](){if(!outputCount)return true;
-        if(!writeAt(cache,rowsOffset+size_t(h.rows-outputCount)*sizeof(Row),output,outputCount*sizeof(Row)))return false;
+        if(!writeAt(cache,rowsOffset+size_t(h.rows-outputCount)*sizeof(Row),output,outputCount*sizeof(Row),sequential))return false;
+        sequential=true;
         outputCount=0;return true;
     };
     auto accept=[&](Row row,bool fromBoot=false){
@@ -179,6 +195,7 @@ bool build(uint32_t day){
             }else{std::fill(hourly,hourly+keyCount,Stats{});visited[hour]=true;}
         }
         const auto& known=hourly[row.key];
+        if(fromBoot)sequential=false;
         if(fromBoot&&known.count&&row.t>=known.firstAt&&row.t<=known.lastAt){
             for(size_t i=0;i<outputCount;++i)if(output[i].key==row.key&&output[i].t==row.t)return true;
             const auto bounds=h.hours[hour];const uint32_t end=std::min(bounds.end,uint32_t(h.rows-outputCount));Row saved[32];
@@ -199,7 +216,7 @@ bool build(uint32_t day){
     };
     uint32_t at=h.resumeBytes,complete=at;
     while(at<size){
-        if(!archiveMemoryAvailable())return false;
+        if(!indexBudget())return false;
         const size_t amount=std::min(size_t(size-at),sizeof input);
         if(!readAt(source,at,input,amount))return false;
         for(size_t i=0;i<amount;++i){
@@ -209,14 +226,15 @@ bool build(uint32_t day){
             if(!tooLong&&parseLine(line,row,keyOf)&&!accept(row))return false;
             used=0;tooLong=false;
         }
-        at+=amount;progress=at;vTaskDelay(1);
+        at+=amount;progress=at;if((at/1024)%8==0)vTaskDelay(1);
     }
+    {DiskGuard guard;source.close();}
     if(!reusable){
         for(const auto& b:boots){if(b.zero>=day+daySeconds||b.last<day)continue;
-            if(!archiveMemoryAvailable())return false;
-            File f;{DiskGuard guard;f=SD.open("/logs/boot-"+String(b.boot)+".csv",FILE_READ);}if(!f)return false;
+            if(!indexBudget())return false;
+            File f;{DiskGuard guard;f=ioOpen("/logs/boot-"+String(b.boot)+".csv",FILE_READ);}if(!f)return false;
             size_t offset=0;used=0;tooLong=false;
-            while(offset<b.bytes){if(!archiveMemoryAvailable())return false;
+            while(offset<b.bytes){if(!indexBudget())return false;
                 const size_t n=std::min(size_t(b.bytes-offset),sizeof input);if(!readAt(f,offset,input,n))return false;
                 for(size_t i=0;i<n;++i){const char c=input[i];if(c!='\n'){if(used+1<sizeof line)line[used++]=c;else tooLong=true;continue;}
                     line[used]=0;Row r{};if(!tooLong&&parseLine(line,r,keyOf,b.zero)&&!accept(r,true))return false;used=0;tooLong=false;}
@@ -225,12 +243,13 @@ bool build(uint32_t day){
         }
     }
     if(!flush()||!saveHour())return false;
+    {DiskGuard lock;cache.flush();}
     for(unsigned k=0;k<keyCount;++k){
-        if(!archiveMemoryAvailable())return false;
-        Stats parts[3]{},saved;
+        if(!indexBudget())return false;
+        Stats parts[3]{};
+        if(!readAt(cache,statsOffset+k*24*sizeof(Stats),hourly,24*sizeof(Stats)))return false;
         for(unsigned hour=0;hour<24;++hour){
-            if(!readAt(cache,statsOffset+(k*24+hour)*sizeof(Stats),&saved,sizeof saved))return false;
-            merge(parts[hour<22?0:hour-21],saved,runtimeKey(k));
+            merge(parts[hour<22?0:hour-21],hourly[hour],runtimeKey(k));
         }
         if(!writeAt(cache,partsOffset+k*3*sizeof(Stats),parts,sizeof parts))return false;
     }
@@ -252,7 +271,7 @@ bool build(uint32_t day){
             sorted->used=0;sorted->overflow=false;
             const auto bounds=h.hours[hour];if(bounds.first==UINT32_MAX)continue;
             for(uint32_t offset=bounds.first;offset<bounds.end;){const size_t n=std::min(uint32_t(64),bounds.end-offset);
-                if(!archiveMemoryAvailable())return false;
+                if(!indexBudget())return false;
                 if(!readAt(cache,rowsOffset+size_t(offset)*sizeof(Row),rows,n*sizeof(Row)))return false;
                 for(size_t i=0;i<n;++i)if(rows[i].key==key&&rows[i].t>=day+hour*3600&&rows[i].t<day+(hour+1)*3600)sorted->add(rows[i]);
                 offset+=n;
@@ -271,7 +290,7 @@ bool build(uint32_t day){
 void worker(void* manifestOnly){
     uint32_t day=0;
     if(manifestOnly){
-        const bool ok=scanBoots();
+        uint32_t t=millis();const bool ok=scanBoots();io.scanMs=millis()-t;if(!ok)++io.retries;
         Serial.printf("SD-Index: Dateiliste bereit=%d\n",ok);
     }
     while(!manifestOnly&&manifestReady&&!archiveManifestDirty&&archiveMemoryAvailable()){
@@ -284,7 +303,7 @@ void worker(void* manifestOnly){
             {DiskGuard guard;if(sdMaintenance||!sdReady){failedDay=day;}else if(readingDay==day)wait=true;else{activeDay=day;archiveIndexBusy=true;}}
             if(!wait)break;vTaskDelay(pdMS_TO_TICKS(5));
         }
-        if(activeDay==day){const bool ok=build(day);failedDay=ok?0:day;}
+        if(activeDay==day){uint32_t t=millis();const bool ok=build(day);io.buildMs=millis()-t;failedDay=ok?0:day;if(!ok)++io.errors;}
         {DiskGuard guard;activeDay=0;archiveIndexBusy=false;}
         portENTER_CRITICAL(&queueLock);for(auto& q:queued)if(q==day)q=0;portEXIT_CRITICAL(&queueLock);
         vTaskDelay(pdMS_TO_TICKS(20));
@@ -295,17 +314,17 @@ void worker(void* manifestOnly){
     vTaskDelete(nullptr);
 }
 void tick(){
-    if(!jobs||!bleStartFinished||workerRunning||!sdReady||sdMaintenance)return;
+    if(sdExporting||!jobs||!bleStartFinished||workerRunning||!sdReady||sdMaintenance)return;
     if(manifestReady&&!archiveManifestDirty&&!uxQueueMessagesWaiting(jobs))return;
     const uint32_t now=millis();
-    if(lastWorkerAttempt&&uint32_t(now-lastWorkerAttempt)<3000)return;
+    if(lastWorkerAttempt&&uint32_t(now-lastWorkerAttempt)<(archiveManifestDirty?3000u:500u))return;
     lastWorkerAttempt=now;
     const bool manifestOnly=!manifestReady||archiveManifestDirty;
-    const uint32_t stack=manifestOnly?4096:8192;
+    const uint32_t stack=manifestOnly?5632:9216;
     // Keep room for packet buffers while the worker stack is active.
     // If memory is busy, leave the queued job intact and retry in the loop;
     // the small status/measurement routes stay available.
-    if(heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<(manifestOnly?32768:40960)||
+    if(heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<(manifestOnly?32768:36864)||
        heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<stack+512)return;
     bool expected=false;if(!workerRunning.compare_exchange_strong(expected,true))return;
     if(xTaskCreate(worker,"sd-view",stack,manifestOnly?reinterpret_cast<void*>(1):nullptr,0,nullptr)!=pdPASS)workerRunning=false;
@@ -326,6 +345,11 @@ bool parameter(const char* name,uint32_t& number,uint32_t minimum,uint32_t maxim
 bool openReady(uint32_t& day,Header& h,File& cache,CacheReader& reader){
     if(!parameter("day",day,1704067200,4102358400)||day%daySeconds){server.send(400,"text/plain","UTC-Tag ungueltig");return false;}
     if(!manifestReady){server.send(202,"application/json","{\"preparing\":true,\"read\":0,\"bytes\":0}");return false;}
+    if(activeDay==day){
+        server.sendHeader("Retry-After","1");
+        server.send(202,"application/json",String("{\"preparing\":true,\"read\":")+progress.load()+",\"bytes\":"+target.load()+"}");
+        return false;
+    }
     uint32_t size=0;
     {
         DiskGuard guard;
@@ -334,16 +358,19 @@ bool openReady(uint32_t& day,Header& h,File& cache,CacheReader& reader){
         const uint32_t now=time(nullptr);
         if(known!=daySizes.end()&&now>=day+2*daySeconds)size=known->second;
         else{
-            auto source=SD.open(sourcePath(day),FILE_READ);
+            auto source=ioOpen(sourcePath(day),FILE_READ);
             if(!source&&!bootHash(day)){server.send(404,"application/json","{\"missing\":true}");return false;}size=source?source.size():0;
             source.close();
         }
-        if(activeDay!=day){reader.hold(day);cache=SD.open(cachePath(day),FILE_READ);}
+        if(activeDay!=day){reader.hold(day);cache=ioOpen(cachePath(day),FILE_READ);}
     }
-    if(cache&&readAt(cache,0,&h,sizeof h)&&valid(h,cache,day)&&h.sourceBytes==size&&h.bootHash==bootHash(day)){
+    if(cache&&readAt(cache,0,&h,sizeof h)&&valid(h,cache,day)&&h.bootHash==bootHash(day)&&
+       (h.sourceBytes==size||(server.hasArg("version")&&server.hasArg("boot")&&h.sourceBytes<size&&
+        server.arg("version")==String(h.sourceBytes)))){
         if((server.hasArg("version")&&server.arg("version")!=String(h.sourceBytes))||(server.hasArg("boot")&&server.arg("boot")!=String(h.bootHash))){server.send(409,"text/plain","Index geaendert");return false;}
-        return true;
+        ++io.hits;return true;
     }
+    ++io.misses;
     if(!jobs){server.send(503,"text/plain","Leseindex-Task nicht verfuegbar");return false;}
     if(failedDay==day){failedDay=0;server.send(503,"text/plain","Historische Daten konnten noch nicht aufbereitet werden. Erneuter Versuch folgt.");return false;}
     {DiskGuard guard;cache.close();}queue(day);
@@ -412,16 +439,19 @@ void summary(){uint32_t day,from,until;Header h;CacheReader reader;File f;if(!ra
 }
 void raw(){uint32_t day,cursor;Header h;CacheReader reader;File f;if(!parameter("cursor",cursor,0,UINT32_MAX)){server.send(400,"text/plain","Cursor ungueltig");return;}if(!openReady(day,h,f,reader))return;
     if(cursor>h.rows){server.send(409,"text/plain","Index geaendert");return;}
-    const uint32_t end=std::min(h.rows,cursor+512);
+    uint32_t limit=512,stop=h.rows;
+    if((server.hasArg("limit")&&!parameter("limit",limit,1,2048))||
+       (server.hasArg("stop")&&!parameter("stop",stop,cursor,h.rows))){server.send(400,"text/plain","Block ungueltig");return;}
+    const uint32_t end=cursor+std::min(stop-cursor,limit);
     server.sendHeader("X-Next-Cursor",String(end));server.sendHeader("X-Source-Bytes",String(h.sourceBytes));
     server.sendHeader("Cache-Control","private, max-age=86400");
     const bool filtered=server.arg("keys").length()>0;
     server.setContentLength(filtered?CONTENT_LENGTH_UNKNOWN:size_t(end-cursor)*sizeof(Row));server.send(200,"application/octet-stream","");
     Row rows[64];
     bool keep[keyCount];for(unsigned k=0;k<keyCount;++k)keep[k]=selected(k);
-    for(uint32_t at=cursor;at<end;){const size_t n=std::min(uint32_t(64),end-at);if(!readAt(f,rowsOffset+size_t(at)*sizeof(Row),rows,n*sizeof(Row)))break;
+    for(uint32_t at=cursor;at<end;){const size_t n=std::min(uint32_t(64),end-at);if(!readAt(f,rowsOffset+size_t(at)*sizeof(Row),rows,n*sizeof(Row))){auto c=server.client();closeIncompleteClient(c);return;}
         size_t used=0;for(size_t i=0;i<n;++i)if(rows[i].key<keyCount&&keep[rows[i].key])rows[used++]=rows[i];
-        if(used)server.sendContent(reinterpret_cast<char*>(rows),used*sizeof(Row));at+=n;esp_task_wdt_reset();
+        if(used){server.sendContent(reinterpret_cast<char*>(rows),used*sizeof(Row));io.rows+=used;}at+=n;esp_task_wdt_reset();
     }if(filtered)server.sendContent("");
 }
 void bins(){uint32_t day,from,until;Header h;CacheReader reader;File f;if(!range(from,until)||!openReady(day,h,f,reader))return;
@@ -473,11 +503,33 @@ void days(){
         char p[64];snprintf(p,sizeof p,"%s[%lu,%lu,%lu]",comma?",":"",(unsigned long)day,(unsigned long)bytes,(unsigned long)boot);json.add(p);comma=true;cursor=day;
     }json.add("]");
 }
+void ioStatus(){
+    char buf[1360];
+    const int n=snprintf(buf,sizeof buf,
+        R"({"hz":%u,"verified":%u,"readBytes":%u,"readUs":%u,"reads":%u,"opens":%u,"openUs":%u,"seeks":%u,"seekUs":%u,"written":%u,"writeUs":%u,"lastWriteUs":%u,"sent":%u,"rows":%u,"hits":%u,"misses":%u,"ready":%u,"building":%u,"scanMs":%u,"buildMs":%u,"queue":%u,"jobs":%u,"downloads":%u,"errors":%u,"sdErrors":%u,"dropped":%u ,"budgetWaitsAndScanRetries":%u,"gapMs":%u,"heap":%u,"minHeap":%u,"seq":[%u,%u,%u,%u],"randomUs":[%u,%u,%u,%u],"openProbeUs":[%u,%u,%u,%u]})",
+        io.hz.load(),io.qualified.load(),io.readBytes.load(),io.readUs.load(),io.reads.load(),io.opens.load(),io.openUs.load(),io.seeks.load(),io.seekUs.load(),
+        io.writeBytes.load(),io.writeUs.load(),io.lastWriteUs.load(),io.sent.load(),io.rows.load(),io.hits.load(),io.misses.load(),unsigned(manifestReady.load()),activeDay.load(),io.scanMs.load(),io.buildMs.load(),
+        unsigned(uxQueueMessagesWaiting(csvQueue)),jobs?unsigned(uxQueueMessagesWaiting(jobs)):0,io.active.load(),io.errors.load(),sdErrors.load(),
+        writes[0].dropped.load()+writes[1].dropped.load()+writes[2].dropped.load()+writes[3].dropped.load(),io.retries.load(),io.maxCollectGap.load(),
+        heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),
+        io.rates[0],io.rates[1],io.rates[2],io.rates[3],io.randomUs[0]/6,io.randomUs[1]/6,io.randomUs[2]/6,io.randomUs[3]/6,
+        io.openProbe[0]/2,io.openProbe[1]/2,io.openProbe[2]/2,io.openProbe[3]/2);
+    if(n<=0||size_t(n)>=sizeof buf){server.send(503,"text/plain","Diagnose nicht verfuegbar");return;}
+    server.sendHeader("Cache-Control","no-store");server.send(200,"application/json",buf);
+}
 void begin(){
+    server.on("/api/io",HTTP_GET,ioStatus);
     jobs=xQueueCreate(4,sizeof(uint32_t));
     initialized=true;
     server.on("/api/archive/meta",HTTP_GET,meta);server.on("/api/archive/summary",HTTP_GET,summary);
     server.on("/api/archive/days",HTTP_GET,days);
     server.on("/api/archive/raw",HTTP_GET,raw);server.on("/api/archive/bins",HTTP_GET,bins);
 }
+}
+
+bool knownDaySize(uint32_t day,uint32_t& bytes){
+    using namespace archive_view;
+    if(!manifestReady||archiveManifestDirty||time(nullptr)<day+2*daySeconds)return false;
+    DiskGuard guard;auto i=daySizes.find(day);bytes=i==daySizes.end()?0:i->second;
+    return true;
 }

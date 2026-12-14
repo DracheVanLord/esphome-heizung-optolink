@@ -1,6 +1,16 @@
 # Entwicklungsroadmap für den KW2-Heizungsmonitor
 
-**Stand 05.12.2026 · Gerät wieder auf erster 2.4.0-Fassung · Kandidaten bis 2.5.12 nicht zuverlässig erreichbar · neuer Archiv-Absturz abgesichert, weitere Regressionsursache offen**
+**Stand 14.12.2026 · Priorität kritisch · SD und I/O, Kandidat 2.6.0**
+
+[Messbericht und reproduzierbare Vergleiche](PERFORMANCE.md). Maßstab sind identischer Inhalt, durchgehende Aufzeichnung und das 100×-Ziel je Operation. Keine Freigabe als dauerstabil allein aufgrund eines schnellen Teiltests.
+
+- [x] Alte Firmware am realen Gerät messen, Fehlschläge und vollständige Übertragungen getrennt zählen. Flash privat sichern. Bestehende CSV und die abgeleiteten Tagesindizes weiterverwenden.
+- [x] Taktvergleich vor dem ersten Schreiben, blockweiser Download, HTTP-Teilbereiche, Zeit- und Quellenauswahl, Diagnose im Dashboard und reproduzierbare Größenreihe.
+- [ ] Unterspannung unter Last ausschließen. Dauerlauf mit angeschlossener Regelung, beiden Fühlern, parallel geöffneten Browsern und aktiver Govee-Aufzeichnung. Reale Datenlücken und verpasste Erfassungsintervalle an der Quelle prüfen.
+- [ ] Tage ohne Index und große Bestände weiter beschleunigen. Zeitanker seitenweise bündeln, mehrere Tage pro Diagrammantwort abrufen, Grenzwerte für Wartezeit und Speicher in der Geräteprüfung überwachen.
+- [ ] Ganzjahres- und Gesamtexport auf einer separaten Testkarte mit bekannten Prüfsummen, erneutem Verbindungsaufbau und Stromunterbrechung messen. Kein destruktiver Test am Produktivarchiv.
+
+**Historischer Stand 05.12.2026 · Gerät wieder auf erster 2.4.0-Fassung · Kandidaten bis 2.5.12 nicht zuverlässig erreichbar · neuer Archiv-Absturz abgesichert, weitere Regressionsursache offen**
 
 Die Aufgaben betreffen das lokale Webdashboard im Ordner [Heizungsmonitor](Heizungsmonitor/). Seine Optolink-Abfrage liest Heizungsdaten. Die separate ESPHome-Firmware im selben Repository kann laut [Projektbeschreibung](README.md) bereits das normale Raumsoll von Heizkreis 2 schreiben. Für den eigenständigen Heizungsmonitor ist die Bedienung über die Website ein langfristiges Ziel.
 

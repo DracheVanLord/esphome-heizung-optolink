@@ -107,7 +107,7 @@ bool sdRequestAllowed(WebServer& web) {
         sdJsonError(web, 409, "SD-Wartung läuft bereits.");
         return false;
     }
-    if(archiveIndexBusy){sdJsonError(web,409,"SD-Leseindex wird vorbereitet. Bitte kurz warten.");return false;}
+    if(sdExporting||archiveIndexBusy){sdJsonError(web,409,"SD-Leseindex wird vorbereitet. Bitte kurz warten.");return false;}
     return true;
 }
 
@@ -199,8 +199,8 @@ void sendSdFormatStatus(WebServer& web) {
 }
 
 void registerSdFormatRoutes(WebServer& web) {
-    const char* headers[] = {"Origin", "X-Heizungsmonitor", "Accept-Encoding", "Cookie", "X-CSRF-Token", "X-Auth-Attempt", "Connection"};
-    web.collectHeaders(headers, 7);
+    const char* headers[] = {"Origin", "X-Heizungsmonitor", "Accept-Encoding", "Cookie", "X-CSRF-Token", "X-Auth-Attempt", "Connection", "Range", "If-Range"};
+    web.collectHeaders(headers, sizeof(headers)/sizeof(headers[0]));
     web.on("/api/sd/prepare", HTTP_POST, [&web] { prepareSdFormat(web); });
     web.on("/api/sd/confirm", HTTP_POST, [&web] { confirmSdFormat(web); });
     web.on("/api/sd/format", HTTP_POST, [&web] { startSdFormat(web); });

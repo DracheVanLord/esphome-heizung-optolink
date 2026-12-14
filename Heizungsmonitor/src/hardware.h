@@ -105,12 +105,13 @@ uint32_t sampleTimestamp(uint32_t receivedAt) {
     return static_cast<uint32_t>(now - (millis() - receivedAt) / 1000);
 }
 
-void mountSdCard(bool writeTest = true) {
+#include "io_metrics.h"
+void mountSdCard(bool writeTest = true,bool qualify=false) {
     const bool previousTest = sdStartupTestPassed;
     sdStartupTestPassed = false;
     for(uint32_t frequency : {1000000u,400000u}) {
         if(SD.begin(sdCsPin,SPI,frequency,"/sd",6,false) && SD.cardType()!=CARD_NONE){
-            sdReady=true;
+            io.hz=frequency;sdReady=true;
             break;
         }
         sdReady=false;
@@ -118,6 +119,7 @@ void mountSdCard(bool writeTest = true) {
         digitalWrite(sdCsPin,HIGH);
         delay(200);
     }
+    if(qualify&&sdReady)qualifyCard();
     if(sdReady)archiveManifestDirty=true;
     if (!writeTest) {
         sdStartupTestPassed = sdReady && previousTest;
@@ -140,6 +142,11 @@ void mountSdCard(bool writeTest = true) {
         test.close();
         if (!SD.remove(path)) sdStartupTestPassed = false;
     }
+    if(qualify && !sdStartupTestPassed && io.hz>1000000){
+        SD.end();sdReady=false;++io.errors;io.hz=0;
+        mountSdCard(true,false);
+        return;
+    }
     Serial.println(sdReady ? "microSD: bereit." : "microSD: nicht verfügbar. Karte und Verdrahtung prüfen.");
 }
 
@@ -150,8 +157,13 @@ void initializeHardware() {
     SPI.begin(sdClockPin, sdMisoPin, sdMosiPin, sdCsPin);
     pinMode(sdCsPin,OUTPUT);
     digitalWrite(sdCsPin,HIGH);
-    delay(150);
-    mountSdCard();
+    delay(550);
+    mountSdCard(true,true);
+    if(!sdReady){
+        delay(700);
+        SPI.begin(sdClockPin,sdMisoPin,sdMosiPin,sdCsPin);
+        mountSdCard(true,true);
+    }
 }
 
 void addHardwarePoint(uint16_t metric, uint32_t receivedAt, float value, uint32_t interval) {
@@ -191,6 +203,7 @@ bool writeCsv(uint32_t timestamp, const char* source, const char* metric, float 
         snprintf(path,sizeof(path),"/logs/boot-%lu.csv",(unsigned long)bootCount);
         snprintf(stamp,sizeof(stamp),"%lu",(unsigned long)timestamp);
     }
+    const uint32_t writeStart=micros();
     auto file = SD.open(path, FILE_APPEND);
     bool ok = bool(file);
     if (ok && file.size() == 0) {
@@ -212,6 +225,7 @@ bool writeCsv(uint32_t timestamp, const char* source, const char* metric, float 
         ++sdErrors;
         Serial.println("microSD: Schreibfehler. Erneuter Versuch in 30 Sekunden.");
     } else {
+        io.lastWriteUs=micros()-writeStart;io.writeUs+=io.lastWriteUs.load();io.writeBytes+=length;
         lastSdSuccess = millis();
     }
     return ok;
@@ -380,6 +394,7 @@ void sendHardwareHistory(WebServer& web) {
 std::atomic<bool> sdExporting{false};
 // The browser asks for at most one month of file sizes, then fetches small slices.
 // Each request finishes before another dashboard action needs the HTTP server.
+bool knownDaySize(uint32_t,uint32_t&);
 void archiveDays(WebServer& web) {
     const String first=web.arg("first"), days=web.arg("days");
     const unsigned long epoch=strtoul(first.c_str(),nullptr,10);
@@ -390,30 +405,51 @@ void archiveDays(WebServer& web) {
     }
     String json="[";
     for(int i=0;i<count;++i){
-        time_t t=epoch+86400UL*i;
-        tm utc{};gmtime_r(&t,&utc);
-        char path[32];strftime(path,sizeof path,"/logs/%Y-%m-%d.csv",&utc);
-        size_t bytes=0;
-        {
-            DiskGuard guard;
-            if(!sdReady || sdMaintenance){web.send(503,"text/plain","SD nicht bereit");return;}
-            if(SD.exists(path)){
-                auto file=SD.open(path,FILE_READ);
-                if(!file){web.send(503,"text/plain","Lesefehler");return;}
-                bytes=file.size();
-            }
+        uint32_t bytes=0;
+        if(!sdReady||sdMaintenance){web.send(503,"text/plain","SD nicht bereit");return;}
+        if(!knownDaySize(epoch+i*86400UL,bytes)){
+            time_t t=epoch+i*86400UL;
+            tm utc{};gmtime_r(&t,&utc);
+            char path[32];strftime(path,sizeof path,"/logs/%Y-%m-%d.csv",&utc);
+            DiskGuard guard;auto file=ioOpen(path);if(file)bytes=file.size();
         }
-        if(bytes){
-            if(json.length()>1)json+=',';
-            json+="["+String((unsigned long)t)+","+String(bytes)+"]";
-        }
+        if(bytes){if(json.length()>1)json+=',';json+="["+String(epoch+i*86400UL)+","+String(bytes)+"]";}
     }
     web.sendHeader("Cache-Control","no-store");
     web.send(200,"application/json",json+"]");
 }
+// SDK WiFiClient copies share the socket. Keep just one response in flight,
+// advance at most one block per loop, and never wait for the TCP send window.
+struct CsvTransfer {
+    File file;WiFiClient client;
+    std::unique_ptr<uint8_t[]> buffer;
+    size_t left=0,used=0,at=0;
+    uint32_t last=0;
+    wifi_power_t previousPower=WIFI_POWER_13dBm;
+    bool limited=false;
+    void finish(bool error){
+        if(limited){WiFi.setTxPower(previousPower);limited=false;}
+        if(error){++io.errors;closeIncompleteClient(client);}else client.stop();
+        {DiskGuard guard;file.close();sdExporting=false;}
+        buffer.reset();io.active=0;left=used=at=0;
+    }
+    void tick(){
+        if(!sdExporting)return;
+        if(!sdReady||sdMaintenance||client.fd()<0||uint32_t(millis()-last)>8000){finish(true);return;}
+        if(at==used){
+            if(!left){finish(false);return;}
+            size_t n=std::min(left,size_t(4096));
+            {DiskGuard lock;used=ioRead(file,buffer.get(),n);}
+            if(used!=n){finish(true);return;}
+            left-=used;at=0;
+        }
+        int n=::send(client.fd(),buffer.get()+at,used-at,MSG_DONTWAIT);
+        if(n>0){at+=n;last=millis();io.sent+=n;if(!left&&at==used)finish(false);}
+        else if(n==0||(errno!=EAGAIN&&errno!=EWOULDBLOCK&&errno!=EINTR))finish(true);
+    }
+} csvTransfer;
 void exportCsv(WebServer& web) {
-    // Web routes are serialized. Defer automatic remount until the open handle is closed.
-    struct ExportGuard {ExportGuard(){sdExporting=true;} ~ExportGuard(){sdExporting=false;}} exporting;
+    if(sdExporting){web.sendHeader("Retry-After","1");web.send(503,"text/plain","Download aktiv");return;}
     const String date = web.arg("date");
     bool valid = date.length() == 10;
     for (unsigned i = 0; valid && i < date.length(); ++i) {
@@ -432,35 +468,42 @@ void exportCsv(WebServer& web) {
     const String stem=relative?"boot-"+boot:date;
     File file;
     size_t left=0;
-    { DiskGuard guard; if(sdReady && !sdMaintenance) file=SD.open("/logs/"+stem+".csv",FILE_READ); if(file)left=file.size(); }
+    { DiskGuard guard; if(sdReady && !sdMaintenance) file=ioOpen("/logs/"+stem+".csv"); if(file)left=file.size(); }
     if (!file) {
         web.send(404, "text/plain; charset=utf-8", "Für diesen UTC-Tag liegt keine CSV-Datei vor.");
         return;
     }
+    const size_t total=left;
+    uint32_t offset=0;
+    const bool ranged=web.hasHeader("Range")&&!web.hasHeader("If-Range");
     if(web.hasArg("offset")){
-        const String offsetText=web.arg("offset"),limitText=web.arg("bytes");
-        const unsigned long offset=strtoul(offsetText.c_str(),nullptr,10);
-        const int limit=limitText.toInt();
-        if((!valid && !relative) || offsetText!=String(offset) || limitText!=String(limit) || limit<1 || limit>32768){
+        const String pos=web.arg("offset"),len=web.arg("bytes");
+        offset=strtoul(pos.c_str(),nullptr,10);const int n=len.toInt();
+        if(ranged||pos!=String(offset)||len!=String(n)||n<1||n>131072){
             web.send(400,"text/plain","Ungueltiger Dateiausschnitt");return;
         }
-        if(offset>=left){web.send(416,"text/plain","Dateigroesse geaendert");return;}
-        {DiskGuard guard;if(!file.seek(offset)){web.send(503,"text/plain","Lesefehler");return;}}
-        left=std::min(left-size_t(offset),size_t(limit));
-        web.sendHeader("Cache-Control","no-store");
-    } else web.sendHeader("Content-Disposition", "attachment; filename=heizung-" + stem + ".csv");
-    web.setContentLength(left);
-    web.send(200, "text/csv; charset=utf-8", "");
-    auto client = web.client();
-    uint8_t buffer[512];
-    while (left && client.connected()) {
-        size_t count;
-        { DiskGuard guard; count=file.read(buffer,std::min(left,sizeof buffer)); }
-        if(count>left)break;
-        left-=count;
-        if (!count || boundedTcpWrite(client, buffer, count, httpWriteTimeoutMs) != count) break;
-        esp_task_wdt_reset();
-        delay(1);
+        if(offset>=total){web.send(416,"text/plain","Dateigroesse geaendert");return;}
+        left=std::min(total-offset,size_t(n));
+    }else if(ranged){
+        ByteRange r{};
+        if(!parseByteRange(web.header("Range").c_str(),total,r)){
+            web.sendHeader("Content-Range","bytes */"+String(total));web.send(416,"text/plain","Range");return;
+        }
+        offset=r.first;left=r.length;
     }
-    file.close();
+    if(offset){DiskGuard guard;if(!ioSeek(file,offset)){web.send(503,"text/plain","Lesefehler");return;}}
+    csvTransfer.buffer.reset(new(std::nothrow) uint8_t[4096]);
+    if(!csvTransfer.buffer){web.send(503,"text/plain","Download derzeit nicht moeglich");return;}
+    if(!web.hasArg("offset"))web.sendHeader("Content-Disposition","attachment; filename=heizung-"+stem+".csv");
+    web.sendHeader("Cache-Control","no-store");web.sendHeader("Accept-Ranges","bytes");
+    if(ranged)web.sendHeader("Content-Range","bytes "+String(offset)+"-"+String(offset+left-1)+"/"+String(total));
+    web.setContentLength(left);web.send(ranged?206:200,"text/csv; charset=utf-8","");
+    // A brownout occurred during a long transfer. Limit only strong-link
+    // bursts and restore the original WiFi setting on every exit.
+    if(left>=65536 && WiFi.RSSI()>-60 && WiFi.RSSI()<0){
+        csvTransfer.previousPower=WiFi.getTxPower();
+        if(csvTransfer.previousPower>WIFI_POWER_13dBm)csvTransfer.limited=WiFi.setTxPower(WIFI_POWER_13dBm);
+    }
+    csvTransfer.file=file;csvTransfer.client=web.client();csvTransfer.left=left;
+    csvTransfer.last=millis();io.active=1;sdExporting=true;
 }

@@ -31,6 +31,7 @@ void collectTask(void*) {
         }
         xSemaphoreGive(readingsLock);
         recordRoom();
+        if(collectorBeat)peakIo(io.maxCollectGap,millis()-collectorBeat.load());
         collectorBeat=millis(); esp_task_wdt_reset(); vTaskDelay(pdMS_TO_TICKS(5));
     }
 }
@@ -136,7 +137,7 @@ String probeJson(const ProbeReading& p) {
 void systemReport() {
     String j; j.reserve(1800);
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
-    j=String("{\"version\":\"2.5.12\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
+    j=String("{\"version\":\"2.6.0\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
       ",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load()+
       ",\"rssi\":"+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel()+
       ",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
@@ -189,15 +190,17 @@ void previousCodes() {
     bool available=false;
     bool found=false;
     {
-        DiskGuard guard;
         available=sdReady && !sdMaintenance;
         if(available){
-            auto dir=SD.open("/logs");
+            LogDirectory dir;
+            if(!dir.open()){server.send(503,"text/plain","Verzeichnis nicht lesbar");return;}
             String newest;
-            for(String name=nextLogName(dir);name.length();name=nextLogName(dir)){
+            while(dir.next()){
+                String name=dir.info.fname;
                 if(name.startsWith("codes-") && name.endsWith(".json") && name.length()==21 && name>newest) newest=name;
             }
-            dir.close();
+            if(dir.failed){server.send(503,"text/plain","Verzeichnis unvollstaendig");return;}
+            dir.close();DiskGuard guard;
             found=newest.length()>0;
             if(found){
                 snapshot=SD.open("/logs/"+newest);
@@ -229,21 +232,18 @@ void archiveInventory(){
     if(skip<0 || String(skip)!=arg){server.send(400,"text/plain","Position ungueltig");return;}
     String json="{\"files\":[";bool more=false;unsigned visited=0, emitted=0;
     {
-        DiskGuard guard;
-        if(!sdReady || sdMaintenance){server.send(503,"text/plain","SD nicht bereit");return;}
-        auto dir=SD.open("/logs");
-        if(!dir){server.send(503,"text/plain","Verzeichnis nicht lesbar");return;}
-        for(String n=nextLogName(dir);n.length();n=nextLogName(dir)){
+        LogDirectory dir;
+        if(!sdReady || sdMaintenance||!dir.open()){server.send(503,"text/plain","SD nicht bereit");return;}
+        while(dir.next()){
             if(visited>=unsigned(skip)+48){more=true;break;}
-            if(visited++>=unsigned(skip)){
-                if((n.length()==14 && n.endsWith(".csv") && n[4]=='-' && n[7]=='-') || archiveName(n,"codes-",".json") || archiveName(n,"boot-",".csv") || archiveName(n,"clock-",".json")){
-                    auto f=SD.open("/logs/"+n,FILE_READ);
-                    if(!f)continue;
-                    if(emitted++)json+=',';
-                    json+="[\""+n+"\","+String(f.size())+"]";
-                }
+            if(visited++<unsigned(skip))continue;
+            String n=dir.info.fname;
+            if((n.length()==14 && n.endsWith(".csv") && n[4]=='-' && n[7]=='-') || archiveName(n,"codes-",".json") || archiveName(n,"boot-",".csv") || archiveName(n,"clock-",".json")){
+                if(emitted++)json+=',';
+                json+="[\""+n+"\","+String((unsigned long)dir.info.fsize)+"]";
             }
         }
+        if(dir.failed){server.send(503,"text/plain","Verzeichnis unvollstaendig");return;}
     }
     json+="],\"next\":";json+=more?String(visited):String("null");json+="}";
     server.sendHeader("Cache-Control","no-store");server.send(200,"application/json",json);

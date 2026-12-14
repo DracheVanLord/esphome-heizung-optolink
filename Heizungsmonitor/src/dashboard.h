@@ -69,14 +69,15 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <div class="card"><small>Brennerstunden gesamt</small><strong id="runtime">—</strong></div>
 <div class="card"><small>Öl geschätzt seit Erfassungsbeginn</small><strong id="oil">—</strong><small id="oil-basis" class="section-info">SD-Grundlage wird ermittelt …</small></div>
 </div><p id="hardware-status" class="section-info" role="status">Optolink und Temperaturfühler werden geprüft …</p></section>
-<section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">15 Minuten</option><option value="1800">30 Minuten</option><option value="3600">1 Stunde</option><option value="7200">2 Stunden</option><option value="10800">3 Stunden</option><option value="21600">6 Stunden</option><option value="36000">10 Stunden</option><option value="43200">12 Stunden</option><option value="86400" selected>24 Stunden</option><option value="172800">48 Stunden</option><option value="259200">3 Tage</option><option value="604800">7 Tage</option><option value="1209600">14 Tage</option><option value="2592000">30 Tage</option><option value="31536000">365 Tage</option><option value="all">Gesamter verfügbarer Zeitraum</option><option value="custom">Benutzerdefiniert</option></select></div></div>
+<section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">15 Minuten</option><option value="1800">30 Minuten</option><option value="3600">1 Stunde</option><option value="7200">2 Stunden</option><option value="10800">3 Stunden</option><option value="21600">6 Stunden</option><option value="36000">10 Stunden</option><option value="43200">12 Stunden</option><option value="86400" selected>24 Stunden</option><option value="172800">48 Stunden</option><option value="259200">3 Tage</option><option value="604800">7 Tage</option><option value="1209600">14 Tage</option><option value="2592000">30 Tage</option><option value="7776000">90 Tage</option><option value="15552000">180 Tage</option><option value="31536000">365 Tage</option><option value="all">Gesamter verfügbarer Zeitraum</option><option value="custom">Benutzerdefiniert</option></select></div></div>
 <div class="grid period-totals" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="card"><small>Brennerstarts im Zeitraum</small><strong id="period-starts">—</strong><small id="period-starts-note"></small></div><div class="card"><small>Brennerstunden im Zeitraum</small><strong id="period-hours">—</strong><small id="period-hours-note"></small></div><div class="card"><small>Ölverbrauch im Zeitraum · Regelung</small><strong id="period-oil">—</strong><small id="period-oil-note"></small></div></div>
 <div id="chart-custom" class="export-tools" hidden><label>Von (Berlin) <input type="datetime-local" id="chart-from"></label><label>Bis (Berlin) <input type="datetime-local" id="chart-until"></label><label>Doppelte Herbststunde <select id="chart-fold"><option value="earlier">Früheres Vorkommen</option><option value="later">Späteres Vorkommen</option></select></label><button id="chart-apply">Zeitraum anzeigen</button></div><div class="export-tools"><label for="archive-date">Einzelnen Tag anzeigen (Berlin)</label><input type="date" id="archive-date"><button type="button" id="archive-live" hidden>Zur Live-Ansicht</button></div><p id="chart-range" class="section-info" role="status"></p><p class="section-info" id="archive-status" role="status"></p>
 <p class="section-info">Gespeicherte Messwerte sind auch ohne Verbindung zur Heizung abrufbar. Wähle dafür einen aufgezeichneten Tag oder einen passenden Zeitraum.</p>
 <div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><div id="series-live"></div></div></details></div>
 <div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve aus. Sobald echte Messpunkte vorliegen, erscheinen sie hier.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
 <section><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
-<div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><h3>Analyse als JSON</h3><div class="export-tools"><label for="json-period">Zeitraum</label><select id="json-period"><option value="1">Letzte 24 Stunden</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 365 Tage</option><option value="previous">Voriges Kalenderjahr (UTC)</option><option value="custom">Datum von/bis (UTC)</option></select><span id="json-dates" hidden><label>Von <input type="date" id="json-from"></label> <label>Bis einschließlich <input type="date" id="json-through"></label></span><button type="button" id="json-download">Analyse-JSON herunterladen</button><button type="button" id="json-stop" hidden>Abbrechen</button></div><p id="json-status" class="section-info" role="status">Messwerte, Codierstände und beobachtete Einstellungsänderungen</p><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div></section>
+<div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><details id="io-panel"><summary>SD-Leistung und Warteschlange</summary><p id="io-last"></p><p id="io-info"></p><button id="io-refresh" type="button">Aktualisieren</button></details>
+<h3>Archiv exportieren</h3><div class="export-tools"><label>Format <select id="io-format"><option value="json">JSON mit Einstellungen</option><option value="csv">CSV Messwerte</option></select></label><label>Quelle <select id="io-source"><option value="">Alle</option><option>optolink</option><option>govee</option><option>ds18b20</option><option>calibration</option><option>calibration_event</option><option>system</option><option>monitor</option><option>control_sim</option><option>control_sim_before</option></select></label></div><div class="export-tools"><label for="json-period">Zeitraum</label><select id="json-period"><option value="1">Letzte 24 Stunden</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 365 Tage</option><option value="90">90 Tage</option><option value="180">180 Tage</option><option value="all">Gesamtes Archiv</option><option value="previous">Voriges Kalenderjahr (UTC)</option><option value="custom">Datum von/bis (UTC)</option></select><span id="json-dates" hidden><label>Von <input type="date" id="json-from"></label> <label>Bis einschließlich <input type="date" id="json-through"></label></span><button type="button" id="json-download">Export starten</button><button type="button" id="json-stop" hidden>Abbrechen</button></div><p id="json-status" class="section-info" role="status">Messwerte, Codierstände und beobachtete Einstellungsänderungen</p><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div></section>
 <section><div class="section-head"><div><p class="eyebrow">Konfiguration</p><h2>Öl-Schätzung</h2></div></div><form id="settings"><label for="rate">Durchsatz bei laufendem Brenner (l/h)</label><input id="rate" type="number" min="0.01" max="100" step="0.01" required value="2.50"><button>Speichern</button></form><p id="saved" class="muted" role="status">Geschätzter Verbrauch aus Brennerlaufzeit und eingestelltem Durchsatz.</p><small>Aufgezeichnete Brennerlaufzeit × Durchsatz. Der Verbrauch ist eine Schätzung. Ein geänderter Durchsatz berechnet den erfassten Zeitraum neu.</small></section></div>
 <footer><span>Heizungsmonitor · ESP32</span><span>Lokal im WLAN · Messwerte bleiben bei dir</span></footer>
 <section><details id="service-panel"><summary>Systemdiagnose und Fühlerkalibrierung</summary>
@@ -409,6 +410,14 @@ let inventoryDays=[],inventoryLoadedAt=0;
 let inventoryVersions=new Map();
 const metaCache=new Map();
 const summaryCache=new Map();
+async function showIo(){
+  if(!el('io-panel').open)return;
+  try{
+    const m=await (await serviceRequest('io')).json(),rate=(b,u)=>u?Math.round(b*1000/u)+' kB/s':'offen';
+    el('io-info').textContent=['Seit Neustart (Archiv und CSV)',m.hz/1e6+' MHz',m.opens+' Dateiöffnungen',m.readBytes+' B gelesen · '+rate(m.readBytes,m.readUs),m.written+' B protokolliert · '+rate(m.written,m.writeUs),'Zuletzt geschrieben in '+m.lastWriteUs/1000+' ms',m.sent+' B CSV gesendet',m.rows+' Indexzeilen gesendet','Index '+(m.building?'im Aufbau':m.ready?'bereit':'startet'),m.hits+' Treffer / '+m.misses+' Fehlsuchen',m.heap+' B frei (Minimum '+m.minHeap+')',m.downloads+' Downloads',m.queue+' Messungen und '+m.jobs+' Indexaufträge warten',m.errors+' I/O-Fehler',m.sdErrors+' SD-Fehler',m.dropped+' verworfene Messungen','Längste Erfassungspause '+m.gapMs+' ms'].join(' · ');
+  }catch(e){el('io-info').textContent=e.message;}
+}
+el('io-panel').ontoggle=el('io-refresh').onclick=showIo;
 let sdReadTail=Promise.resolve();
 const selectionToken=()=>[periodSelect.value,archiveDate.value,customWindow?.start,customWindow?.end].join('/');
 function readView(url,controller,type='json',cached=false){
@@ -520,18 +529,18 @@ function neededRows(meta,day,start,end){
 async function loadViewDay(day,start,end,controller,notify){
   const meta=await readyDay(day,controller,notify),hourly=end-start>7*daySeconds;
   const keys=series.filter(s=>s.input.checked).map(s=>s.archiveKey),ids=meta.keys.map((name,i)=>keys.includes(name)?i:-1).filter(i=>i>=0);
-  const from=Math.max(start,day),until=Math.min(end+1,day+daySeconds),viewKey=hourly?[from,until,ids.join(','),end-start>30*daySeconds].join('/'):'raw';
+  const from=Math.max(start,day),until=Math.min(end+1,day+daySeconds),viewKey=hourly?[from,until,ids.join(','),end-start>30*daySeconds].join('/'):'raw/'+ids.join(',');
   const [lo,hi]=neededRows(meta,day,start,end),old=archive.get(day);
   if(old?.version===meta.bytes&&old.bootHash===meta.bootHash&&old.rows===meta.rows&&old.hourly===hourly&&old.viewKey===viewKey&&
     (hourly||old.lo<=lo&&old.hi>=hi))return;
-  const incremental=!hourly&&old&&!old.hourly&&old.bootHash===meta.bootHash&&old.lo===lo&&old.hi===old.rows&&hi===meta.rows&&old.rows<meta.rows;
+  const incremental=!hourly&&old&&!old.hourly&&old.viewKey===viewKey&&old.bootHash===meta.bootHash&&old.lo===lo&&old.hi===old.rows&&hi===meta.rows&&old.rows<meta.rows;
   const staged={series:incremental?new Map([...old.series].map(([k,rows])=>[k,new Map(rows)])):new Map(),hourly,version:meta.bytes,bootHash:meta.bootHash,rows:meta.rows,viewKey,lo,hi};
   if(!hourly){
     for(let cursor=incremental?old.hi:lo;cursor<hi;){
-      const response=await readView('/api/archive/raw?day='+day+'&cursor='+cursor+'&version='+meta.bytes+'&boot='+meta.bootHash,controller,'arrayBuffer',true);
+      const response=await readView('/api/archive/raw?day='+day+'&cursor='+cursor+'&limit=2048&stop='+hi+'&keys='+ids.join(',')+'&version='+meta.bytes+'&boot='+meta.bootHash,controller,'arrayBuffer',true);
       if(response.status===202)throw Object.assign(Error('Index wird aktualisiert'),{status:409});
       const next=Number(response.headers.get('X-Next-Cursor')),buffer=response.data;
-      if(next<=cursor||buffer.byteLength!==(next-cursor)*12)throw Error('Leseindex unvollständig');
+      if(!Number.isInteger(next)||next<=cursor||next>hi||buffer.byteLength%12||buffer.byteLength>(next-cursor)*12||(!ids.length&&buffer.byteLength!==(next-cursor)*12))throw Error('Leseindex unvollständig');
       const values=new DataView(buffer);
       for(let i=0;i<buffer.byteLength;i+=12){const t=values.getUint32(i,true),key=meta.keys[values.getUint16(i+8,true)];if(!key)throw Error('Unbekannter Indexschlüssel');
         if(!staged.series.has(key))staged.series.set(key,new Map());staged.series.get(key).set(t,values.getFloat32(i+4,true));}
@@ -570,6 +579,7 @@ async function loadRoomArchive(){
   }catch{}finally{roomArchiveBusy=false;if(roomArchiveController===controller)roomArchiveController=null;}
 }
 async function loadArchive(){
+  const ioStart=Date.now();
   roomArchiveController?.abort();oilHistoryController?.abort();
   archiveRequest?.abort();const controller=new AbortController();archiveRequest=controller;
   const token=selectionToken(),state=el('archive-status');
@@ -592,9 +602,10 @@ async function loadArchive(){
       for(let retry=0;;retry++){try{staged=await loadViewDay(day,start,end,controller,notify);break;}catch(e){if(e.status===409&&retry<3)continue;throw e;}}
       if(controller!==archiveRequest)return;
       if(staged)archive.set(day,staged);
-      notify('Kurven · '+(++loaded)+' von '+selected.length+' Tagesabschnitten geladen');draw();
+      notify('Kurven · '+(++loaded)+' von '+selected.length+' Tagesabschnitten geladen');if(loaded===1||loaded%16===0)draw();
     }
     if(controller!==archiveRequest)return;
+    el('io-last').textContent='Letzte Verlaufsabfrage bis zum Zeichnen · '+(Date.now()-ioStart)+' ms';
     lastWindow=token;notify(selected.length?'SD-Verlauf geladen · '+(end-start>7*daySeconds?'gewichtete Mittelwerte, Min/Max und Zustandswechsel':'gespeicherte Messpunkte'):'Keine SD-Tagesdaten für diesen Zeitraum vorhanden.');draw();
   }catch(e){if(controller===archiveRequest){totalsLoading=false;totalsError=e.message;renderPeriodTotals();if(!controller.signal.aborted)notify('SD-Verlauf noch nicht vollständig · '+e.message);}}
   finally{
@@ -1332,6 +1343,7 @@ const catalog=[["A0","0x27A0","Fernbedienung · A1","0",null],["A2","0x27A2","Vo
 const serviceTime=t=>t?new Date(t*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin'}):'–';
 const utcIso=t=>new Date(t*1000).toISOString().replace('.000Z','Z');
 function exportRange(selection,now,from,through){
+  if(selection==='all')return [0,now+1];
   if(selection==='previous'){
     const year=new Date(now*1000).getUTCFullYear();
     return [Date.UTC(year-1,0,1)/1000,Date.UTC(year,0,1)/1000];
@@ -1389,6 +1401,7 @@ async function exportRead(url,signal,type='json',optional=false){
       return await res[type]();
     }catch(e){
       if(signal.aborted || attempt>=2)throw e;
+      await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
     }finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel);}
   }
 }
@@ -1401,16 +1414,14 @@ async function fileInventory(signal){
   }while(cursor!==null);
   return inventory;
 }
-async function exportAnalysis(start,end,signal,write,progress){
+async function exportAnalysis(start,end,signal,write,progress,csv=false,source=''){
   const get=(url,type,optional)=>exportRead(url,signal,type,optional);
   const system=await get('/api/system'), hardware=await get('/api/hardware');
   if(!system.sd)throw Error('SD-Karte nicht bereit.');
   const inventory=await fileInventory(signal);
-  const days=[];
-  for(let first=utcDay(start);first<end;first+=31*daySeconds){
-    const count=Math.min(31,Math.ceil((end-first)/daySeconds));
-    days.push(...await get('/api/sd/days?first='+first+'&days='+count));
-  }
+  const days=Array.from(inventory).filter(([f])=>/^\d{4}-\d\d-\d\d\.csv$/.test(f))
+    .map(([f,size])=>[Date.parse(f.slice(0,10)+'T00:00:00Z')/1000,size])
+    .filter(([t])=>t<end&&t+daySeconds>start).sort((a,b)=>a[0]-b[0]);
   const codes=[],jobs=days.map(([t,size])=>{
     const date=utcIso(t).slice(0,10);return {file:date+'.csv',size,query:'date='+date,basis:'utc'};
   });
@@ -1420,7 +1431,7 @@ async function exportAnalysis(start,end,signal,write,progress){
     const id=Number(matched[2]);
     if(matched[1]==='codes'){
       // A stand can be saved later than its individual readings.
-      codes.push({name,saved:id,doc:await get('/api/sd/document?name='+name)});
+      if(!csv)codes.push({name,saved:id,doc:await get('/api/sd/document?name='+name)});
     }else{
       const anchorName='clock-'+id+'.json';
       const anchor=inventory.has(anchorName)?await get('/api/sd/document?name='+anchorName):null;
@@ -1429,7 +1440,7 @@ async function exportAnalysis(start,end,signal,write,progress){
       jobs.push({file:name,size,query:'boot='+id,basis:anchor?'reconstructed_from_boot_anchor':'unassigned_boot',anchor});
     }
   }
-  const backup=await get('/api/sd/room-backup','arrayBuffer',true);
+  const backup=source&&source!=='govee'?null:await get('/api/sd/room-backup','arrayBuffer',true);
   const roomFallback=new Map((backup?decodeRoomBackup(backup):[]).filter(p=>p[0]>=start && p[0]<end).map(([t,c,h])=>[t,{room_temperature:c,room_humidity:h}]));
   const meta={schema:'kw2-heating-archive/1',exported_utc:utcIso(Math.floor(Date.now()/1000)),
     range:{from_inclusive_utc:utcIso(start),until_exclusive_utc:utcIso(end)},display_timezone:'Europe/Berlin',
@@ -1456,18 +1467,22 @@ async function exportAnalysis(start,end,signal,write,progress){
       'unassigned_boot: Keine Kalenderzeit bestimmbar. Diese separaten Dateien gehören möglicherweise nicht zum Zeitraum. reconstructed_from_boot_anchor: UTC aus Startzeit und Laufzeit geschätzt.',
       'sd_room_backup enthält frühere Flash-Messungen auf SD nur für Quellen/Zeitpunkte, für die eine Tages- oder zuordenbare Startdatei keinen Wert liefert.'],
     settings:settingsTimeline(codes,start,end),available_daily_files:days.map(([t])=>utcIso(t).slice(0,10))};
-  await write(JSON.stringify(meta).slice(0,-1)+',"measurement_files":[');
+  meta.source_filter=source||null;
+  const csvRow=row=>row.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')+'\r\n';
+  if(csv)await write(csvRow(['timestamp_utc','source','key','value','unit','uptime_s','time_basis','file']));
+  else await write(JSON.stringify(meta).slice(0,-1)+',"measurement_files":[');
   let groupCount=0,dated=0,unassigned=0;
   for(const job of jobs){
     progress(job.file);
     const decoder=new TextDecoder();let tail='',first=true,bad=0,buffer='';
     const group={file:job.file,time_basis:job.basis,source_bytes:job.size};
     if(job.anchor)group.time_anchor=job.anchor;
-    await write((groupCount++?',':'')+JSON.stringify(group).slice(0,-1)+',"rows":[');
+    if(!csv)await write((groupCount++?',':'')+JSON.stringify(group).slice(0,-1)+',"rows":[');
     const accept=line=>{
       if(!line.trim() || /^(timestamp_utc|uptime_s),/.test(line))return;
       const parts=line.trimEnd().split(',');const [stamp,src,key,val,unit]=parts;
       if(parts.length!==5 || !src || !key || !val.trim() || !Number.isFinite(Number(val))){bad++;return;}
+      if(source&&src!==source)return;
       const relative=job.basis!=='utc',up=relative?Number(stamp):null;
       if(relative && (!/^\d+$/.test(stamp) || !Number.isSafeInteger(up))){bad++;return;}
       const t=relative?(job.anchor?job.anchor.utc_epoch_s-job.anchor.uptime_s+up:null):Date.parse(stamp)/1000;
@@ -1475,23 +1490,26 @@ async function exportAnalysis(start,end,signal,write,progress){
       if(t!==null && (t<start || t>=end))return;
       if(t===null)unassigned++;else dated++;
       if(t!==null && src==='govee' && roomFallback.has(t))delete roomFallback.get(t)[key];
+      if(csv){buffer+=csvRow([t===null?null:utcIso(t),src,key,val,unit,up,job.basis,job.file]);return;}
       buffer+=(first?'':',')+JSON.stringify([t===null?null:utcIso(t),src,key,Number(val),unit,up]);first=false;
     };
     for(let offset=0;offset<job.size;){
-      const n=Math.min(32768,job.size-offset);
+      const n=Math.min(131072,job.size-offset);
       const bytes=await get('/api/export?'+job.query+'&offset='+offset+'&bytes='+n,'arrayBuffer');
       if(bytes.byteLength!==n)throw Error('Datei hat sich verändert: '+job.file);
-      offset+=n;
+      offset+=n;progress(job.file+' ('+Math.floor(offset*100/job.size)+' %)');
       const lines=(tail+decoder.decode(bytes,{stream:offset<job.size})).split('\n');tail=lines.pop();
       for(const line of lines)accept(line);
       if(buffer){await write(buffer);buffer='';}
     }
     if(tail)accept(tail);
-    await write(buffer+'],"malformed_rows":'+bad+'}');
+    if(csv){if(bad)throw Error(job.file+' · '+bad+' ungültige Zeilen');if(buffer)await write(buffer);}
+    else await write(buffer+'],"malformed_rows":'+bad+'}');
   }
   const recovered=[];
   for(const [t,values] of roomFallback)for(const [k,v] of Object.entries(values))recovered.push([utcIso(t),'govee',k,v,k==='room_temperature'?'degC':'pct',null]);
-  await write('],"sd_room_backup":'+JSON.stringify(recovered)+',"counts":'+JSON.stringify({dated_rows:dated,unassigned_rows:unassigned,additional_room_rows:recovered.length})+'}');
+  if(csv)await write(recovered.map(r=>csvRow([...r,'sd_room_backup',''])).join(''));
+  else await write('],"sd_room_backup":'+JSON.stringify(recovered)+',"counts":'+JSON.stringify({dated_rows:dated,unassigned_rows:unassigned,additional_room_rows:recovered.length})+'}');
   return {dated,unassigned,extra:recovered.length};
 }
 const exportPeriod=el('json-period');
@@ -1505,7 +1523,8 @@ el('json-download').onclick=async()=>{
   let stream;
   try{
     const [a,b]=exportRange(exportPeriod.value,Math.floor(Date.now()/1000),el('json-from').value,el('json-through').value);
-    const name='Heizungsanalyse-'+utcIso(a).slice(0,10)+'-bis-'+utcIso(b-1).slice(0,10)+'.json';
+    const csv=el('io-format').value==='csv';
+    const name='Heizungsanalyse-'+utcIso(a).slice(0,10)+'-bis-'+utcIso(b-1).slice(0,10)+(csv?'.csv':'.json');
     button.disabled=true;stop.hidden=false;state.textContent='SD-Dateien und Codierstände werden gelesen …';
     if(window.showSaveFilePicker && window.isSecureContext){
       const handle=await window.showSaveFilePicker({suggestedName:name});stream=await handle.createWritable();
@@ -1516,11 +1535,11 @@ el('json-download').onclick=async()=>{
       pending.push(text);bytes+=text.length;
       if(bytes>=262144){chunks.push(new Blob(pending));pending.length=0;bytes=0;}
     };
-    const result=await exportAnalysis(a,b,controller.signal,write,f=>state.textContent='Lese '+f+' …');
+    const result=await exportAnalysis(a,b,controller.signal,write,f=>state.textContent='Lese '+f+' …',csv,el('io-source').value);
     controller.signal.throwIfAborted();
     if(stream)await stream.close();
     else{
-      const url=URL.createObjectURL(new Blob([...chunks,...pending],{type:'application/json'}));
+      const url=URL.createObjectURL(new Blob([...chunks,...pending],{type:csv?'text/csv':'application/json'}));
       const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }
     state.textContent='Export fertig · '+(result.dated+result.extra)+' datierte Zeilen · '+result.unassigned+' Zeilen ohne Kalenderzeit.';

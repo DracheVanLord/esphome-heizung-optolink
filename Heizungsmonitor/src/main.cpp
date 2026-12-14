@@ -271,7 +271,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.5.3");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.6.0");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -388,13 +388,14 @@ void loop() {
     tickStationAnnouncement();
     tickGatewayProbe();
     tickTcpSnapshot();
+    csvTransfer.tick();
     archive_view::tick();
     const uint32_t loopAt = millis();
     if (lastLoopAt) maxLoopPauseMs = std::max(maxLoopPauseMs, uint32_t(loopAt - lastLoopAt));
     lastLoopAt = loopAt;
     if(pendingStartupSdProbe && bleStartFinished && loopAt>=10000){
         pendingStartupSdProbe=false;
-        if(!sdReady && !sdMaintenance)beginSdProbe();
+        if(!sdReady && !sdMaintenance)sdRecoverStartup=beginSdProbe();
     }
     if(sdFormatResult.load() || sdProbeDone.load()){ DiskGuard guard; finishSdFormat(); finishSdProbe(); }
     refreshView();
