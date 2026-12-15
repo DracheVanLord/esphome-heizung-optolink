@@ -1325,7 +1325,9 @@ async function refreshRoom() {
     setTimeout(refreshRoom, 10000);
   }
 }
+let lastDiagnosis=0;
 function renderDiagnostics(data) {
+  lastDiagnosis=Date.now();
   const summary = el('checks-summary');
     const phase = data.startupComplete ? 'Gerätestatus' : 'Starttest';
     summary.textContent = data.errors ? phase + ' · ' + data.errors + ' Fehler'
@@ -1348,12 +1350,14 @@ function renderDiagnostics(data) {
 async function refreshDiagnostics() {
   const summary = el('checks-summary');
   try {
-    if (realtimeHealthy()) return;
+    if (realtimeHealthy() && Date.now()-lastDiagnosis<10000) return;
+    const previous=lastDiagnosis;
     const response = await deviceFetch('/api/diagnostics', {cache:'no-store', signal:AbortSignal.timeout(5000)});
     if (!response.ok) throw new Error();
     const data = await response.json();
-    renderDiagnostics(data);
+    if(previous===lastDiagnosis)renderDiagnostics(data);
   } catch {
+    if(Date.now()-lastDiagnosis<10000)return;
     summary.textContent = 'Gerätestatus nicht erreichbar · Prüfung wiederholt sich automatisch';
     summary.className = 'check-error';
     el('checks-updated').textContent = 'Die angezeigten Prüfergebnisse können veraltet sein.';
@@ -1372,6 +1376,8 @@ function connectRealtime() {
   clearTimeout(socketRetry);
   try { socket = new WebSocket('ws://' + location.hostname + ':81/'); }
   catch { scheduleSocketRetry(); return; }
+  const opened=Date.now(),current=socket;
+  setTimeout(()=>{if(socket===current && lastPushAt<opened && current.readyState<2)current.close();},20000);
   socket.onmessage = event => {
     try {
       const packet = JSON.parse(event.data);

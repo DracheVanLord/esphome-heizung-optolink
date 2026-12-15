@@ -7,11 +7,21 @@
 #include <lwip/tcpip.h>
 #include <lwip/priv/tcp_priv.h>
 
+#include "stalled_network.h"
+StalledNetwork stalledNetwork;
+bool tcpStalled=false;
+bool probeMemoryLow(){
+    return heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<16384||
+           heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<4096;
+}
 struct TcpSnapshot {unsigned active=0,waiting=0,listening=0,states[11]{};uint32_t queuedBytes=0;};
 TcpSnapshot tcpSnapshot;
 std::atomic<bool> tcpSnapshotRequested{false},tcpSnapshotPending{false},tcpSnapshotFinished{false};
 void tickTcpSnapshot(){
     if(tcpSnapshotFinished.exchange(false)){
+        const uint32_t now=millis();
+        tcpStalled=stalledNetwork.observe(now,now-lastHttpInput,probeMemoryLow(),
+                                         tcpSnapshot.states[ESTABLISHED],tcpSnapshot.queuedBytes);
         Serial.printf("Netzspeicher: TCP aktiv=%u TIME_WAIT=%u Listener=%u Sendebytes=%lu SYN_RCVD=%u ESTABLISHED=%u CLOSE_WAIT=%u FIN_WAIT=%u Loop-Stackfrei=%u\n",
             tcpSnapshot.active,tcpSnapshot.waiting,tcpSnapshot.listening,(unsigned long)tcpSnapshot.queuedBytes,
             tcpSnapshot.states[SYN_RCVD],tcpSnapshot.states[ESTABLISHED],tcpSnapshot.states[CLOSE_WAIT],
@@ -87,7 +97,8 @@ bool handleNetworkUsbCommand(const char* line){
     }
     return false;
 }
-void tickGatewayProbe(){
+void tickGatewayProbe(bool updating){
+    const bool stalled=tcpStalled;tcpStalled=false;
     static IPAddress verifiedGateway;
     static uint32_t lastAuto=0,lastRecovery=0,seenErrors=0;
     static bool automatic=false,suspect=false,followUp=false;
@@ -95,14 +106,14 @@ void tickGatewayProbe(){
     const uint32_t now=millis();
     const uint32_t errors=networkWriteAborts+io.errors.load();
     if(errors!=seenErrors){seenErrors=errors;suspect=true;}
-    if(WiFi.status()!=WL_CONNECTED){failed=0;suspect=false;}
+    if(WiFi.status()!=WL_CONNECTED){stalledNetwork.reset();failed=0;suspect=false;}
     if(gatewayProbe && gatewayProbeFinished.exchange(false)){
         esp_ping_delete_session(gatewayProbe);gatewayProbe=nullptr;
         if(automatic&&WiFi.status()==WL_CONNECTED&&activeProbeTarget==WiFi.gatewayIP()){
             const int replies=gatewayProbeReplies.load();
             if(replies>0){verifiedGateway=activeProbeTarget;failed=0;suspect=false;followUp=false;recoveries=0;}
             else if(replies==0&&verifiedGateway==activeProbeTarget && (suspect || (recoveries<2 && now-lastHttpInput>20000))){
-                if(++failed>=(suspect?2u:3u)&&!sdExporting&&!sdMaintenance){
+                if(++failed>=(suspect?2u:3u)&&!sdExporting&&!sdMaintenance&&!updating){
                     ++recoveries;
                     followUp=!followUp;usbReconnectRequested=true;lastRecovery=now;failed=0;suspect=false;
                     // Retain the proven router address for a bounded follow-up retry.
@@ -113,13 +124,22 @@ void tickGatewayProbe(){
         automatic=false;
         Serial.printf("Netztest: Ziel=%s Antworten=%d/3 Runde=%u\n",activeProbeTarget.toString().c_str(),gatewayProbeReplies.load(),gatewayProbeRound);
     }
-    if(gatewayProbe||WiFi.status()!=WL_CONNECTED)return;
+    if(gatewayProbe||WiFi.status()!=WL_CONNECTED||updating)return;
+    if(probeMemoryLow()){
+        static uint32_t lastSnapshot=0;
+        if(now-lastSnapshot>=5000){tcpSnapshotRequested=true;lastSnapshot=now;}
+        if(stalled&&now-lastHttpInput>=15000&&!sdMaintenance&&!sdExporting&&
+           !usbReconnectRequested&&(!lastRecovery||now-lastRecovery>=120000)){
+            usbReconnectRequested=true;lastRecovery=now;failed=0;suspect=false;
+            Serial.println("HM-NET: stalled TCP under memory pressure, reconnect");
+        }
+        return;
+    }
+    stalledNetwork.reset();
     if(!usbProbeRequested){
         if(now<12000||!uint32_t(WiFi.gatewayIP())||sdExporting||sdMaintenance||
            usbReconnectRequested||
-           (lastRecovery&&now-lastRecovery<120000)||
-           heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<16384||
-           heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<4096)return;
+           (lastRecovery&&now-lastRecovery<120000))return;
         if(!suspect&&!failed&&lastAuto&&now-lastAuto<20000)return;
         if(followUp && verifiedGateway==WiFi.gatewayIP())suspect=true;
         if(lastAuto&&now-lastAuto<5000)return;

@@ -272,7 +272,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.7.0");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.7.1");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -390,7 +390,7 @@ void loop() {
     authTick();
     hmota::tick();
     tickStationAnnouncement();
-    tickGatewayProbe();
+    tickGatewayProbe(hmota::active||hmota::restartAt);
     tickTcpSnapshot();
     if(packing)packTick();else csvTransfer.tick();
     archive_view::tick();
@@ -415,9 +415,17 @@ void loop() {
     if (localWifi.ssid[0]) {
         static bool reconnectWaiting=false;
         static uint32_t reconnectAt=0;
+        static uint8_t priorAp[6]{};
+        static bool scanning=false,havePriorAp=false;
         static unsigned retries=0;
         const bool hasAddress=WiFi.status()==WL_CONNECTED && uint32_t(WiFi.localIP())!=0;
-        if(hasAddress && !reconnectWaiting){lastAttempt=millis();retries=0;}
+        if(hasAddress && !reconnectWaiting){
+            lastAttempt=millis();retries=0;
+            if(!havePriorAp || wifiSocketReset.load()){
+                const auto* ap=WiFi.BSSID();
+                if(ap){memcpy(priorAp,ap,6);havePriorAp=true;}
+            }
+        }
         // Recreate the station after DHCP stalls. Do not retry merely because
         // BLE or the archive is still initializing. Keep sampling throughout.
         const uint32_t retryDelay=30000UL << std::min(retries,3u);
@@ -434,11 +442,34 @@ void loop() {
             WiFi.mode(WIFI_OFF);
             reconnectWaiting=true;reconnectAt=millis();
         }
-        if(reconnectWaiting&&millis()-reconnectAt>=1000){
+        const uint32_t elapsedReconnect=millis()-reconnectAt;
+        if(reconnectWaiting&&!scanning&&elapsedReconnect>=1000){
             WiFi.mode(WIFI_STA);
-            WiFi.setScanMethod(WIFI_FAST_SCAN);
+            WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
             WiFi.setHostname("heizungsmonitor");
-            WiFi.begin(localWifi.ssid,localWifi.pass);WiFi.setAutoReconnect(true);
+            if(havePriorAp&&retries<2)
+                scanning=WiFi.scanNetworks(true,false,false,300,0,localWifi.ssid)==WIFI_SCAN_RUNNING;
+        }
+        if(reconnectWaiting&&elapsedReconnect>=1000&&
+           (!scanning||WiFi.scanComplete()!=WIFI_SCAN_RUNNING||millis()-reconnectAt>10000)){
+            uint8_t target[6]{};
+            int channel=0,best=-76;
+            if(scanning){
+                int count=WiFi.scanComplete();
+                if(count<0)esp_wifi_scan_stop();
+                for(int i=0;i<count;++i){
+                    const auto* ap=WiFi.BSSID(i);
+                    auto mode=WiFi.encryptionType(i);
+                    if(!ap||!memcmp(ap,priorAp,6)||WiFi.SSID(i)!=localWifi.ssid||
+                       (mode!=WIFI_AUTH_WPA2_PSK&&mode!=WIFI_AUTH_WPA2_WPA3_PSK&&mode!=WIFI_AUTH_WPA3_PSK)||
+                       WiFi.RSSI(i)<=best)continue;
+                    best=WiFi.RSSI(i);channel=WiFi.channel(i);memcpy(target,ap,6);
+                }
+                WiFi.scanDelete();scanning=false;
+            }
+            havePriorAp=false;
+            if(channel)Serial.printf("HM-NET: alternative AP channel=%d RSSI=%d\n",channel,best);
+            WiFi.begin(localWifi.ssid,localWifi.pass,channel,channel?target:nullptr);WiFi.setAutoReconnect(true);
             lastAttempt=millis();reconnectWaiting=false;Serial.println("HM-NET RECONNECT STARTED");
         }
         // Use the SDK reconnect path; no proactive AP handover by RSSI.
