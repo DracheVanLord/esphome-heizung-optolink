@@ -50,6 +50,8 @@ header{flex-wrap:wrap}.auth-actions{flex-basis:100%}dialog{width:min(680px,calc(
 details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{flex:none}.category-count{margin-left:0;flex:1 1 160px;text-align:right}#chart-tip{max-width:min(320px,100%);overflow-wrap:anywhere}
 @media(max-width:580px){.auth-actions{justify-content:flex-start}.connection{flex-wrap:wrap}.grid:not(.room-grid),#hardware-points{grid-template-columns:1fr}.period-control{flex-wrap:wrap}dialog{padding:18px}.code-tools>*{max-width:100%}.category-count{text-align:left}section{padding:18px 14px}.card strong{white-space:normal}.card .unit{white-space:nowrap}}
 .week-day{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.week-day button{background:var(--card);color:var(--text)}.day-track{position:relative;height:26px;background:repeating-linear-gradient(to right,#2b404a 0 1px,transparent 1px 25%);border:1px solid var(--line);border-radius:6px}.day-block{position:absolute;inset-block:3px;background:var(--plan-color);border-radius:3px}.day-scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.day-times{font-size:14px;color:var(--muted)}.day-dirty{color:var(--amber)}#plan-week{--plan-color:var(--amber);margin-top:20px}#plan-editor{margin-top:20px;display:grid;gap:14px}.phase-row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.phase-row label{display:grid;gap:8px;flex:1 1 130px}.phase-row input{width:100%}@media(max-width:580px){.week-day{grid-template-columns:1fr}.week-day button{justify-self:start}}
+.period-totals .daily-mean:not([hidden]){display:block;color:var(--mint);font-size:15px;line-height:1.5;font-weight:650;font-variant-numeric:tabular-nums;margin:8px 0 5px}
+.period-totals .daily-mean.partial{color:var(--muted)}
 </style>
 <main>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div><div class="auth-actions"><button type="button" id="auth-open">Anmelden</button><span id="auth-status" role="status">Nur lesen</span><button type="button" id="auth-change" hidden>Passwort ändern</button><button type="button" id="auth-logout" hidden>Abmelden</button></div></header>
@@ -70,7 +72,7 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <div class="card"><small>Öl geschätzt seit Erfassungsbeginn</small><strong id="oil">—</strong><small id="oil-basis" class="section-info">SD-Grundlage wird ermittelt …</small></div>
 </div><p id="hardware-status" class="section-info" role="status">Optolink und Temperaturfühler werden geprüft …</p></section>
 <section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">15 Minuten</option><option value="1800">30 Minuten</option><option value="3600">1 Stunde</option><option value="7200">2 Stunden</option><option value="10800">3 Stunden</option><option value="21600">6 Stunden</option><option value="36000">10 Stunden</option><option value="43200">12 Stunden</option><option value="86400" selected>24 Stunden</option><option value="172800">48 Stunden</option><option value="259200">3 Tage</option><option value="604800">7 Tage</option><option value="1209600">14 Tage</option><option value="2592000">30 Tage</option><option value="7776000">90 Tage</option><option value="15552000">180 Tage</option><option value="31536000">365 Tage</option><option value="all">Gesamter verfügbarer Zeitraum</option><option value="custom">Benutzerdefiniert</option></select></div></div>
-<div class="grid period-totals" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="card"><small>Brennerstarts im Zeitraum</small><strong id="period-starts">—</strong><small id="period-starts-note"></small></div><div class="card"><small>Brennerstunden im Zeitraum</small><strong id="period-hours">—</strong><small id="period-hours-note"></small></div><div class="card"><small>Ölverbrauch im Zeitraum · Regelung</small><strong id="period-oil">—</strong><small id="period-oil-note"></small></div></div>
+<div class="grid period-totals" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="card"><small>Brennerstarts im Zeitraum</small><strong id="period-starts">—</strong><div class="daily-mean" id="period-starts-daily" hidden></div><small id="period-starts-note"></small></div><div class="card"><small>Brennerstunden im Zeitraum</small><strong id="period-hours">—</strong><div class="daily-mean" id="period-hours-daily" hidden></div><small id="period-hours-note"></small></div><div class="card"><small>Ölverbrauch im Zeitraum · Regelung</small><strong id="period-oil">—</strong><div class="daily-mean" id="period-oil-daily" hidden></div><small id="period-oil-note"></small></div></div>
 <div id="chart-custom" class="export-tools" hidden><label>Von (Berlin) <input type="datetime-local" id="chart-from"></label><label>Bis (Berlin) <input type="datetime-local" id="chart-until"></label><label>Doppelte Herbststunde <select id="chart-fold"><option value="earlier">Früheres Vorkommen</option><option value="later">Späteres Vorkommen</option></select></label><button id="chart-apply">Zeitraum anzeigen</button></div><div class="export-tools"><label for="archive-date">Einzelnen Tag anzeigen (Berlin)</label><input type="date" id="archive-date"><button type="button" id="archive-live" hidden>Zur Live-Ansicht</button></div><p id="chart-range" class="section-info" role="status"></p><p class="section-info" id="archive-status" role="status"></p>
 <p class="section-info">Gespeicherte Messwerte sind auch ohne Verbindung zur Heizung abrufbar. Wähle dafür einen aufgezeichneten Tag oder einen passenden Zeitraum.</p>
 <div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><div id="series-live"></div></div></details></div>
@@ -677,7 +679,7 @@ async function loadArchive(){
     try{
       const totals=await periodSummary(days,start,end,controller,notify);
       if(controller!==archiveRequest)return;
-      rangeTotals={token,values:totals};totalsError='';
+      rangeTotals={token,start,end,values:totals};totalsError='';
     }catch(error){controller.signal.throwIfAborted();totalsError=error.message;}
     totalsLoading=false;renderPeriodTotals();
     notify(totalsError?'Zeitraum-Summen noch nicht verfügbar · Kurven werden geladen …':'Zeitraum-Summen bereit · Kurven werden geladen …');
@@ -785,10 +787,23 @@ function counterPeriod(points,start,end,interval){
  return {value:Math.max(0,total),resets,first:first[0],last:last[0],
    incomplete:first[0]>start+tolerance || start-first[0]>tolerance || end-last[0]>tolerance};
 }
+function dailyCounter(result,range,singleDay,unit,digits){
+ if(singleDay||!range||!(range.end-range.start>86400)||!result)return '';
+ if(result.flags||result.resets||!Number.isFinite(result.value)||result.value<0)return '';
+ const span=result.incomplete?result.last-result.first:range.end-range.start;
+ if(!Number.isFinite(span)||span<86400)return '';
+ const value=(result.value*86400/span).toLocaleString('de-DE',{maximumFractionDigits:Math.max(2,digits)});
+ return 'Ø '+value+'\u00a0'+unit+' pro Tag'+(result.incomplete?' · Teilzeitraum':'');
+}
 function renderPeriodTotals(){
  for(const [address,id,unit,digits] of [['0x088A','period-starts','Starts',0],['0x08A7','period-hours','h',2],['0x7574','period-oil','l',3]]){
    const result=rangeTotals?.token===selectionToken()?rangeTotals.values[address]:null;
    setValue(el(id),result&&!(result.flags&1)?Number(result.value.toFixed(digits)):null,unit);
+   const daily=el(id+'-daily');
+   const mean=totalsLoading||totalsError?'':dailyCounter(result,rangeTotals,archiveDate.value,unit,digits);
+   daily.hidden=!mean;daily.textContent=mean;
+   daily.classList.toggle('partial',!!result?.incomplete);
+   daily.title=result?.incomplete?'Je 24 Stunden zwischen erstem und letztem Zählerstand':'Je 24 Stunden im gewählten Zeitraum';
    el(id+'-note').textContent=totalsLoading?'Zeitraum-Summe wird ermittelt …':!result?(totalsError?'Noch nicht auswertbar · '+totalsError:'Mindestens zwei gespeicherte Zählerstände nötig'):
      (result.flags&1?'Zeitliche Reihenfolge der Zählerstände prüfen · ':result.flags&2?'Unplausible Zunahme ausgelassen · ':result.resets?'Zählerabfall erkannt · positive Zunahmen · ':result.incomplete?'Teilzeitraum · ':'Zählerstände · ')+
      stamp(result.first)+' bis '+stamp(result.last);

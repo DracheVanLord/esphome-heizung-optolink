@@ -12,6 +12,31 @@ for(const [date,hours] of [['2026-03-29',23],['2026-10-25',25],['2026-07-12',24]
   const window=calendar.berlinDayWindow(date);assert.equal(window.end-window.start+1,hours*3600);
 }
 const counters=vm.runInNewContext(slice('function mergeCounter(','async function daySummary(')+'({mergeCounter,combineCounterSummaries});');
+const cards={},dailyContext={
+  el:id=>cards[id]??={classList:{toggle(){}}},setValue:(node,value)=>node.value=value,stamp:String,
+  archiveDate:{value:''},totalsLoading:false,totalsError:'',selectionToken:()=>1,
+  rangeTotals:{token:1,start:0,end:7*86400,values:{'0x088A':{value:77},'0x08A7':{value:28},'0x7574':{value:17.5}}}
+};
+const render=vm.runInNewContext(slice('function dailyCounter(','function displayResolution(')+'renderPeriodTotals;',dailyContext);
+render();
+assert.equal(cards['period-starts'].value,77);
+assert.match(cards['period-starts-daily'].textContent,/Ø 11\sStarts pro Tag/);
+assert.match(cards['period-hours-daily'].textContent,/Ø 4\sh pro Tag/);
+assert.match(cards['period-oil-daily'].textContent,/Ø 2,5\sl pro Tag/);
+const mean=cards['period-starts-daily'],range=dailyContext.rangeTotals;
+range.end=86400;render();assert(mean.hidden);
+range.end=25*3600;dailyContext.archiveDate.value='2026-10-25';render();assert(mean.hidden);
+dailyContext.archiveDate.value='';range.end=36*3600;render();assert.match(mean.textContent,/51,33/);
+range.end=7*86400;
+const point=range.values['0x088A'];
+Object.assign(point,{first:3600,last:3600+2*86400,incomplete:true});render();
+assert.match(mean.textContent,/38,5.*Teilzeitraum/);
+point.last=7200;render();assert(mean.hidden);
+Object.assign(point,{incomplete:false,value:0});render();assert.match(mean.textContent,/Ø 0/);
+point.resets=1;render();assert(mean.hidden);
+point.resets=0;point.flags=2;render();assert(mean.hidden);
+point.flags=0;range.token=2;render();assert(mean.hidden);
+console.log('Daily counter cards, partial coverage, DST, zero, resets and selection changes passed');
 let totals=counters.combineCounterSummaries([
   [['0x088A',[99,101],[2,120,105,180,109,4,0,0]],['0x7574',[99,0],[2,120,0,180,2,2,0,0]]]
 ],100,200);
