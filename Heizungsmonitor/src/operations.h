@@ -137,7 +137,7 @@ String probeJson(const ProbeReading& p) {
 void systemReport() {
     String j; j.reserve(1800);
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
-    j=String("{\"version\":\"2.7.2\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
+    j=String("{\"version\":\"2.7.3\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
       ",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load()+
       ",\"rssi\":"+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel()+
       ",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
@@ -230,7 +230,7 @@ void archiveInventory(){
     const String arg=server.arg("skip");
     const long skip=arg.toInt();
     if(skip<0 || String(skip)!=arg){server.send(400,"text/plain","Position ungueltig");return;}
-    String json="{\"version\":\"2.7.2\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
+    String json="{\"version\":\"2.7.3\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
     {
         LogDirectory dir;
         if(!sdReady || sdMaintenance||!dir.open()){server.send(503,"text/plain","SD nicht bereit");return;}

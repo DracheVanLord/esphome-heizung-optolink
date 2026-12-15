@@ -88,6 +88,25 @@ context.loadViewDay=async()=>({marker:'historical heating'});
 await context.loadArchive();
 assert.equal(context.archive.get(0).marker,'historical heating');
 assert.equal(context.totalsError,'Counter request interrupted');
+let delay=0;
+context.setTimeout=(_,ms)=>{delay=ms;return 1;};
+context.periodSummary=async()=>({marker:'complete'});
+context.loadViewDay=async()=>{throw new TypeError('Failed to fetch');};
+await context.loadArchive();
+assert.equal(context.totalsError,'');
+assert.equal(context.rangeTotals.values.marker,'complete');
+assert.equal(delay,5000);
+context.archiveDaysList=async()=>{throw new TypeError('Failed to fetch');};
+await context.loadArchive();
+assert.equal(context.totalsError,'ESP nicht erreichbar');
+assert.equal(context.rangeTotals.values.marker,'complete');
+assert.equal(delay,5000);
+context.archiveDaysList=async()=>[0];
+context.loadViewDay=async()=>({marker:'online'});
+await context.loadArchive();
+assert.equal(context.totalsError,'');
+assert.equal(delay,60000);
+assert.equal(context.archive.get(0).marker,'online');
 
 // Aborting a raw append cannot mutate the currently displayed Map in place.
 const existing={series:new Map([['room_temperature',new Map([[10,1]])]]),hourly:false,lo:0,hi:1,rows:1,version:1,bootHash:1};

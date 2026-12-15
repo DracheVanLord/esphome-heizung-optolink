@@ -38,6 +38,7 @@ std::atomic<uint32_t> wifiLosses{0};
 std::atomic<unsigned> wifiLastReason{0};
 std::atomic<bool> wifiSocketReset{false};
 std::atomic<bool> bleStartFinished{false};
+std::atomic<uint32_t> wifiRecoveryStarted{0};
 bool pendingStartupSdProbe=false;
 uint32_t bootCount=0;
 Preferences prefs;
@@ -272,7 +273,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.7.2");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.7.3");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -378,7 +379,11 @@ void setup() {
         // Use the pre-update BLE initialization order for this comparison.
         Serial.println(govee.begin() ? "Bluetooth-Scan gestartet." : "Bluetooth-Scan fehlgeschlagen.");
         bleStartFinished=true;
-        for(;;){govee.tick();vTaskDelay(pdMS_TO_TICKS(1000));}
+        for(;;){
+            const uint32_t recovery=wifiRecoveryStarted.load();
+            govee.tick(recovery&&uint32_t(millis()-recovery)<12000);
+            vTaskDelay(pdMS_TO_TICKS(500));
+        }
     },"govee-scan",6144,nullptr,1,nullptr,0)!=pdPASS) {
         bleStartFinished=true;
         noteEvent("BLE-Start: zu wenig RAM","ble_start_failed",1);
@@ -420,15 +425,16 @@ void loop() {
         static unsigned retries=0;
         const bool hasAddress=WiFi.status()==WL_CONNECTED && uint32_t(WiFi.localIP())!=0;
         if(hasAddress && !reconnectWaiting){
+            wifiRecoveryStarted=0;
             lastAttempt=millis();retries=0;
-            if(!havePriorAp || wifiSocketReset.load()){
+            if(!online || !havePriorAp || wifiSocketReset.load()){
                 const auto* ap=WiFi.BSSID();
                 if(ap){memcpy(priorAp,ap,6);havePriorAp=true;}
             }
         }
         // Recreate the station after DHCP stalls. Do not retry merely because
         // BLE or the archive is still initializing. Keep sampling throughout.
-        const uint32_t retryDelay=30000UL << std::min(retries,3u);
+        const uint32_t retryDelay=15000UL << std::min(retries,2u);
         if(!hasAddress && !reconnectWaiting && millis()-lastAttempt>=retryDelay &&
            !sdMaintenance && !sdExporting && !gatewayProbe){
             if(retries<3)++retries;
@@ -437,6 +443,7 @@ void loop() {
         }
         if(usbReconnectRequested && !gatewayProbe && !stationAnnouncePending && !reconnectWaiting){
             usbReconnectRequested=false;
+            wifiRecoveryStarted=millis();
             realtime.close();auto client=server.client();closeIncompleteClient(client);server.stop();online=false;
             WiFi.setAutoReconnect(false);WiFi.disconnect(false,false);
             WiFi.mode(WIFI_OFF);
@@ -447,13 +454,13 @@ void loop() {
             WiFi.mode(WIFI_STA);
             WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
             WiFi.setHostname("heizungsmonitor");
-            if(havePriorAp&&retries<2)
+            if(havePriorAp&&retries==1)
                 scanning=WiFi.scanNetworks(true,false,false,300,0,localWifi.ssid)==WIFI_SCAN_RUNNING;
         }
         if(reconnectWaiting&&elapsedReconnect>=1000&&
            (!scanning||WiFi.scanComplete()!=WIFI_SCAN_RUNNING||millis()-reconnectAt>10000)){
             uint8_t target[6]{};
-            int channel=0,best=-76;
+            int channel=0,best=-70;
             if(scanning){
                 int count=WiFi.scanComplete();
                 if(count<0)esp_wifi_scan_stop();
@@ -467,7 +474,7 @@ void loop() {
                 }
                 WiFi.scanDelete();scanning=false;
             }
-            havePriorAp=false;
+            if(channel)havePriorAp=false;
             if(channel)Serial.printf("HM-NET: alternative AP channel=%d RSSI=%d\n",channel,best);
             WiFi.begin(localWifi.ssid,localWifi.pass,channel,channel?target:nullptr);WiFi.setAutoReconnect(true);
             lastAttempt=millis();reconnectWaiting=false;Serial.println("HM-NET RECONNECT STARTED");

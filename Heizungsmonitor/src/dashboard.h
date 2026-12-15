@@ -669,6 +669,8 @@ async function loadRoomArchive(){
 }
 async function loadArchive(){
   const ioStart=Date.now();
+  let summaryDone=false,failed=false;
+  const reason=e=>['TypeError','TimeoutError','AbortError'].includes(e.name)?'ESP nicht erreichbar':e.message;
   roomArchiveController?.abort();oilHistoryController?.abort();
   archiveRequest?.abort();const controller=new AbortController();archiveRequest=controller;
   const token=selectionToken(),state=el('archive-status');
@@ -679,8 +681,13 @@ async function loadArchive(){
     try{
       const totals=await periodSummary(days,start,end,controller,notify);
       if(controller!==archiveRequest)return;
-      rangeTotals={token,start,end,values:totals};totalsError='';
-    }catch(error){controller.signal.throwIfAborted();totalsError=error.message;}
+      rangeTotals={token,start,end,values:totals};totalsError='';summaryDone=true;
+    }catch(error){
+      controller.signal.throwIfAborted();
+      if(controller!==archiveRequest)return;
+      totalsError=reason(error);
+      if(['TypeError','TimeoutError','AbortError'].includes(error.name))throw error;
+    }
     totalsLoading=false;renderPeriodTotals();
     notify(totalsError?'Zeitraum-Summen noch nicht verfügbar · Kurven werden geladen …':'Zeitraum-Summen bereit · Kurven werden geladen …');
     const selected=days.filter(day=>day<=end&&day+daySeconds>start);
@@ -696,14 +703,23 @@ async function loadArchive(){
     if(controller!==archiveRequest)return;
     el('io-last').textContent='Letzte Verlaufsabfrage bis zum Zeichnen · '+(Date.now()-ioStart)+' ms';
     lastWindow=token;notify(selected.length?'SD-Verlauf geladen · '+(end-start>7*daySeconds?'gewichtete Mittelwerte, Min/Max und Zustandswechsel':'gespeicherte Messpunkte'):'Keine SD-Tagesdaten für diesen Zeitraum vorhanden.');draw();
-  }catch(e){if(controller===archiveRequest){totalsLoading=false;totalsError=e.message;renderPeriodTotals();if(!controller.signal.aborted)notify('SD-Verlauf noch nicht vollständig · '+e.message);}}
+  }catch(e){
+    if(controller!==archiveRequest||controller.signal.aborted)return;
+    failed=true;
+    if(!summaryDone){totalsLoading=false;totalsError=reason(e);renderPeriodTotals();}
+    notify('SD-Verlauf · '+reason(e)+' · erneuter Abruf in 5 s');
+  }
   finally{
-    if(controller===archiveRequest){archiveTimer=setTimeout(loadArchive,60000);loadRoomArchive();if(!oilStarted){oilStarted=true;setTimeout(loadOilHistory,1000);}}
+    if(controller===archiveRequest){
+      archiveTimer=setTimeout(loadArchive,failed||totalsError?5000:60000);
+      if(!failed){loadRoomArchive();if(!oilStarted){oilStarted=true;setTimeout(loadOilHistory,1000);}}
+    }
   }
 }
 function scheduleArchive(){
   clearTimeout(archiveTimer);archiveRequest?.abort();archiveRequest=null;lastWindow='';
-  rangeTotals=null;totalsLoading=true;totalsError='';renderPeriodTotals();
+  if(rangeTotals?.token!==selectionToken())rangeTotals=null;
+  totalsLoading=true;totalsError='';renderPeriodTotals();
   for(const [day,value] of archive)if(value.hourly)archive.delete(day);
   periodSelect.disabled=Boolean(archiveDate.value);
   el('chart-custom').hidden=periodSelect.value!=='custom';el('archive-live').hidden=!archiveDate.value&&periodSelect.value!=='custom';
@@ -800,11 +816,12 @@ function renderPeriodTotals(){
    const result=rangeTotals?.token===selectionToken()?rangeTotals.values[address]:null;
    setValue(el(id),result&&!(result.flags&1)?Number(result.value.toFixed(digits)):null,unit);
    const daily=el(id+'-daily');
-   const mean=totalsLoading||totalsError?'':dailyCounter(result,rangeTotals,archiveDate.value,unit,digits);
+   const mean=dailyCounter(result,rangeTotals,archiveDate.value,unit,digits);
    daily.hidden=!mean;daily.textContent=mean;
    daily.classList.toggle('partial',!!result?.incomplete);
    daily.title=result?.incomplete?'Je 24 Stunden zwischen erstem und letztem Zählerstand':'Je 24 Stunden im gewählten Zeitraum';
-   el(id+'-note').textContent=totalsLoading?'Zeitraum-Summe wird ermittelt …':!result?(totalsError?'Noch nicht auswertbar · '+totalsError:'Mindestens zwei gespeicherte Zählerstände nötig'):
+   el(id+'-note').textContent=result&&(totalsError||totalsLoading)?'Letzter Stand · '+stamp(result.last)+' · '+(totalsError||'Aktualisierung läuft'):
+     totalsLoading?'Zeitraum-Summe wird ermittelt …':!result?(totalsError?totalsError+' · erneuter Abruf folgt':'Mindestens zwei gespeicherte Zählerstände nötig'):
      (result.flags&1?'Zeitliche Reihenfolge der Zählerstände prüfen · ':result.flags&2?'Unplausible Zunahme ausgelassen · ':result.resets?'Zählerabfall erkannt · positive Zunahmen · ':result.incomplete?'Teilzeitraum · ':'Zählerstände · ')+
      stamp(result.first)+' bis '+stamp(result.last);
  }
