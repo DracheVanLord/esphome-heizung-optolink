@@ -101,6 +101,9 @@ bool authStartJob(const String& password,const String& next,bool change,bool usb
 void authLogin(bool change){
     if(change ? !adminAuthorized(server) : !authOrigin(server))return;
     if(!adminConfigured){authJson(409,"{\"error\":\"Passwort zuerst lokal über USB einrichten.\"}");return;}
+    if(authJob.state.load()==2&&!authJob.usb&&millis()-authJob.started>30000){
+        authThrottle.result(false,millis());authJob.state.store(0);
+    }
     if(authJob.state.load()){authJson(409,"{\"error\":\"Passwortprüfung läuft bereits.\"}");return;}
     const uint32_t wait=authThrottle.wait(millis());
     if(wait){server.sendHeader("Retry-After",String((wait+999)/1000));authJson(429,"{\"error\":\"Zu viele Versuche. Bitte warten und erneut anmelden.\"}");return;}

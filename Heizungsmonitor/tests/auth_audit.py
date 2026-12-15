@@ -9,7 +9,7 @@ for file in src.glob('*'):
         continue
     for path in re.findall(r'\.on\("([^"]+)",\s*HTTP_POST', file.read_text(encoding='utf-8')):
         routes.add(path)
-expected = {'/api/auth/login', '/api/auth/change', '/api/auth/finish', '/api/auth/logout',
+expected = {'/api/ota/start','/api/ota/data','/api/ota/finish','/api/ota/cancel','/api/auth/login', '/api/auth/change', '/api/auth/finish', '/api/auth/logout',
             '/api/calibrate', '/api/oil-rate', '/api/codes', '/api/codes/save',
             '/api/control/preview', '/api/control/apply', '/api/schedules/read',
             '/api/schedules/preview', '/api/schedules/apply', '/api/sd/prepare',
@@ -24,4 +24,4 @@ assert 'Serial2.write' not in (src/'control_api.h').read_text(encoding='utf-8')
 assert 'Serial2.write' not in (src/'schedule_api.h').read_text(encoding='utf-8')
 assert 'prefs.clear(' not in combined
 assert 'realControlWritesEnabled = false' in combined
-print('17 POST routes inventoried; settings/SD/control session guards and USB-only recovery reviewed.')
+print('21 POST routes inventoried; settings/SD/control session guards and USB-only recovery reviewed.')

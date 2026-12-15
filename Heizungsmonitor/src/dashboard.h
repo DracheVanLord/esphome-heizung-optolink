@@ -80,6 +80,12 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <h3>Archiv exportieren</h3><div class="export-tools"><label>Format <select id="io-format"><option value="json">JSON mit Einstellungen</option><option value="csv">CSV Messwerte</option></select></label><label>Quelle <select id="io-source"><option value="">Alle</option><option>optolink</option><option>govee</option><option>ds18b20</option><option>calibration</option><option>calibration_event</option><option>system</option><option>monitor</option><option>control_sim</option><option>control_sim_before</option></select></label></div><div class="export-tools"><label for="json-period">Zeitraum</label><select id="json-period"><option value="1">Letzte 24 Stunden</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 365 Tage</option><option value="90">90 Tage</option><option value="180">180 Tage</option><option value="all">Gesamtes Archiv</option><option value="previous">Voriges Kalenderjahr (UTC)</option><option value="custom">Datum von/bis (UTC)</option></select><span id="json-dates" hidden><label>Von <input type="date" id="json-from"></label> <label>Bis einschließlich <input type="date" id="json-through"></label></span><button type="button" id="json-download">Export starten</button><button type="button" id="json-stop" hidden>Abbrechen</button></div><p id="json-status" class="section-info" role="status">Messwerte, Codierstände und beobachtete Einstellungsänderungen</p><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div></section>
 <section><div class="section-head"><div><p class="eyebrow">Konfiguration</p><h2>Öl-Schätzung</h2></div></div><form id="settings"><label for="rate">Durchsatz bei laufendem Brenner (l/h)</label><input id="rate" type="number" min="0.01" max="100" step="0.01" required value="2.50"><button>Speichern</button></form><p id="saved" class="muted" role="status">Geschätzter Verbrauch aus Brennerlaufzeit und eingestelltem Durchsatz.</p><small>Aufgezeichnete Brennerlaufzeit × Durchsatz. Der Verbrauch ist eine Schätzung. Ein geänderter Durchsatz berechnet den erfassten Zeitraum neu.</small></section></div>
 <footer><span>Heizungsmonitor · ESP32</span><span>Lokal im WLAN · Messwerte bleiben bei dir</span></footer>
+<section><details id="ota-panel"><summary>Firmware über WLAN aktualisieren</summary>
+<p id="ota-state" class="section-info" role="status">Status beim Öffnen prüfen</p>
+<p>Wähle die auf deinem Windows-PC signierte .hmota-Datei. Beim Neustart pausiert die Aufzeichnung kurz. Lass diese Seite geöffnet und den ESP am Strom.</p>
+<div class="actions"><input id="ota-file" type="file" accept=".hmota" aria-label="Signierte Firmware"><button type="button" id="ota-install">Update installieren</button></div>
+<progress id="ota-progress" style="width:100%;accent-color:var(--mint)" max="100" value="0" hidden></progress>
+</details></section>
 <section><details id="service-panel"><summary>Systemdiagnose und Fühlerkalibrierung</summary>
 <p id="system-health" class="section-info"></p><a id="boot-export" hidden>Messungen vor der Uhrzeitsynchronisation herunterladen</a><div id="system-writes"></div><div id="calibration"></div><p id="service-result" role="status"></p><ul id="system-events"></ul></details></section>
 <section><details id="code-panel"><summary>Codierungsebene 2 <span id="code-device" class="category-count">KW2</span></summary>
@@ -131,7 +137,7 @@ el('auth-show').onchange=()=>{el('auth-password').type=el('auth-next').type=el('
 el('auth-dialog').addEventListener('close',()=>{el('auth-password').value=el('auth-next').value='';});
 async function authPost(path,body={},extra={}){
  const r=await deviceFetch('/api/auth/'+path,{method:'POST',headers:{...authHeaders(),'X-Heizungsmonitor':'auth',...extra},body:new URLSearchParams(body),cache:'no-store',signal:AbortSignal.timeout(10000)});
- const d=await r.json();if(!r.ok)throw Error(d.error||'Anmeldung fehlgeschlagen.');return {status:r.status,data:d};
+ const d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||'Anmeldung fehlgeschlagen.'),{status:r.status});return {status:r.status,data:d};
 }
 el('auth-form').onsubmit=async event=>{
  event.preventDefault();const button=el('auth-submit');button.disabled=true;
@@ -139,14 +145,95 @@ el('auth-form').onsubmit=async event=>{
   el('auth-message').textContent='Passwort wird geprüft …';
   const start=await authPost(authChanging?'change':'login',{password:el('auth-password').value,next_password:authChanging?el('auth-next').value:''});
   el('auth-password').value=el('auth-next').value='';
-  let result;const until=Date.now()+120000;
-  do{await new Promise(resolve=>setTimeout(resolve,500));result=await authPost('finish',{}, {'X-Auth-Attempt':start.data.attempt});}while(result.status===202 && Date.now()<until);
+  let result={status:202};const began=Date.now();
+  while(result.status===202 && Date.now()-began<120000){
+    await new Promise(resolve=>setTimeout(resolve,850));
+    el('auth-message').textContent='Passwortprüfung · '+Math.round((Date.now()-began)/1000)+' s';
+    try{result=await authPost('finish',{poll:'1'},{'X-Auth-Attempt':start.data.attempt});}
+    catch(e){
+      if(e.status && e.status!==404)throw e;
+      el('auth-message').textContent='Verbindung unterbrochen · prüfe Sitzung …';
+      try{
+        const r=await deviceFetch('/api/auth/status',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+        const state=await r.json();
+        if(state.authenticated&&state.csrf&&state.csrf!==authState.csrf){result={status:200,data:state};break;}
+      }catch{}
+      if(e.status===404)throw Error('Anmeldevorgang abgelaufen. Bitte erneut anmelden.');
+    }
+  }
   if(result.status!==200)throw Error('Passwortprüfung dauert zu lange. Bitte erneut versuchen.');
   authState={...authState,...result.data,configured:true};renderAuth();el('auth-dialog').close();
  }catch(e){el('auth-message').textContent=e.message;}finally{button.disabled=false;el('auth-password').value=el('auth-next').value='';}
 };
 el('auth-logout').onclick=async()=>{try{await authPost('logout');authState={authenticated:false,configured:true};renderAuth();}catch(e){el('auth-status').textContent=e.message;}};
 refreshAuth();setInterval(refreshAuth,60000);
+async function otaRequest(path,body,extra={}){
+  const options={cache:'no-store',signal:AbortSignal.timeout(25000)};
+  if(body!==undefined)Object.assign(options,{method:'POST',body,headers:{'X-Heizungsmonitor':'ota',...authHeaders(),...extra}});
+  const r=await deviceFetch('/api/ota/'+path,options),data=await r.json();
+  if(!r.ok)throw Object.assign(Error(data.error||'Update abgelehnt'),{status:r.status});
+  return data;
+}
+const otaInfo=el('ota-state'),otaInstall=el('ota-install'),otaBar=el('ota-progress');
+el('ota-panel').ontoggle=async event=>{
+  if(!event.target.open||otaInstall.disabled)return;
+  try{
+    const s=await otaRequest('status');
+    otaInfo.textContent='Version '+s.version+' · '+s.slot+' · '+(s.pending?'Startprüfung läuft':s.ready?'Bereit für signierte Updates':'USB-Einrichtung erforderlich');
+  }catch{otaInfo.textContent='ESP aktuell nicht erreichbar';}
+};
+otaInstall.onclick=async()=>{
+  if(otaInstall.disabled)return;
+  if(!authState.authenticated){openAuth();return;}
+  const file=el('ota-file').files[0];
+  if(!file||file.size<65536+584||file.size>0x1e0000+584){otaInfo.textContent='Bitte eine passende .hmota-Datei auswählen.';return;}
+  const header=await file.slice(0,584).text();
+  if(!/^HMOTA01\n[a-f0-9]{576}$/.test(header)){otaInfo.textContent='Ungültiges Updatepaket.';return;}
+  if(!confirm('Signierte Firmware installieren und den Heizungsmonitor neu starten?'))return;
+  otaInstall.disabled=true;otaBar.hidden=false;otaBar.value=0;
+  let started=false,finishing=false;
+  try{
+    const old=await otaRequest('status');
+    if(!old.ready||old.pending)throw Error('Der Monitor ist noch nicht bereit.');
+    const size=file.size-584,meta=new URLSearchParams({size,hash:header.slice(8,72),sig:header.slice(72)});
+    otaInfo.textContent='Prüfe Signatur …';
+    let {offset}=await otaRequest('start',meta);started=true;
+    let stalls=0;
+    while(offset<size){
+      const end=Math.min(size,offset+45952);
+      let next;
+      try{
+        next=(await otaRequest('data',file.slice(584+offset,584+end,'application/octet-stream'),{'X-OTA-Offset':String(offset)})).offset;
+      }catch(e){
+        if(e.status&&e.status!==409)throw e;
+        otaInfo.textContent='Verbindung unterbrochen · prüfe Fortschritt …';
+        await new Promise(resolve=>setTimeout(resolve,1500));
+        next=(await otaRequest('start',meta)).offset;
+      }
+      if(!Number.isInteger(next)||next<offset||next>end||(next===offset&&++stalls>3))throw Error('Übertragung stockt. Bitte erneut starten.');
+      if(next>offset)stalls=0;
+      offset=next;otaBar.value=Math.floor(100*offset/size);
+      otaInfo.textContent='Firmware übertragen · '+otaBar.value+' %';
+    }
+    finishing=true;
+    try{await otaRequest('finish',new URLSearchParams({install:1}));}catch(e){if(e.status)throw e;}
+    otaInfo.textContent='Neustart und Funktionsprüfung · bitte warten …';
+    const until=Date.now()+180000;
+    while(Date.now()<until){
+      await new Promise(resolve=>setTimeout(resolve,3500));
+      let state;try{state=await otaRequest('status');}catch{continue;}
+      if(state.slot!==old.slot&&!state.pending){
+        otaInfo.textContent='Version '+state.version+' gestartet · Seite wird neu geladen';
+        setTimeout(()=>location.reload(),1500);return;
+      }
+    }
+    throw Error('Neustart nicht bestätigt. Bitte aktive Version prüfen.');
+  }catch(e){
+    if(started&&!finishing)await otaRequest('cancel',new URLSearchParams({cancel:1})).catch(()=>{});
+    otaInfo.textContent='Update · '+e.message;
+    if(e.status===401)refreshAuth();
+  }finally{otaInstall.disabled=false;}
+};
 function restoreDisclosure(details,id,initial=false){
  details.id ||= id;
  try{const v=localStorage.getItem('panel:'+details.id);details.open=v===null?initial:v==='true';}catch{details.open=initial;}

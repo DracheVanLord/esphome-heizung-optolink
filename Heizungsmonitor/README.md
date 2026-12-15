@@ -44,7 +44,7 @@ Die Secrets-Datei und der Build-Ordner stehen in `.gitignore`. Halte beide lokal
 
 ## Betrieb und Erweiterung
 
-- Der lesende HTTP-Zugriff ist im privaten Netz ohne Anmeldung verfügbar. Ab Entwicklungsversion 2.4 benötigen sämtliche administrativen POST-Anfragen eine Anmeldung mit Sitzung und CSRF-Schutz; ein manueller Besitzer-Schlüssel wird nicht mehr verwendet. Richte keine Portweiterleitung ein. Firmware-Updates laufen in dieser Fassung per USB.
+- Lesender Zugriff bleibt im privaten Netz frei. Administrative Anfragen brauchen eine Anmeldung mit Sitzung und CSRF-Schutz. Richte keine Portweiterleitung ein. Ab 2.7.0 unterstützt der Monitor nach einmaliger Einrichtung [signierte WLAN-Updates](OTA.md).
 - `/api/room/history` liefert den gespeicherten Govee-Verlauf, `/api/hardware/history` die erfassten Hardware-Messpunkte und `/api/status` den Live-Gerätestatus.
 - Die Datenpunktliste folgt dem [KW2-Referenzprojekt](https://github.com/Sparxx947/esphome-heizung-optolink#6-firmware). Die Optolink-Adressen dienen als Referenz. Für nicht verfügbare Werte zeigt das Dashboard einen Platzhalter.
 - Der geschätzte Ölverbrauch ergibt sich aus der Differenz der aufgezeichneten echten Brennerstunden und dem konfigurierten Durchsatz.
@@ -68,6 +68,6 @@ Temperaturen teilen sich eine Grad-Celsius-Skala. Bei mehreren Einheiten wird pr
 
 Ein Push auf `main` mit Änderungen in diesem Ordner startet den Workflow **ESP32 Dashboard Firmware**. Der Workflow lässt sich auch manuell im Actions-Tab starten. Das Artefakt des neuesten erfolgreichen Laufs enthält `esp32-dashboard-full.bin` für Flash-Adresse `0x0`, `firmware.bin` für die App-Partition bei `0x10000` und SHA-256-Prüfsummen.
 
-Der öffentliche Build verwendet die leere WLAN-Vorlage. Für Betrieb im eigenen WLAN lokal mit der ignorierten `include/wifi_secrets.h` neu bauen und per USB flashen. Die Pipeline installiert keine Firmware auf dem Gerät.
+Der öffentliche Build verwendet die leere WLAN-Vorlage. Nach der [USB-Einrichtung](OTA.md) liest er das lokale WLAN-Profil aus dem NVS des Geräts. Die Pipeline installiert keine Firmware auf dem Gerät.
 
-Für ein Update eines bereits eingerichteten ESP bei unverändertem Board und Partitionslayout die App-Datei `firmware.bin` bei `0x10000` oder den normalen PlatformIO-Upload verwenden. Das vollständige Image bei `0x0` ist für eine passende Erstinstallation bestimmt und kann auch den Bereich gespeicherter Einstellungen überschreiben. Vor Änderungen am Partitionslayout Daten und Einstellungen sichern. Der hier durchgeführte Abschluss-Upload hat ausschließlich die App-Partition aktualisiert.
+Nach dem ersten OTA-Update kann auch die zweite App-Partition aktiv sein. Vor einer USB-Reparatur die aktive Partition prüfen und ein Backup anlegen. Ein vollständiges Image bei `0x0` kann gespeicherte Einstellungen überschreiben.

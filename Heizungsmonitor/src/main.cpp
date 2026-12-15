@@ -263,6 +263,7 @@ void sendRoom() {
 
 #include "network_probe.h"
 #include "auth.h"
+#include "ota_local.h"
 #include "operations.h"
 #include "control_api.h"
 #include "schedule_api.h"
@@ -271,7 +272,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.6.7");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.7.0");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -283,7 +284,9 @@ void setup() {
     bootCount=prefs.getUInt("boots",0)+1; prefs.putUInt("boots",bootCount);
     offsets[0]=prefs.getInt("offset4",0); offsets[1]=prefs.getInt("offset27",0);
     oilRateHundredths=prefs.getInt("oil_lph100",0);
+    hmota::init();
     authBegin();
+    hmota::routes();
     registerAuthRoutes();
     registerOperations();
     registerControlRoutes();
@@ -360,10 +363,10 @@ void setup() {
     WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info){wifiLastReason=info.wifi_sta_disconnected.reason;++wifiLosses;wifiSocketReset=true;}, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     WiFi.setAutoReconnect(true);
     WiFi.setHostname("heizungsmonitor");
-    if (WIFI_SSID[0]) WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    if (localWifi.ssid[0]) WiFi.begin(localWifi.ssid, localWifi.pass);
     lastAttempt = millis();
     configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
-    Serial.println(WIFI_SSID[0] ? "WLAN-Verbindung gestartet." : "Offlinebetrieb ohne WLAN-Zugangsdaten.");
+    Serial.println(localWifi.ssid[0] ? "WLAN-Verbindung gestartet." : "Offlinebetrieb ohne WLAN-Zugangsdaten.");
     Serial.printf("Freier Heap nach Hardware-Start: %u Bytes\n", ESP.getFreeHeap());
     lastRoomEpoch=latestRoomTime();
     pendingStartupSdProbe=expectSdCard && !sdReady;
@@ -385,12 +388,13 @@ void setup() {
 
 void loop() {
     authTick();
+    hmota::tick();
     tickStationAnnouncement();
     tickGatewayProbe();
     tickTcpSnapshot();
     if(packing)packTick();else csvTransfer.tick();
     archive_view::tick();
-    prepareYesterday();
+    if(!hmota::active)prepareYesterday();
     const uint32_t loopAt = millis();
     if (lastLoopAt) maxLoopPauseMs = std::max(maxLoopPauseMs, uint32_t(loopAt - lastLoopAt));
     lastLoopAt = loopAt;
@@ -408,7 +412,7 @@ void loop() {
     RoomPoint point;
     if(xQueueReceive(roomUpdates,&point,0)==pdTRUE) addRoomPoint(point);
     collectHardwareHistory();
-    if (WIFI_SSID[0]) {
+    if (localWifi.ssid[0]) {
         static bool reconnectWaiting=false;
         static uint32_t reconnectAt=0;
         static unsigned retries=0;
@@ -434,7 +438,7 @@ void loop() {
             WiFi.mode(WIFI_STA);
             WiFi.setScanMethod(WIFI_FAST_SCAN);
             WiFi.setHostname("heizungsmonitor");
-            WiFi.begin(WIFI_SSID,WIFI_PASSWORD);WiFi.setAutoReconnect(true);
+            WiFi.begin(localWifi.ssid,localWifi.pass);WiFi.setAutoReconnect(true);
             lastAttempt=millis();reconnectWaiting=false;Serial.println("HM-NET RECONNECT STARTED");
         }
         // Use the SDK reconnect path; no proactive AP handover by RSSI.
