@@ -540,14 +540,22 @@ async function readyDay(day,controller,notify=()=>{}){
   const cached=metaCache.get(day),known=inventoryVersions.get(day);
   if(day+2*daySeconds<=Date.now()/1000&&known&&cached?.bytes===known.bytes&&cached.bootHash===known.boot)return cached;
   const began=Date.now();
+  let busyRetries=0;
   for(;;){
-    const {data,status}=await readView('/api/archive/meta?day='+day,controller);
+    let reply;
+    try{reply=await readView('/api/archive/meta?day='+day,controller);}
+    catch(error){
+      controller.signal.throwIfAborted();
+      if(error.status!==503||!error.message.includes('aufbereitet')||++busyRetries>2)throw error;
+      reply={status:202,data:{}};
+    }
+    const {data,status}=reply;
     if(status!==202){metaCache.set(day,data);if(metaCache.size>1000)metaCache.delete(metaCache.keys().next().value);return data;}
     notify(data.bytes?'Historische Daten werden einmalig vorbereitet · '+Math.min(99,Math.floor(data.read/data.bytes*100))+' %':'Historische Daten werden vorbereitet …');
     if(Date.now()-began>180000)throw Error('Aufbereitung dauert zu lange; bitte später erneut versuchen.');
     await new Promise((resolve,reject)=>{
       const stop=()=>{clearTimeout(timer);reject(new DOMException('Abgebrochen','AbortError'));};
-      const timer=setTimeout(()=>{controller.signal.removeEventListener('abort',stop);resolve();},750);
+      const timer=setTimeout(()=>{controller.signal.removeEventListener('abort',stop);resolve();},data.bytes>262144||busyRetries?3000:1000);
       controller.signal.addEventListener('abort',stop,{once:true});
       if(controller.signal.aborted)stop();
     });

@@ -125,12 +125,18 @@ bool valid(const Header& h,File& file,uint32_t day){return h.signature==magic&&h
 // Do not discard a partially built day when a TCP buffer or writer briefly
 // consumes the reserve. Wait outside diskLock. No new allocation while waiting.
 bool indexBudget(){
-    if(archiveMemoryAvailable())return true;
+    // The stack and scratch are already allocated. The row loop uses fixed
+    // buffers and does not need another 4 KiB contiguous allocation.
+    const auto canContinue=[](){
+        return heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)>=10240 &&
+               heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)>=1536;
+    };
+    if(canContinue())return true;
     ++io.retries;
-    for(unsigned tries=0;tries<120;++tries){
+    for(unsigned tries=0;tries<600;++tries){
         if(!sdReady||sdMaintenance)return false;
         vTaskDelay(pdMS_TO_TICKS(25));
-        if(archiveMemoryAvailable())return true;
+        if(canContinue())return true;
     }
     return false;
 }
@@ -324,7 +330,7 @@ void tick(){
     // Keep room for packet buffers while the worker stack is active.
     // If memory is busy, leave the queued job intact and retry in the loop;
     // the small status/measurement routes stay available.
-    if(heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<(manifestOnly?32768:36864)||
+    if(heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<(manifestOnly?32768:31744)||
        heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<stack+512)return;
     bool expected=false;if(!workerRunning.compare_exchange_strong(expected,true))return;
     if(xTaskCreate(worker,"sd-view",stack,manifestOnly?reinterpret_cast<void*>(1):nullptr,0,nullptr)!=pdPASS)workerRunning=false;

@@ -151,6 +151,17 @@ const readyDay=vm.runInNewContext(slice('async function readyDay(','function mer
 assert.equal(await readyDay(day,new AbortController()),meta);assert.equal(metaReads,0);
 metaContext.inventoryVersions.set(day,{bytes:101,boot:1});
 assert.equal((await readyDay(day,new AbortController())).bytes,101);assert.equal(metaReads,1);
+let attempts=0;
+const transientMeta=vm.runInNewContext(slice('async function readyDay(','function mergeCounter(')+'readyDay;',{
+  daySeconds:86400,Date,Map,metaCache:new Map(),inventoryVersions:new Map(),DOMException,
+  setTimeout:fn=>queueMicrotask(fn),clearTimeout,
+  readView:async()=>{
+    if(++attempts<3)throw Object.assign(Error('Tagesdaten konnten noch nicht aufbereitet werden'),{status:503});
+    return {status:200,data:meta};
+  }
+});
+assert.equal(await transientMeta(day,new AbortController()),meta);
+assert.equal(attempts,3);
 
 const historical=new Map([[0,{hourly:true,series:new Map([['0x3906',new Map([
   ['hour',{t:120,v:0,from:60,count:20,min:0,max:1,raw:false,edges:[[60,0],[120,0]]}],

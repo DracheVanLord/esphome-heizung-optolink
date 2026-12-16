@@ -140,7 +140,7 @@ void tickGatewayProbe(bool updating){
         if(now<12000||!uint32_t(WiFi.gatewayIP())||sdExporting||sdMaintenance||
            usbReconnectRequested||
            (lastRecovery&&now-lastRecovery<120000))return;
-        if(!suspect&&!failed&&lastAuto&&now-lastAuto<20000)return;
+        if(!suspect&&!failed&&(archiveIndexBusy||(lastAuto&&now-lastAuto<20000)))return;
         if(followUp && verifiedGateway==WiFi.gatewayIP())suspect=true;
         if(lastAuto&&now-lastAuto<5000)return;
         automatic=true;lastAuto=now;
