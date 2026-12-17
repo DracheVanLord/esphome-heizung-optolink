@@ -71,3 +71,16 @@ public:
     bool set(uint32_t key,uint32_t value){auto* target=ensure(key);if(!target)return false;*target=value;return true;}
     void swap(ArchiveMap& other)noexcept{entries.swap(other.entries);}
 };
+
+// Directory snapshots may predate midnight. Refresh the files that can still
+// grow before publishing the day list. Only existing files create entries.
+template<class FileSize> bool refreshRecentArchiveDays(ArchiveMap& days,uint32_t now,FileSize fileSize){
+    if(now<1704067200u)return true;
+    const uint32_t today=now/86400u*86400u;
+    for(unsigned offset=0;offset<3;++offset){
+        const uint32_t day=today-offset*86400u;
+        uint32_t bytes=0;
+        if(fileSize(day,bytes)&&!days.set(day,bytes))return false;
+    }
+    return true;
+}

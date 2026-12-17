@@ -36,6 +36,16 @@ bool archiveMemoryAvailable(){
     return heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)>=16384&&
         heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)>=4096;
 }
+String sourcePath(uint32_t day);
+bool refreshRecentDays(ArchiveMap& dates){
+    DiskGuard guard;
+    return refreshRecentArchiveDays(dates,time(nullptr),[](uint32_t day,uint32_t& bytes){
+        const String path=sourcePath(day);
+        auto source=ioOpen(path,FILE_READ);
+        if(!source)return false;
+        bytes=source.size();source.close();return true;
+    });
+}
 bool scanBoots(){
     LogDirectory directory;ArchiveList<BootSource> found;ArchiveMap hashes,dates;
     {DiskGuard guard;if(!sdReady||sdMaintenance)return false;archiveIndexBusy=true;archiveManifestDirty=false;}
@@ -73,7 +83,8 @@ bool scanBoots(){
     }
     if(directory.failed)return false;
     for(const auto& entry:hashes)if(!dates.count(entry.first)&&!dates.set(entry.first,0))return false;
-    {DiskGuard guard;boots.swap(found);bootHashes.swap(hashes);daySizes.swap(dates);manifestReady=true;finish.complete=true;}
+    {DiskGuard guard;if(!refreshRecentDays(dates))return false;
+        boots.swap(found);bootHashes.swap(hashes);daySizes.swap(dates);manifestReady=true;finish.complete=true;}
     return true;
 }
 
@@ -519,6 +530,13 @@ void bins(){uint32_t day,from,until;Header h;CacheReader reader;File f;if(!range
 void days(){
     if(!manifestReady){server.send(202,"application/json","{\"preparing\":true}");return;}
     {DiskGuard guard;if(!sdReady||sdMaintenance){server.send(503,"text/plain","SD nicht bereit");return;}}
+    {
+        DiskGuard guard;
+        if(!refreshRecentDays(daySizes)){
+            archiveManifestDirty=true;
+            server.send(503,"text/plain","Tagesliste konnte noch nicht aktualisiert werden");return;
+        }
+    }
     JsonStream json;json.add("[");bool comma=false;uint32_t cursor=0;
     for(;;){uint32_t day,bytes,boot;
         {DiskGuard guard;auto entry=daySizes.upper_bound(cursor);if(entry==daySizes.end())break;day=entry->first;bytes=entry->second;boot=bootHash(day);}

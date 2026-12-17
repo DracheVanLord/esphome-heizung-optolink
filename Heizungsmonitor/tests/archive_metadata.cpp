@@ -5,6 +5,30 @@
 static int remaining=-1;
 bool allow(){if(remaining<0)return true;if(!remaining)return false;--remaining;return true;}
 int main(){
+    {
+        const uint32_t today=1797465600u;
+        ArchiveMap stale;
+        assert(stale.set(today-86400,1634));
+        assert(stale.set(today-5*86400,12345));
+        unsigned calls=0;
+        auto currentFiles=[&](uint32_t day,uint32_t& bytes){
+            ++calls;
+            if(day==today){bytes=1100000;return true;}
+            if(day==today-86400){bytes=1600000;return true;}
+            return false;
+        };
+        assert(refreshRecentArchiveDays(stale,today+12*3600,currentFiles));
+        assert(calls==3&&stale.size()==3);
+        assert(stale.find(today)->second==1100000);
+        assert(stale.find(today-86400)->second==1600000);
+        assert(stale.find(today-5*86400)->second==12345);
+        assert(!stale.count(today-2*86400));
+        calls=0;
+        assert(refreshRecentArchiveDays(stale,0,currentFiles)&&calls==0);
+        ArchiveMap failed(allow);remaining=0;
+        assert(!refreshRecentArchiveDays(failed,today,currentFiles));
+        assert(failed.size()==0);remaining=-1;
+    }
     ArchiveList<uint32_t> list(allow);
     for(unsigned i=0;i<150;++i)assert(list.push_back(i));
     unsigned n=0;for(auto value:list)assert(value==n++);assert(n==150);

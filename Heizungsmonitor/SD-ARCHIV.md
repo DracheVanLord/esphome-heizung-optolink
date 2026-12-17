@@ -70,3 +70,9 @@ Die Ölkurve zeigt den jüngsten Abschnitt ab einem fallenden Zählerstand. Die 
 
 
 In der Jahresansicht ist jedes Temperaturfenster ein Berliner Kalendertag. Der Tagesmittelwert verwendet alle vorhandenen Messungen des Tages. Bereits stündlich zusammengefasste Daten werden dabei nach ihrer ursprünglichen Messanzahl gewichtet. Tage mit Messlücken erhalten einen gemeinsamen Tagesmittelwert und einen Lückenhinweis im Hover. Fehlt ein ganzer Tag, wird dafür kein Messwert erzeugt. Der Hover nennt das Datum einschließlich Jahr und die einbezogene Messanzahl. Zähler und Zustände behalten den letzten vorhandenen Stand des Tages.
+
+## Aktualisierung über Mitternacht ab Version 2.7.5
+
+Die Tagesliste prüft vor jeder Antwort die vorhandenen CSV-Dateien des aktuellen UTC-Tages und der beiden vorherigen Tage direkt auf der SD-Karte. Dabei werden neue Tage und gewachsene Dateigrößen übernommen. Auch beim Abschluss eines Verzeichnisscans wird dieser Abgleich durchgeführt. So bleiben neue Messungen nach Mitternacht im Verlauf sichtbar, während der ESP ohne Neustart weiterläuft. Die Prüfung liest nur die Dateigrößen. Fehlende Dateien werden nicht als vorhandene Messdaten ausgegeben.
+
+Am 17.12.2026 enthielt die vom Gerät gelieferte Tagesliste den 17. Dezember nicht, obwohl dessen Messdaten direkt lesbar waren. Der Website-Ladeweg las mit dieser Liste nur die erste lokale Stunde des Tages. Mit einer im Test ergänzten Tagesliste las derselbe Code 906 Kesseltemperaturen seit Mitternacht bis 16:13 Uhr, mit höchstens 171 Sekunden Abstand. Govee und der zweite Kabelfühler waren ebenfalls lesbar. Das belegt einen Fehler bei der Auswahl der Archivtage. Ein Test für veraltete Tageslisten, neue Tage, Dateiwachstum und fehlgeschlagene Speicherreservierung ist in `tests/archive_metadata.cpp` enthalten.
