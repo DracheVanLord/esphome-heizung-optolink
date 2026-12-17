@@ -124,8 +124,10 @@ int main() {
     auto m2=request(0);
     receive(m2,{0x20,0x98,0,2});
     unsigned skipped=0;
-    for(auto& metric:heatingMetrics)if(unusedA1(metric.address)){
-        metric.attempted=false;
+    for(auto& metric:heatingMetrics){
+        metric.attemptedAt=fakeMillis;
+        metric.attempted=!unusedA1(metric.address);
+        if(metric.attempted)continue;
         ++skipped;
     }
     assert(skipped==7);
