@@ -5,6 +5,7 @@
 #include <cerrno>
 #include "network_write.h"
 #include "bounded_text.h"
+#include "fixed_routes.h"
 
 // HTTP diagnostics and WebSocket publication run sequentially on loopTask.
 // Neither needs a fresh multi-kilobyte heap allocation for every update.
@@ -61,6 +62,21 @@ size_t boundedTcpWrite(WiFiClient& client, const uint8_t* data, size_t length,
 class BoundedWebServer : public WebServer {
 public:
     using WebServer::WebServer;
+    // WebServer takes ownership of handlers registered with addHandler.
+    template<size_t N>
+    void on(const char (&path)[N], HTTPMethod method, FixedRoutes::Callback callback) {
+        if (!fixed) {
+            fixed = new FixedRoutes;
+            addHandler(fixed);
+        }
+        if (!fixed->append(path,method,callback)) WebServer::on(path,method,callback);
+    }
+    void on(const Uri& path, HTTPMethod method, THandlerFunction callback, THandlerFunction upload) {
+        WebServer::on(path, method, callback, upload);
+    }
+private:
+    FixedRoutes* fixed = nullptr;
+public:
     void handleClient() override {
         // Accept before the base parser so even a newly accepted connection
         // gets a millisecond Stream timeout. WiFiClient::setTimeout uses

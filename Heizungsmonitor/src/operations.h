@@ -135,26 +135,31 @@ String probeJson(const ProbeReading& p) {
         ",\"offset\":"+String(p.offsetTenths/10.0,1)+"}";
 }
 void systemReport() {
-    String j; j.reserve(1800);
+    BoundedText j(dashboardJsonBuffer,sizeof dashboardJsonBuffer);
+    auto add=[&](const String& part){j.append(part.c_str(),part.length());};
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
-    j=String("{\"version\":\"2.7.6\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
-      ",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load()+
-      ",\"rssi\":"+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel()+
-      ",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
-      ",\"largestHeapBlock\":"+ESP.getMaxAllocHeap()+",\"sd\":"+(sdReady?"true":"false")+
-      ",\"clock\":"+(now>=earliestValidTime?"true":"false")+",\"collectorAgeMs\":"+(millis()-collectorBeat.load())+
-      ",\"writerAgeMs\":"+(millis()-writerBeat.load())+",\"queue\":"+uxQueueMessagesWaiting(csvQueue)+
-      ",\"lastKW\":"+nullable(epochAt(heating.lastResponse))+",\"kwOk\":"+heating.responses+
-      ",\"kwErrors\":"+(heating.timeouts+heating.rejected);
-    j+=",\"totalMiB\":"+nullable(sdReady?totalMiB.load():0)+",\"freeMiB\":"+(sdReady&&totalMiB?String(freeMiB.load()):String("null"));
+    const auto freeBytes=ESP.getFreeHeap(), minimum=ESP.getMinFreeHeap(), largest=ESP.getMaxAllocHeap();
+    add(String("{\"version\":\"2.7.7\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason());
+    add(",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load());
+    add(String(",\"rssi\":")+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel());
+    add(String(",\"heap\":")+freeBytes+",\"minHeap\":"+minimum+",\"largestHeapBlock\":"+largest);
+    j+=sdReady?",\"sd\":true":",\"sd\":false";
+    j+=now>=earliestValidTime?",\"clock\":true":",\"clock\":false";
+    add(String(",\"collectorAgeMs\":")+(millis()-collectorBeat.load())+
+      ",\"writerAgeMs\":"+(millis()-writerBeat.load())+",\"queue\":"+uxQueueMessagesWaiting(csvQueue));
+    add(",\"lastKW\":"+nullable(epochAt(heating.lastResponse))+",\"kwOk\":"+heating.responses+
+      ",\"kwErrors\":"+(heating.timeouts+heating.rejected));
+    add(",\"totalMiB\":"+nullable(sdReady?totalMiB.load():0)+",\"freeMiB\":"+(sdReady&&totalMiB?String(freeMiB.load()):String("null")));
     auto room=govee.latest();
-    j+=",\"lastGovee\":"+nullable(room.received && now>=earliestValidTime? now-(esp_timer_get_time()-room.received)/1000000:0);
+    add(",\"lastGovee\":"+nullable(room.received && now>=earliestValidTime? now-(esp_timer_get_time()-room.received)/1000000:0));
     j+=",\"writes\":[";
-    for(unsigned i=0;i<4;++i){auto& w=writes[i];if(i)j+=',';j+="["+String(w.ok.load())+","+w.failed.load()+","+w.dropped.load()+","+nullable(w.last.load())+"]";}
-    j+="],\"probes\":["+probeJson(probe1)+","+probeJson(probe2)+"],\"events\":[";
+    for(unsigned i=0;i<4;++i){auto& w=writes[i];if(i)j+=',';add("["+String(w.ok.load())+","+w.failed.load()+","+w.dropped.load()+","+nullable(w.last.load())+"]");}
+    add("],\"probes\":["+probeJson(probe1)+","+probeJson(probe2)+"],\"events\":[");
     unsigned seq=prefs.getUInt("eventseq",0);
-    for(unsigned i=0;i<8 && i<seq;++i){char k[12];snprintf(k,sizeof(k),"event%u",(seq-1-i)%8);if(i)j+=',';j+='"';j+=prefs.getString(k);j+='"';}
-    j+="]}";server.send(200,"application/json",j);
+    for(unsigned i=0;i<8 && i<seq;++i){char k[12];snprintf(k,sizeof(k),"event%u",(seq-1-i)%8);if(i)j+=',';j+='"';add(prefs.getString(k));j+='"';}
+    j+="]}";
+    if(!j.length()){server.send(503,"text/plain","Status zu gross");return;}
+    sendBuffer(server,"application/json",j.c_str(),j.length());
 }
 void calibration() {
     if(!localPost())return;
@@ -167,10 +172,13 @@ void calibration() {
     logCsv(stamp>=earliestValidTime?stamp:0,"calibration_event",pin=="4"?"probe_gpio4_offset":"probe_gpio27_offset",n/10.0,"K","",millis());
     server.send(200,"application/json","{}");
 }
-static HeatingReader::CodeSample codeView[codingCount];
-String codingJson() {
+// Only loopTask serializes this snapshot. No websocket/diagnostic send runs
+// during serialization. Copy bytes to avoid alignment and aliasing assumptions.
+String codingJson(bool* hasValues=nullptr) {
+    static_assert(sizeof uartReader.codes <= sizeof dashboardJsonBuffer);
+    if(hasValues)*hasValues=false;
     xSemaphoreTake(readingsLock,portMAX_DELAY);
-    memcpy(codeView,uartReader.codes,sizeof codeView);
+    memcpy(dashboardJsonBuffer,uartReader.codes,sizeof uartReader.codes);
     bool active=uartReader.scanActive(); unsigned revision=uartReader.revision;
     const unsigned device=uartReader.device, mask=uartReader.profileMask, position=uartReader.scanPosition();
     const char* state=uartReader.scanState;
@@ -181,8 +189,11 @@ String codingJson() {
       "\",\"position\":"+position+",\"supported\":[";
     for(int i=0;i<codingCount;++i){if(i)j+=',';j+=(!unusedA1(codingRegisters[i].address) && (codingRegisters[i].profiles&mask))?"true":"false";}
     j+="],\"values\":[";
-    for(int i=0;i<codingCount;++i){if(i)j+=',';auto c=codeView[i];j+="["+String(c.at?String(c.value):"null")+","+nullable(epochAt(c.at))+"]";}
-    return j+"]}";
+    for(int i=0;i<codingCount;++i){if(i)j+=',';HeatingReader::CodeSample c;
+        memcpy(&c,dashboardJsonBuffer+i*sizeof c,sizeof c);
+        if(hasValues && c.at)*hasValues=true;
+        j+="["+String(c.at?String(c.value):"null")+","+nullable(epochAt(c.at))+"]";}
+    j+="]}";return j;
 }
 void previousCodes() {
     File snapshot;
@@ -230,7 +241,7 @@ void archiveInventory(){
     const String arg=server.arg("skip");
     const long skip=arg.toInt();
     if(skip<0 || String(skip)!=arg){server.send(400,"text/plain","Position ungueltig");return;}
-    String json="{\"version\":\"2.7.6\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
+    String json="{\"version\":\"2.7.7\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
     {
         LogDirectory dir;
         if(!sdReady || sdMaintenance||!dir.open()){server.send(503,"text/plain","SD nicht bereit");return;}
@@ -314,7 +325,7 @@ void registerOperations() {
     server.on("/api/sd/room-backup",HTTP_GET,archivedRoom);
     server.on("/api/codes/save",HTTP_POST,[]{
         if(!localPost())return;
-        String data=codingJson();bool valid=false;for(auto c:codeView)valid|=c.at!=0;
+        bool valid=false;String data=codingJson(&valid);
         auto t=time(nullptr);
         if(!valid || data.indexOf("\"active\":true")>=0 || t<earliestValidTime){server.send(409,"text/plain","Kein abgeschlossener Stand mit Messwerten und Uhrzeit");return;}
         DiskGuard guard;

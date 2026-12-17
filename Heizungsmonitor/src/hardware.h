@@ -1,4 +1,5 @@
 #pragma once
+#include <esp_attr.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include <SD.h>
@@ -81,7 +82,9 @@ struct HardwarePoint {
 };
 
 constexpr size_t hardwareHistoryCapacity = 512;
-HardwarePoint hardwareHistory[hardwareHistoryCapacity];
+// This target maps .rtc_noinit to RTC slow RAM. Only entries written since
+// this boot are valid: keep both ring indices and counts in ordinary BSS.
+RTC_NOINIT_ATTR HardwarePoint hardwareHistory[hardwareHistoryCapacity];
 size_t hardwareHistoryCount = 0, hardwareHistoryNext = 0;
 uint32_t hardwareSequence = 0;
 uint32_t hardwareRecorded[heatingMetricCount + 2]{};

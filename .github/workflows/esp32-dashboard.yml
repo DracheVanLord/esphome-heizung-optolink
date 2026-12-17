@@ -57,6 +57,8 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I tests/stubs -I include -I src tests/schedule_reader.cpp -o /tmp/schedule-reader-test
           /tmp/schedule-reader-test
           python tests/auth_audit.py
+          g++ -std=c++17 -Wall -Wextra -Werror -I src tests/fixed_routes.cpp -o /tmp/fixed-routes
+          /tmp/fixed-routes
           node tests/dashboard.mjs
           node tests/dashboard_startup.mjs
           node tests/dashboard_loader.mjs

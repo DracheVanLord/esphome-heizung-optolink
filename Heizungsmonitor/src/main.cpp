@@ -67,7 +67,8 @@ struct RoomPoint {
 
 // Older rows are streamed from the existing LittleFS segments on request.
 constexpr size_t roomCapacity=128;
-RoomPoint roomHistory[roomCapacity]{};
+RTC_NOINIT_ATTR RoomPoint roomHistory[roomCapacity];
+static_assert(sizeof(roomHistory)+sizeof(hardwareHistory)==7168, "Check RTC history budget");
 SemaphoreHandle_t roomFilesLock;
 uint32_t segmentGeneration[2]{};
 size_t roomNext = 0, roomCount = 0;
@@ -273,7 +274,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.7.6");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.7.7");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
