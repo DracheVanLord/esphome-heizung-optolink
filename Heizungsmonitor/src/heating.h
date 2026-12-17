@@ -68,6 +68,12 @@ struct HeatingStatus {
     int lastRejectedMetric = -1;
 
 };
+// Installed KW2 scheme 00:4 (M2 + DHW). Preserve all historical SD slot numbers.
+constexpr unsigned firstScheduleGroup = 1; // M2, DHW, circulation
+constexpr bool unusedA1(uint16_t address) {
+    return address == 0x2906 || (address & 0xff00) == 0x2300 || (address & 0xff00) == 0x2700;
+}
+
 class HeatingReader : public HeatingStatus {
 public:
     explicit HeatingReader(HeatingMetric* data = heatingMetrics) : metrics(data) {}
@@ -117,7 +123,7 @@ public:
                 for (size_t step = 0; step < heatingMetricCount; ++step) {
                     const size_t index = (nextMetric + step) % heatingMetricCount;
                     auto& metric = metrics[index];
-                    if(profileMask && !(metric.profiles&profileMask))continue;
+                    if(unusedA1(metric.address) || (profileMask && !(metric.profiles&profileMask)))continue;
                     const uint32_t interval = metric.receivedAt == 0 || int32_t(metric.attemptedAt - metric.receivedAt) > 0
                         ? (metric.interval < 15000 ? metric.interval : 15000) : metric.interval;
                     if (metric.attempted && now - metric.attemptedAt < interval) continue;
@@ -191,7 +197,7 @@ public:
     ScheduleSample schedules[28]{};
     bool requestSchedules(){
         if(!profileMask || scanActive() || schedulePosition>=0 || busy())return false;
-        schedulePosition=0;scheduleStarted=millis();scheduleAttempted=true;scheduleTurn=true;return true;
+        schedulePosition=7*firstScheduleGroup;scheduleStarted=millis();scheduleAttempted=true;scheduleTurn=true;return true;
     }
     bool schedulesActive()const{return schedulePosition>=0;}
     struct CodeSample { int32_t value=0; uint32_t at=0; };
@@ -225,7 +231,7 @@ private:
     uint32_t lastRequest = 0, lastByte = 0;
     uint32_t firstReplyAt=0;
     void skipUnavailableCodes(){
-        while(codingPosition<int(codingCount) && !(codingRegisters[codingPosition].profiles&profileMask))++codingPosition;
+        while(codingPosition<int(codingCount) && (unusedA1(codingRegisters[codingPosition].address) || !(codingRegisters[codingPosition].profiles&profileMask)))++codingPosition;
         if(codingPosition==int(codingCount)){codingPosition=-1;scanState="complete";}
     }
 

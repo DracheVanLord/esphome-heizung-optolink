@@ -20,7 +20,7 @@ void collectTask(void*) {
         sensor1.tick(offsets[0]); sensor2.tick(offsets[1]);
         logHardware(liveMetrics,sensor1,sensor2);
         static uint32_t planLogged[28]{};
-        for(unsigned i=0;i<28;++i){
+        for(unsigned i=7*firstScheduleGroup;i<28;++i){
             const auto& sample=uartReader.schedules[i];
             if(sample.at && sample.at!=planLogged[i]){
                 for(unsigned phase=0;phase<4;++phase){char key[24];snprintf(key,sizeof key,"plan_%04X_p%u",scheduleAddress(i/7,i%7),phase+1);
@@ -137,7 +137,7 @@ String probeJson(const ProbeReading& p) {
 void systemReport() {
     String j; j.reserve(1800);
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
-    j=String("{\"version\":\"2.7.5\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
+    j=String("{\"version\":\"2.7.6\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason()+
       ",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load()+
       ",\"rssi\":"+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel()+
       ",\"heap\":"+ESP.getFreeHeap()+",\"minHeap\":"+ESP.getMinFreeHeap()+
@@ -179,7 +179,7 @@ String codingJson() {
     j=String("{\"active\":")+(active?"true":"false")+",\"revision\":"+revision+
       ",\"device\":"+device+",\"profile\":\""+codingProfileName(mask)+"\",\"state\":\""+state+
       "\",\"position\":"+position+",\"supported\":[";
-    for(int i=0;i<codingCount;++i){if(i)j+=',';j+=(codingRegisters[i].profiles&mask)?"true":"false";}
+    for(int i=0;i<codingCount;++i){if(i)j+=',';j+=(!unusedA1(codingRegisters[i].address) && (codingRegisters[i].profiles&mask))?"true":"false";}
     j+="],\"values\":[";
     for(int i=0;i<codingCount;++i){if(i)j+=',';auto c=codeView[i];j+="["+String(c.at?String(c.value):"null")+","+nullable(epochAt(c.at))+"]";}
     return j+"]}";
@@ -230,7 +230,7 @@ void archiveInventory(){
     const String arg=server.arg("skip");
     const long skip=arg.toInt();
     if(skip<0 || String(skip)!=arg){server.send(400,"text/plain","Position ungueltig");return;}
-    String json="{\"version\":\"2.7.5\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
+    String json="{\"version\":\"2.7.6\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
     {
         LogDirectory dir;
         if(!sdReady || sdMaintenance||!dir.open()){server.send(503,"text/plain","SD nicht bereit");return;}

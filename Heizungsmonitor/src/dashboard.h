@@ -97,7 +97,7 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <p class="section-info">¹ KW2-Serviceanleitung 9/2002. Abweichende Geräte-, Kessel- oder Zubehörvarianten können andere Vorgaben haben. „Unbekannt“ bedeutet nicht eindeutig belegt. Referenz: manuell dokumentierter Stand vom 26.11.2026. Zum Öffnen der Optionen eine Adresse anklicken.</p></details></section>
 <dialog id="code-dialog" aria-labelledby="code-detail-title"><button id="code-detail-close" type="button">Schließen</button><div id="code-detail"></div></dialog>
 <section><details id="control-panel"><summary>Heizungssteuerung <span class="category-count">SIMULATION · Übertragung gesperrt</span></summary><p>Aktuelle Werte stammen aus der Regelung. Betriebsprogramm und tatsächlicher Brenner-/Pumpenstatus sind unterschiedliche Informationen. Entwürfe ändern keine Heizungseinstellung. Die Zuordnung der Heizkreise und Betriebsprogramm-Rohwerte muss vor Schreibtests bestätigt werden. Abschaltbetrieb bedeutet kein elektrisches Ausschalten. Schutzfunktionen bleiben Aufgabe der Vitotronic.</p><label><input type="checkbox" id="control-mode"> Simulationsmodus für die Eingabe aktivieren</label><div id="control-fields" class="grid"></div><p id="control-result" role="status"></p><button disabled type="button" title="Hardwaretests und ausdrückliche Freigabe fehlen">An Heizung übertragen · gesperrt</button></details></section>
-<section><details id="schedule-panel"><summary>Zeitprogramme <span class="category-count">Gerätewerte & lokale Entwürfe</span></summary><p>Vier Zeitphasen je Tag, in 10-Minuten-Schritten. Zeiten gelten nach der Uhr der Vitotronic. Über Mitternacht laufende Phasen auf zwei Tage aufteilen.</p><div class="actions" role="tablist" aria-label="Zeitprogramme"><button id="plan-heating" type="button" role="tab" aria-selected="true">Heizung</button><button id="plan-water" type="button" role="tab" aria-selected="false">Warmwasser</button><button id="plan-circ" type="button" role="tab" aria-selected="false">Zirkulation</button></div><label id="plan-circuit-label">Heizkreis <select id="plan-circuit"><option value="0">A1 / M1</option><option value="1">M2</option></select></label><p id="plan-note" class="section-info"></p><div class="actions"><button id="plan-read" type="button">Wochenpläne neu auslesen</button><button id="plan-check" type="button">Entwürfe prüfen</button><button id="plan-discard" type="button">Änderungen verwerfen</button><button id="plan-apply" type="button" disabled title="Bestätigter Schreibtest an der Anlage fehlt">Änderungen übernehmen · gesperrt</button></div><p id="plan-status" role="status"></p><div id="plan-week"></div><div id="plan-editor" class="card" hidden></div></details></section>
+<section><details id="schedule-panel"><summary>Zeitprogramme <span class="category-count">Gerätewerte & lokale Entwürfe</span></summary><p>Vier Zeitphasen je Tag, in 10-Minuten-Schritten. Zeiten gelten nach der Uhr der Vitotronic. Über Mitternacht laufende Phasen auf zwei Tage aufteilen.</p><div class="actions" role="tablist" aria-label="Zeitprogramme"><button id="plan-heating" type="button" role="tab" aria-selected="true">Heizung</button><button id="plan-water" type="button" role="tab" aria-selected="false">Warmwasser</button><button id="plan-circ" type="button" role="tab" aria-selected="false">Zirkulation</button></div><label id="plan-circuit-label">Heizkreis <select id="plan-circuit"><option value="1">M2</option></select></label><p id="plan-note" class="section-info"></p><div class="actions"><button id="plan-read" type="button">Wochenpläne neu auslesen</button><button id="plan-check" type="button">Entwürfe prüfen</button><button id="plan-discard" type="button">Änderungen verwerfen</button><button id="plan-apply" type="button" disabled title="Bestätigter Schreibtest an der Anlage fehlt">Änderungen übernehmen · gesperrt</button></div><p id="plan-status" role="status"></p><div id="plan-week"></div><div id="plan-editor" class="card" hidden></div></details></section>
 <section><details id="expert-panel"><summary>Expertenmodus · Codierentwürfe <span class="category-count">SIMULATION · alle Schreibzugriffe gesperrt</span></summary><p>Nur die dokumentierte Codierung 73 ist für eine Entwurfsprüfung vorbereitet. Sicherheitsfunktionen, Anlagenbegrenzungen und unbekannte Codierungen bleiben gesperrt.</p><label><input type="checkbox" id="expert-mode"> Expertenprüfung für diese Sitzung aktivieren</label><div class="card" id="expert-card"><small>73 / 0x6773 · Zirkulationsintervalle</small><p id="expert-current"></p><label>Neuer Rohwert <input type="number" id="expert-value" min="0" max="7" step="1" placeholder="0 bis 7"></label><div class="code-tools"><button type="button" id="expert-preview" disabled>Expertenentwurf prüfen</button><button type="button" id="expert-discard">Verwerfen</button></div><ul id="expert-options"></ul></div><p id="expert-result" role="status"></p><button disabled type="button">Codierung übertragen · gesperrt</button></details></section>
 <section><details id="maintenance-panel"><summary>Wartung</summary><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><p>Alle gespeicherten Messdaten auf der Karte werden gelöscht.</p><label>Zur Bestätigung FORMATIEREN eingeben <input id="format-word" autocomplete="off"></label><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></details></section></main>
 <dialog id="auth-dialog" aria-labelledby="auth-title"><form id="auth-form" class="form-stack"><h2 id="auth-title">Anmelden</h2><p id="auth-info">Administrationspasswort für Einstellungen. Messwerte bleiben ohne Anmeldung sichtbar.</p><label>Passwort<input id="auth-password" type="password" autocomplete="current-password" required maxlength="128"></label><label id="auth-next-label" hidden>Neues Passwort<input id="auth-next" type="password" autocomplete="new-password" minlength="12" maxlength="128"></label><label><input id="auth-show" type="checkbox"> Passwort anzeigen</label><p id="auth-message" role="status" aria-live="polite"></p><div class="actions"><button id="auth-submit" type="submit">Anmelden</button><button id="auth-close" type="button">Schließen</button><button id="auth-forgot" type="button">Passwort vergessen?</button></div></form></dialog>
@@ -407,7 +407,7 @@ function berlinDayWindow(date){
   const next=new Date(Date.parse(date+'T00:00:00Z')+daySeconds*1000).toISOString().slice(0,10);
   return {start:berlinEpoch(date+'T00:00'),end:berlinEpoch(next+'T00:00')-1};
 }
-function isStateKey(key){return ['0x0842','0x0883','0x0847','0x0845','0x0846','0x2906','0x3906','0x3301'].includes(key);}
+function isStateKey(key){return ['0x0842','0x0883','0x0847','0x0845','0x0846','0x3906','0x3301'].includes(key);}
 function archiveLine(day,line){
   const [iso,source,metric,raw]=line.split(',');
   let key;
@@ -752,7 +752,7 @@ picker.addEventListener('toggle', () => { if (series.length) saveChartPreference
 const curveGroups=[
  ['Raumklima · Govee H5179',['room_temperature','room_humidity','room_battery']],
  ['Brenner und Heizkessel',['0x0802','0x5502','0x0842','0x088A','0x08A7','0x7574','0x0883','0x0847']],
- ['Heizkreis und Mischer',['0x080C','GPIO27','0x2906','0x3906','0x3305','0x3304','0x2301','0x3301','0x2302','0x3302','0x2303','0x3303','0x2308','0x3308','0x2306','0x3306','0x2307','0x3307']],
+ ['Heizkreis und Mischer',['0x080C','GPIO27','0x3906','0x3305','0x3304','0x3301','0x3302','0x3303','0x3308','0x3306','0x3307']],
  ['Warmwasser und Zirkulation',['0x0804','0x6300','GPIO4','0x0845','0x0846']],
  ['Außentemperatur',['0x0800','0x5527']]
 ];
@@ -792,7 +792,7 @@ function addSeries(name, unit, kind, archiveKey, getPoints, selected = false, in
   label.append(input, title, suffix);
   el('series-live').append(label);
   series.push({key, name, unit, kind, archiveKey, getPoints, input, color, maxGap:Math.max(180,intervalSeconds*3+30),
-    step:['binary','state','counter'].includes(kind) || ['0x5502','0x6300','0x3304','0x3305','0x3301','0x2301','0x2306','0x3306','0x2307','0x3307'].includes(archiveKey)});
+    step:['binary','state','counter'].includes(kind) || ['0x5502','0x6300','0x3304','0x3305','0x3301','0x3306','0x3307'].includes(archiveKey)});
   groupCurves();
 }
 function counterPeriod(points,start,end,interval){
@@ -1161,11 +1161,11 @@ async function updateStatus() {
 const hardwareCatalog=/*BUILD:heating-catalog*/[];
 function registerHardwareSeries(fields){
   for(const field of fields){
-    if(field.address==='0x00F8')continue;
+    if(field.address==='0x00F8' || /^0x(?:23..|2906)$/i.test(field.address))continue;
     const getPoints=()=>hardwareRows.filter(row=>row[1]===field.id).map(row=>[row[0],row[2]]);
     const existing=series.find(s=>s.archiveKey===field.address);
     if(existing){existing.getPoints=getPoints;continue;}
-    addSeries(field.name,field.unit,field.binary?'binary':['0x3301','0x2301'].includes(field.address)?'state':['0x088A','0x08A7','0x7574'].includes(field.address)?'counter':'numeric',field.address,
+    addSeries(field.name,field.unit,field.binary?'binary':field.address==='0x3301'?'state':['0x088A','0x08A7','0x7574'].includes(field.address)?'counter':'numeric',field.address,
       getPoints,['0x0802','0x080C','GPIO4'].includes(field.address),field.interval||60);
   }
 }
@@ -1939,6 +1939,7 @@ function codingCategory(row){
 }
 function codingRows(data,search='',category='',diffOnly=false){
  return catalog.map((row,i)=>({row,i,factory:factoryValue(row),value:data.values[i]?.[0]??null})).filter(x=>{
+  if(/^0x27/i.test(x.row[1]))return false;
   if(/^V200KW2(?:_[456])?$/.test(data.profile) && data.supported?.[x.i]===false)return false;
   if(category && codingCategory(x.row)!==category)return false;
   const info=codeInfo(x.row);
@@ -2026,7 +2027,7 @@ el('service-panel').ontoggle=showSystem;el('code-panel').ontoggle=async()=>{
 setInterval(showSystem,15000);setInterval(showCodes,15000);
 
 const weekNames=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
-let planState=null,planGroup=0,planDay=0,planDrafts={};
+let planState=null,planGroup=1,planDay=0,planDrafts={};
 try{const saved=JSON.parse(localStorage.getItem('heizungsmonitor.plan-drafts'));if(saved && typeof saved==='object' && !Array.isArray(saved))planDrafts=saved;}catch{}
 function savePlanDrafts(){try{localStorage.setItem('heizungsmonitor.plan-drafts',JSON.stringify(planDrafts));}catch{}}
 function decodePlan(raw){
@@ -2057,7 +2058,7 @@ function renderPlan(){
  if(!planState)return;
  el('plan-week').style.setProperty('--plan-color',['var(--amber)','var(--amber)','#9cbfff','var(--mint)'][planGroup]);
  el('plan-circuit-label').hidden=planGroup>1;
- el('plan-note').textContent=planGroup<2?'Außerhalb der Zeitphasen gilt der reduzierte Raum-Sollwert der Regelung. Heizkreiszuordnung vor einer Übertragung bestätigen.':planGroup===2?'Eine begonnene Speicherladung kann regulär über das Phasenende hinauslaufen. Automatikmodus und Sonderfunktion der vierten Phase sind noch nicht verifiziert; vorhandene Rohwerte werden nicht umgedeutet.':'Zeitfreigabe und tatsächlicher Pumpenstatus sind verschieden. Codierung 73 bestimmt zusätzlich den Intervallbetrieb. Zeiten und Temperaturen zur Trinkwasserhygiene mit dem Fachbetrieb abstimmen; kurze Laufzeiten garantieren keine ausreichende Zirkulation.';
+ el('plan-note').textContent=planGroup<2?'Außerhalb der Zeitphasen gilt der reduzierte Raum-Sollwert der Regelung. Aktiv ist der Mischerkreis M2 (Schema 00:4).':planGroup===2?'Eine begonnene Speicherladung kann regulär über das Phasenende hinauslaufen. Automatikmodus und Sonderfunktion der vierten Phase sind noch nicht verifiziert; vorhandene Rohwerte werden nicht umgedeutet.':'Zeitfreigabe und tatsächlicher Pumpenstatus sind verschieden. Codierung 73 bestimmt zusätzlich den Intervallbetrieb. Zeiten und Temperaturen zur Trinkwasserhygiene mit dem Fachbetrieb abstimmen; kurze Laufzeiten garantieren keine ausreichende Zirkulation.';
  el('plan-week').replaceChildren(...weekNames.map((name,day)=>{
   const row=document.createElement('div');row.className='week-day';const button=document.createElement('button');button.type='button';button.textContent=name+(planKey(day) in planDrafts?' · Entwurf':'');button.onclick=()=>editPlan(day);
   const body=document.createElement('div'),scale=document.createElement('div');scale.className='day-scale';scale.innerHTML='<span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>';

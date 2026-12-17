@@ -181,6 +181,7 @@ void addHardwarePoint(uint16_t metric, uint32_t receivedAt, float value, uint32_
 void collectHardwareHistory() {
     for (size_t i = 0; i < heatingMetricCount; ++i) {
         const auto& metric = heatingMetrics[i];
+        if(unusedA1(metric.address))continue;
         if (metric.fresh(millis())) addHardwarePoint(i, metric.receivedAt, metric.value, 0);
     }
     if (probe1.valid) addHardwarePoint(heatingMetricCount, probe1.receivedAt, probe1.value, 60000);
@@ -261,6 +262,7 @@ void logHardware(HeatingMetric* metrics, ProbeReading& first, ProbeReading& seco
 
     for (size_t i = 0; i < heatingMetricCount; ++i) {
         const auto& metric = metrics[i];
+        if(unusedA1(metric.address))continue;
         if (!metric.fresh(millis()) || metric.receivedAt == hardwareLogged[i]) continue;
         char key[12];
         snprintf(key, sizeof(key), "0x%04X", metric.address);
@@ -331,6 +333,7 @@ void sendHardware(WebServer& web) {
         emit(part);
         for (size_t i = 0; i < heatingMetricCount; ++i) {
             const auto& metric = heatingMetrics[i];
+            if(unusedA1(metric.address))continue;
             if(hardwareProfileMask && !(metric.profiles&hardwareProfileMask))continue;
             char value[40] = "null";
             if (metric.fresh(snapshotAt))

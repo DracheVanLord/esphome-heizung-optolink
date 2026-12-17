@@ -87,6 +87,7 @@ void tickRealtime(GoveeReceiver& receiver, bool flashReady, uint32_t roomTime, i
             int devices = -1;
             if (i < heatingMetricCount) {
                 const auto& metric = heatingMetrics[i];
+                if(unusedA1(metric.address))continue;
                 if (metric.fresh(now))
                     snprintf(value, sizeof(value), "%.4f", metric.value);
                 receivedAt = metric.receivedAt;

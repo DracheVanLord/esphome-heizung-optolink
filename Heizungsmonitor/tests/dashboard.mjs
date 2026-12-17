@@ -174,7 +174,7 @@ const docs=JSON.parse(readFileSync(new URL('../data/coding_docs.json',import.met
 const catalog=vm.runInNewContext(script.slice(script.indexOf('const catalog='),script.indexOf('const serviceTime='))+'catalog;');
 const coding=vm.runInNewContext(script.slice(script.indexOf('function codeInfo('),script.indexOf('function renderCodes('))+'({codeInfo,factoryValue,codingRows,codingCategory});',{catalog,codingDocs:docs});
 const rows={profile:'V200KW2',values:catalog.map(()=>[1,123]),supported:catalog.map((_,i)=>i%2===0)};
-assert.ok(coding.codingRows(rows).every(x=>x.i%2===0));
+assert.ok(coding.codingRows(rows).every(x=>x.i%2===0 && !x.row[1].startsWith('0x27')));
 assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x37C6')),75);
 assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x7790')),128);
 assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x7700')),null);

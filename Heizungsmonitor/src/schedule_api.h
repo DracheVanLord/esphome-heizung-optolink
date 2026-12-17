@@ -25,7 +25,7 @@ void scheduleStatus(){
 void schedulePreview(){
     if(!adminAuthorized(server))return;
     const String group=server.arg("group"),day=server.arg("day");const int g=group.toInt(),d=day.toInt();uint8_t desired[8];
-    if(group!=String(g) || day!=String(d) || g<0 || g>3 || d<0 || d>6 || !parseScheduleHex(server.arg("raw").c_str(),desired)){
+    if(group!=String(g) || day!=String(d) || g<int(firstScheduleGroup) || g>3 || d<0 || d>6 || !parseScheduleHex(server.arg("raw").c_str(),desired)){
         authJson(400,"{\"error\":\"Zeitplan ungültig: vier geordnete Phasen, 10-Minuten-Schritte, keine Überlappung. Mitternacht auf zwei Tage aufteilen.\"}");return;
     }
     HeatingReader::ScheduleSample prior;bool known;
