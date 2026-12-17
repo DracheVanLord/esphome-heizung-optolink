@@ -133,11 +133,12 @@ int main() {
     assert(skipped==7);
     fakeMillis+=600;
     Serial2.input.push_back(5);m2.tick();
-    assert(!m2.busy());
-    assert(m2.requestSchedules());
+    assert(m2.busy() && Serial2.output.back()[2]==0x30 && Serial2.output.back()[3]==0);
+
+    receive(m2,{255,255,255,255,255,255,255,255});
     fakeMillis+=600;
     Serial2.input.push_back(5);m2.tick();
-    assert(m2.busy() && Serial2.output.back()[2]==0x30 && Serial2.output.back()[3]==0);
+    assert(!m2.busy()); // ordinary poll turn, only A1 metrics due
 
     auto negative = request(1);
     receive(negative, {0xce, 0xff});
