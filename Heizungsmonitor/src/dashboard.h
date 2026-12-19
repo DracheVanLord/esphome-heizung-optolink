@@ -2560,7 +2560,7 @@ function paintTank(){
  el('tank-tables').innerHTML=r?table('Verbrauch',r.past)+table('Prognose',[7,30,90,365].map(n=>[n+' Tage',est.sum(n)])):'';
  el('tank-model').textContent=!r?'Warte auf SD-Zählerstände …':[
   'Stand '+fullStamp(r.now),r.rates.length?'Basis '+tankUnit(r.rates[0],'l/Tag',2)+' ('+r.basis+')':'Keine belastbare Verbrauchsrate. Mindestens 48 h mit vollständigen Zählerständen erforderlich.',
-  est.high>est.low?'30-Tage-Szenarien '+tankNum(est.low*30)+' bis '+tankUnit(est.high*30,'l'):null,
+  Math.round(est.high*300)>Math.round(est.low*300)?'30-Tage-Szenarien '+tankNum(est.low*30)+' bis '+tankUnit(est.high*30,'l'):null,
   r.rates.length&&!est.seasonal?'Konstante Hochrechnung ohne Saisonkorrektur. Lange Zeiträume sind entsprechend unsicher.':null,
   r.weather?'Saisonmodell für '+est.seasonal+' von 365 Tagen. Übrige Tage verwenden die Basisrate. '+(est.floor!=null?'Grundverbrauch an warmen Tagen (ab 16 °C) '+tankUnit(est.floor,'l/Tag',2):'Zu wenige warme Tage für eine Grundlast.') : null,
   r.compare,'Striche kennzeichnen fehlende oder unvollständige Angaben.'
@@ -2612,7 +2612,7 @@ async function refreshTank(season){
      const result=await range(start,end),amount=tankOil(result['0x7574']);past.push([label,amount]);
      const meter=result['0x7574'],input=el('tank-counter');
      if(meter?.lastValue>=0&&now-meter.last<=1830&&!meter.flags&&!input.dataset.edited){
-       input.value=meter.lastValue;
+       input.value=Number(meter.lastValue.toFixed(2));
        el('tank-stamp').textContent='Zählerstand laut SD vom '+fullStamp(meter.last)+' · nur bei unverändertem Zähler seit Start vergleichbar.';
      }
      if(label==='7 Tage'||label==='30 Tage'){
