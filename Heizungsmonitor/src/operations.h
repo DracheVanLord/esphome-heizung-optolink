@@ -87,6 +87,7 @@ void writeTask(void*) {
             if (!sdMaintenance && pending && sdReady && (!lastSdFailure || millis()-lastSdFailure>=30000)) {
                 auto& stats=writes[sourceIndex(row.source)];
                 if (writeCsv(row.stamp,row.source,row.key,row.value,row.unit,row.offset,row.relative)) {
+                    if(row.channel<channelCount)recordingAck[row.channel]=millis();
                     ++stats.ok; stats.last=time(nullptr)>=earliestValidTime ? time(nullptr) : 0; pending=false;
                 } else {++stats.failed; sdReady=false;}
             }
@@ -139,7 +140,7 @@ void systemReport() {
     auto add=[&](const String& part){j.append(part.c_str(),part.length());};
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
     const auto freeBytes=ESP.getFreeHeap(), minimum=ESP.getMinFreeHeap(), largest=ESP.getMaxAllocHeap();
-    add(String("{\"version\":\"2.8.0\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason());
+    add(String("{\"version\":\"2.8.1\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason());
     add(",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load());
     add(String(",\"rssi\":")+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel());
     add(String(",\"heap\":")+freeBytes+",\"minHeap\":"+minimum+",\"largestHeapBlock\":"+largest);
@@ -241,7 +242,7 @@ void archiveInventory(){
     const String arg=server.arg("skip");
     const long skip=arg.toInt();
     if(skip<0 || String(skip)!=arg){server.send(400,"text/plain","Position ungueltig");return;}
-    String json="{\"version\":\"2.8.0\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
+    String json="{\"version\":\"2.8.1\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
     {
         LogDirectory dir;
         if(!sdReady || sdMaintenance||!dir.open()){server.send(503,"text/plain","SD nicht bereit");return;}

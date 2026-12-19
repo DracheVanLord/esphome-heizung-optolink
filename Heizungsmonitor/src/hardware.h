@@ -7,6 +7,7 @@
 #include <time.h>
 #include <atomic>
 #include "heating.h"
+#include "recording_health.h"
 
 struct ProbeReading {
     int gpio;
@@ -243,7 +244,12 @@ struct CsvRecord {
     const char* unit;
     char offset[10];
     bool relative;
+    uint8_t channel; // use the padding byte, no extra queue allocation
 };
+static_assert(sizeof(CsvRecord)==52,"CSV queue RAM budget");
+constexpr uint8_t roomChannel=heatingMetricCount+2, channelCount=roomChannel+3;
+std::atomic<uint32_t> recordingAck[channelCount]{};
+std::atomic<bool> roomFlashFailed{false},roomHistoryFiltered{false};
 QueueHandle_t csvQueue;
 struct WriteStats { std::atomic<uint32_t> ok{0}, failed{0}, last{0}, dropped{0}; };
 WriteStats writes[4];
@@ -252,9 +258,9 @@ int sourceIndex(const char* source) {
     if(!strcmp(source,"ds18b20") || !strcmp(source,"calibration_event"))return 1;
     return !strcmp(source,"optolink") ? 2 : 3;
 }
-bool logCsv(uint32_t stamp,const char* source,const char* key,float value,const char* unit,const char* offset="",uint32_t sampleMs=0) {
+bool logCsv(uint32_t stamp,const char* source,const char* key,float value,const char* unit,const char* offset="",uint32_t sampleMs=0,uint8_t channel=255) {
     if (!isfinite(value)) return false;
-    CsvRecord row{stamp?stamp:sampleMs/1000,source,{},value,unit,{},stamp==0};
+    CsvRecord row{stamp?stamp:sampleMs/1000,source,{},value,unit,{},stamp==0,channel};
     strlcpy(row.key,key,sizeof(row.key));
     strlcpy(row.offset,offset,sizeof(row.offset));
     if (csvQueue && xQueueSend(csvQueue,&row,0)==pdTRUE) return true;
@@ -266,13 +272,13 @@ void logHardware(HeatingMetric* metrics, ProbeReading& first, ProbeReading& seco
     for (size_t i = 0; i < heatingMetricCount; ++i) {
         const auto& metric = metrics[i];
         if(unusedA1(metric.address))continue;
-        if (!metric.fresh(millis()) || metric.receivedAt == hardwareLogged[i]) continue;
+        if (!metric.fresh(millis()) || metric.receivedAt == hardwareLogged[i] || !recording::plausible(metric.value,metric.minimum,metric.maximum)) continue;
         char key[12];
         snprintf(key, sizeof(key), "0x%04X", metric.address);
         char context[10]={};
         const int rate=oilRateHundredths;
         if(metric.address==0x08A7 && rate>0)snprintf(context,sizeof context,"%.2f",rate/100.0);
-        if (logCsv(sampleTimestamp(metric.receivedAt), "optolink", key, metric.value, metric.unit,context,metric.receivedAt)) {
+        if (logCsv(sampleTimestamp(metric.receivedAt), "optolink", key, metric.value, metric.unit,context,metric.receivedAt,i)) {
             hardwareLogged[i] = metric.receivedAt;
         }
     }
@@ -280,11 +286,11 @@ void logHardware(HeatingMetric* metrics, ProbeReading& first, ProbeReading& seco
     for (size_t i = 0; i < 2; ++i) {
         const auto& probe = *probes[i];
         const size_t id = heatingMetricCount + i;
-        if (!probe.valid || (hardwareLogged[id] && probe.receivedAt - hardwareLogged[id] < 60000)) continue;
+        if (!probe.valid || !recording::plausible(probe.raw,-55,125) || !recording::plausible(probe.value,-75,145) || (hardwareLogged[id] && probe.receivedAt - hardwareLogged[id] < 60000)) continue;
         const char* key = i == 0 ? "probe_gpio4" : "probe_gpio27";
         char offset[10];
         snprintf(offset,sizeof(offset),"%.1f", probe.offsetTenths/10.0);
-        if (logCsv(sampleTimestamp(probe.receivedAt), "ds18b20", key, probe.value, "degC",offset,probe.receivedAt)) {
+        if (logCsv(sampleTimestamp(probe.receivedAt), "ds18b20", key, probe.value, "degC",offset,probe.receivedAt,id)) {
             hardwareLogged[id] = probe.receivedAt;
         }
     }

@@ -73,7 +73,7 @@ SemaphoreHandle_t roomFilesLock;
 uint32_t segmentGeneration[2]{};
 size_t roomNext = 0, roomCount = 0;
 int64_t lastStoredPacket = 0;
-constexpr uint32_t earliestValidTime = 1704067200;
+constexpr uint32_t earliestValidTime = recording::firstEpoch;
 constexpr size_t segmentCapacity = 1440;
 const char* const segments[] = {"/room-a.bin", "/room-b.bin"};
 size_t segmentCounts[2]{};
@@ -113,6 +113,7 @@ void loadRoomHistory() {
         auto file = LittleFS.open(segments[i], FILE_READ);
         if (file) file.read(reinterpret_cast<uint8_t*>(&first[i]), sizeof(RoomPoint));
     }
+    const uint32_t now=time(nullptr);
     const int oldest = first[0].seconds <= first[1].seconds ? 0 : 1;
     for (int i : {oldest, 1 - oldest}) {
         auto file = LittleFS.open(segments[i], FILE_READ);
@@ -121,10 +122,12 @@ void loadRoomHistory() {
         while (segmentCounts[i] < segmentCapacity &&
                file.read(reinterpret_cast<uint8_t*>(&point), sizeof(point)) == sizeof(point)) {
             ++segmentCounts[i];
-            if (point.seconds >= earliestValidTime && point.seconds > latestRoomTime()) {
+            // Preserve physical file order before NTP. A corrupt maximum must
+            // not hide good records following it, including after a reboot.
+            activeSegment=i;
+            if(recording::roomValid(point.seconds,point.temperature,point.humidity,now))
                 addRoomPoint(point);
-                activeSegment = i;
-            }
+            else roomHistoryFiltered=true;
         }
     }
 }
@@ -167,32 +170,39 @@ void importRoomHistory() {
 }
 
 QueueHandle_t roomUpdates;
-uint32_t lastRoomEpoch=0;
+uint32_t bootRoomEpoch=0;
 void recordRoom() {
-    const auto room = govee.latest();
-    if (!room.received || room.received == lastStoredPacket) return;
-    const time_t now = time(nullptr);
-    if (now < earliestValidTime) {
-        static int64_t offlinePacket=0;
-        if (!offlinePacket || room.received-offlinePacket>=60000000LL) {
-            const uint32_t ms=room.received/1000;
-            logCsv(0,"govee","room_temperature",room.temperature/100.0,"degC","",ms);
-            logCsv(0,"govee","room_humidity",room.humidity/100.0,"pct","",ms);
-            logCsv(0,"govee","room_battery",room.battery,"pct","",ms);
-            offlinePacket=room.received;
-        }
+    const auto room=govee.latest();
+    if(!room.received || room.received==lastStoredPacket)return;
+    const int64_t age=esp_timer_get_time()-room.received;
+    if(age<0 || age>300000000LL)return;
+    const time_t now=time(nullptr);
+    const uint32_t seconds=now>=earliestValidTime+age/1000000 ? uint32_t(now-age/1000000) : 0;
+    if(!recording::roomDue(room.received,lastStoredPacket,seconds,bootRoomEpoch))return;
+    if(!recording::roomValid(seconds?seconds:earliestValidTime,room.temperature,room.humidity,now) ||
+       room.battery<0 || room.battery>100)return;
+    const uint32_t ms=room.received/1000;
+    logCsv(seconds,"govee","room_temperature",room.temperature/100.0,"degC","",ms,roomChannel);
+    logCsv(seconds,"govee","room_humidity",room.humidity/100.0,"pct","",ms,roomChannel+1);
+    logCsv(seconds,"govee","room_battery",room.battery,"pct","",ms,roomChannel+2);
+    lastStoredPacket=room.received;
+    if(!seconds)return; // boot-relative CSV until the clock is synchronized
+    const RoomPoint point{seconds,static_cast<int16_t>(room.temperature),static_cast<uint16_t>(room.humidity)};
+    roomFlashFailed=!persistRoomPoint(point);
+    xQueueOverwrite(roomUpdates,&point);
+}
+
+// Only the main loop owns the ring. Compact it in place once NTP becomes
+// available and again after backwards clock corrections. Never rewrite a file.
+void validateRoomCache(){
+    static uint32_t checked=0;
+    const uint32_t now=time(nullptr);
+    if(now<earliestValidTime || (checked && now>=checked && latestRoomTime()<=now)){
+        if(now>=earliestValidTime)checked=now;
         return;
     }
-    const auto seconds = static_cast<uint32_t>(now - (esp_timer_get_time() - room.received) / 1000000);
-    if (seconds < earliestValidTime || seconds < lastRoomEpoch + 60) return;
-    logCsv(seconds, "govee", "room_temperature", room.temperature / 100.0, "degC");
-    logCsv(seconds, "govee", "room_humidity", room.humidity / 100.0, "pct");
-    logCsv(seconds,"govee","room_battery",room.battery,"pct");
-    const RoomPoint point{seconds, static_cast<int16_t>(room.temperature), static_cast<uint16_t>(room.humidity)};
-    if (!persistRoomPoint(point)) Serial.println("Raumverlauf: Messpunkt nur im RAM gespeichert.");
-    xQueueOverwrite(roomUpdates,&point);
-    lastRoomEpoch=seconds;
-    lastStoredPacket = room.received;
+    if(recording::filterRoom(roomHistory,roomNext,roomCount,now))roomHistoryFiltered=true;
+    checked=now;
 }
 
 void sendRoomHistory() {
@@ -213,8 +223,12 @@ void sendRoomHistory() {
     server.setContentLength(CONTENT_LENGTH_UNKNOWN);
     server.send(200,"application/json","");
     uint32_t previous=0;
+    const uint32_t now=time(nullptr);
     auto append=[&](const RoomPoint& point){
-        if(point.seconds<earliestValidTime || point.seconds<=previous)return;
+        if(!recording::roomValid(point.seconds,point.temperature,point.humidity,now)){
+            roomHistoryFiltered=true;return;
+        }
+        if(point.seconds<=previous)return;
         if(used+48>=sizeof part){server.sendContent(part,used);used=0;esp_task_wdt_reset();}
         used+=snprintf(part+used,sizeof(part)-used,"%s[%lu,%d,%u]",previous?",":"",
                        static_cast<unsigned long>(point.seconds),point.temperature,point.humidity);
@@ -274,7 +288,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.8.0");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.8.1");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -370,7 +384,7 @@ void setup() {
     configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
     Serial.println(localWifi.ssid[0] ? "WLAN-Verbindung gestartet." : "Offlinebetrieb ohne WLAN-Zugangsdaten.");
     Serial.printf("Freier Heap nach Hardware-Start: %u Bytes\n", ESP.getFreeHeap());
-    lastRoomEpoch=latestRoomTime();
+    bootRoomEpoch=latestRoomTime();
     pendingStartupSdProbe=expectSdCard && !sdReady;
     esp_task_wdt_init(30,true);
     esp_task_wdt_add(nullptr);
@@ -417,6 +431,7 @@ void loop() {
     if(millis()>180000 && priorKw!=kwHealthy){noteEvent(kwHealthy?"KW antwortet":"KW ohne aktuelle Antwort","kw_responding",kwHealthy);priorKw=kwHealthy;}
     RoomPoint point;
     if(xQueueReceive(roomUpdates,&point,0)==pdTRUE) addRoomPoint(point);
+    validateRoomCache();
     collectHardwareHistory();
     if (localWifi.ssid[0]) {
         static bool reconnectWaiting=false;

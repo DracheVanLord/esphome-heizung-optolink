@@ -73,6 +73,7 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 </style>
 <main>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div><div class="auth-actions"><button type="button" id="auth-open">Anmelden</button><span id="auth-status" role="status">Nur lesen</span><button type="button" id="auth-change" hidden>Passwort ändern</button><button type="button" id="auth-logout" hidden>Abmelden</button></div></header>
+<div id="logging-alert" role="alert" hidden style="margin-top:16px;border:1px solid var(--red);border-radius:14px;padding:14px;color:var(--red);background:var(--panel)"></div>
 <section class="health"><details id="health-details"><summary><div><h2>Starttest &amp; Gerätestatus</h2><strong id="checks-summary" class="check-pending" role="alert">Starttest wird abgefragt …</strong></div></summary><ul id="checks-list"></ul><p id="checks-updated" class="muted"></p></details></section>
 <section><div class="section-head"><div><p class="eyebrow">Dein Raum</p><h2>Raumklima</h2></div><span class="badge">GOVEE H5179 · LIVE</span></div><div class="grid room-grid">
 <div class="card"><small>Raumtemperatur</small><strong id="room-temp" class="is-empty">—</strong></div>
@@ -397,10 +398,11 @@ const bootArchives=new Map(), clockAnchors=new Map();
 let archivedRoomRows=null;
 function decodeRoomBackup(buffer){
   if(buffer.byteLength%8)throw Error('Raumarchiv unvollständig');
-  const view=new DataView(buffer),rows=[];
+  const view=new DataView(buffer),rows=[],limit=Date.now()/1000+120;
   for(let i=0;i<buffer.byteLength;i+=8){
     const t=view.getUint32(i,true);
-    if(t>=1704067200)rows.push([t,view.getInt16(i+4,true)/100,view.getUint16(i+6,true)/100]);
+    const temp=view.getInt16(i+4,true),humidity=view.getUint16(i+6,true);
+    if(t>=1704067200&&t<=limit&&temp>=-5000&&temp<=8000&&humidity<=10000)rows.push([t,temp/100,humidity/100]);
   }
   return rows;
 }
@@ -1166,7 +1168,7 @@ async function refreshRoomHistory() {
     const response = await deviceFetch('/api/room/history'+(hardwareState?.sd?.ready===false?'':'?recent=1'), {cache:'no-store', signal:AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error();
     const data = await response.json();
-    roomRows = data.rows.map(([t, temperature, humidity]) => [t, temperature / 100, humidity / 100]);
+    roomRows = data.rows.filter(([t])=>t<=Date.now()/1000+120).map(([t, temperature, humidity]) => [t, temperature / 100, humidity / 100]);
     el('room-storage').textContent = !data.storageReady ? 'Flash-Speicher nicht verfügbar. Neue Raumwerte bleiben im RAM.'
       : !data.clockReady ? 'Warte auf die Uhrzeit aus dem Netzwerk, bevor neue Raumwerte gespeichert werden.'
       : 'Raumverlauf im ESP32 gespeichert · etwa 24–48 Stunden bei minütlichen Messungen';
@@ -1405,6 +1407,10 @@ async function refreshRoom() {
 }
 let lastDiagnosis=0;
 function renderDiagnostics(data) {
+  const alerts=data.checks.filter(c=>c.state==='error'&&['SD-Aufzeichnung','Govee-Verlauf im internen Flash'].includes(c.name));
+  const banner=el('logging-alert');
+  banner.textContent=alerts.map(c=>c.name+' · '+c.message).join(' ');
+  banner.hidden=!alerts.length;
   lastDiagnosis=Date.now();
   const summary = el('checks-summary');
     const phase = data.startupComplete ? 'Gerätestatus' : 'Starttest';
@@ -1466,7 +1472,7 @@ function connectRealtime() {
       if (packet.type === 'live') {
         renderStatus(packet); renderRoom(packet.room);
         const point = packet.room.point;
-        if (point?.[0] && (!roomRows.length || point[0] > roomRows.at(-1)[0])) {
+        if (point?.[0] && point[0]<=Date.now()/1000+120 && (!roomRows.length || point[0] > roomRows.at(-1)[0])) {
           roomRows.push(point); roomRows = roomRows.slice(-2880);
         }
         const incoming = packet.hardware;

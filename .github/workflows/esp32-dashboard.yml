@@ -65,6 +65,9 @@ jobs:
           node tests/device_fetch.mjs
           node tests/archive_view.mjs
           node tests/analysis.mjs
+          node tests/recording_ui.mjs
+          g++ -std=c++17 -Wall -Wextra -Werror -I src tests/recording_health.cpp -o /tmp/recording-health
+          /tmp/recording-health
           node tests/io_export.mjs
           node tests/ota.mjs
           g++ -std=c++17 -Wall -Wextra -Werror -I src tests/stalled_network.cpp -o /tmp/stalled-network
