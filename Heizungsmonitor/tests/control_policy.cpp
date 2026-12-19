@@ -6,6 +6,9 @@ int main() {
     for(unsigned a=0;a<=0xffff;++a)assert(!realControlWriteAllowed(a));
     assert(!findControl("0x5706"));
     assert(!findControl("arbitrary"));
+    assert(!validControlValue(*findControl("program_a1"),10));
+    assert(!validControlValue(*findControl("program_m2"),20));
+    assert(validControlValue(*findControl("program_m2"),50));
     const auto& room=*findControl("normal_m2");
     assert(validControlValue(room,200));
     assert(!validControlValue(room,201));

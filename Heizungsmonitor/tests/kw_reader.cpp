@@ -78,11 +78,12 @@ int main() {
         const uint16_t address=(command[2]<<8)|command[3];
         bool documented=false;
         for(const auto& reg:codingRegisters)documented|=reg.address==address && (reg.profiles&1);
+        assert(!unusedA1(address));
         assert(documented && command[1]==0xf7);
         if(command[4]==1)receive(early,{2});else receive(early,{2,0});
         ++count;
     }
-    assert(!early.scanActive() && count==116);
+    assert(!early.scanActive() && count==88);
     assert(std::string(early.scanState)=="complete");
     auto missingIdentity=request(0);
     receive(missingIdentity,{0x20,0x98,0,2});
@@ -110,12 +111,34 @@ int main() {
     enq(); // yield one handshake to routine heating queries
     enq();
     auto command=Serial2.output.back();
-    assert(command[1]==0xf7 && command[2]==uint8_t(codingRegisters[0].address>>8) &&
-           command[3]==uint8_t(codingRegisters[0].address) && command[4]==1);
+    size_t first=0;
+    while(first<codingCount && codingRegisters[first].address!=0x37A0)++first;
+    assert(first<codingCount);
+    assert(command[1]==0xf7 && command[2]==uint8_t(codingRegisters[first].address>>8) &&
+           command[3]==uint8_t(codingRegisters[first].address) && command[4]==1);
     receive(supported,{1});
-    assert(supported.codes[0].value==1 && supported.codes[0].at!=0);
+    assert(supported.codes[first].value==1 && supported.codes[first].at!=0);
     fakeMillis+=600001; supported.tick();
     assert(!supported.scanActive());
+
+    auto m2=request(0);
+    receive(m2,{0x20,0x98,0,2});
+    unsigned skipped=0;
+    for(auto& metric:heatingMetrics){
+        metric.attemptedAt=fakeMillis;
+        metric.attempted=!unusedA1(metric.address);
+        if(metric.attempted)continue;
+        ++skipped;
+    }
+    assert(skipped==7);
+    fakeMillis+=600;
+    Serial2.input.push_back(5);m2.tick();
+    assert(m2.busy() && Serial2.output.back()[2]==0x30 && Serial2.output.back()[3]==0);
+
+    receive(m2,{255,255,255,255,255,255,255,255});
+    fakeMillis+=600;
+    Serial2.input.push_back(5);m2.tick();
+    assert(!m2.busy()); // ordinary poll turn, only A1 metrics due
 
     auto negative = request(1);
     receive(negative, {0xce, 0xff});

@@ -37,6 +37,15 @@ def get_json(path):
 
 baseline, _ = get_json('/api/status')
 previous_uptime = baseline['uptime']
+idle = socket.create_connection((host,80),timeout=5)
+try:
+    time.sleep(.1)
+    idle_state,idle_elapsed=get_json('/api/status')
+    assert idle_elapsed<1.5,('Idle browser preconnection blocked HTTP',idle_elapsed)
+    assert idle_state['uptime']>=previous_uptime
+    previous_uptime=idle_state['uptime']
+finally:idle.close()
+print(json.dumps({'phase':'idle_preconnection','status_seconds':round(idle_elapsed,3)}),flush=True)
 http_partial = socket.create_connection((host, 80), timeout=5)
 try:
     http_partial.sendall(f'GET /api/status HTTP/1.1\r\nHost: {host}\r\nX-Incomplete: value'.encode('ascii'))
