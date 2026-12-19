@@ -52,6 +52,24 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 .week-day{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.week-day button{background:var(--card);color:var(--text)}.day-track{position:relative;height:26px;background:repeating-linear-gradient(to right,#2b404a 0 1px,transparent 1px 25%);border:1px solid var(--line);border-radius:6px}.day-block{position:absolute;inset-block:3px;background:var(--plan-color);border-radius:3px}.day-scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.day-times{font-size:14px;color:var(--muted)}.day-dirty{color:var(--amber)}#plan-week{--plan-color:var(--amber);margin-top:20px}#plan-editor{margin-top:20px;display:grid;gap:14px}.phase-row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.phase-row label{display:grid;gap:8px;flex:1 1 130px}.phase-row input{width:100%}@media(max-width:580px){.week-day{grid-template-columns:1fr}.week-day button{justify-self:start}}
 .period-totals .daily-mean:not([hidden]){display:block;color:var(--mint);font-size:15px;line-height:1.5;font-weight:650;font-variant-numeric:tabular-nums;margin:8px 0 5px}
 .period-totals .daily-mean.partial{color:var(--muted)}
+
+.analysis{container-type:inline-size}
+.analysis h3{margin:1.55rem 0 .75rem}.analysis h3 small,.analysis .an-sub{color:var(--muted);font-weight:400}
+.an-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px}
+.an-cards article{padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;min-width:0}
+.an-cards small,.an-cards b{display:block}.an-cards b{font-size:clamp(1.15rem,4cqw,1.55rem);letter-spacing:-.03em;color:var(--mint);margin:.45rem 0;overflow-wrap:anywhere}
+.analysis small,.an-legend,.an-sub{font-size:.82rem;line-height:1.45}
+.analysis details{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.analysis details p{line-height:1.55;color:var(--muted)}
+.an-row{display:grid;grid-template-columns:1.2fr 1fr 1.4fr;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.89rem;font-variant-numeric:tabular-nums}
+.an-row progress{display:block;width:100%;height:7px;accent-color:var(--mint);margin-top:5px}
+.an-row.warn progress{accent-color:var(--amber)}.an-row.warn b{color:var(--amber)}
+.an-legend,#analyse-track .an-sub{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.an-legend{justify-content:flex-start;margin-top:8px}.an-legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--amber)}
+.an-legend span:nth-child(2):before{background:#527889}.an-legend span:last-child:before{background:var(--bg);outline:1px solid var(--line)}
+#analyse-track svg{width:100%;display:block;background:var(--bg);border-radius:6px;margin-bottom:6px}
+#analyse-more{margin-top:10px}
+@container(max-width:540px){.an-row{grid-template-columns:1fr 1fr;gap:5px}.an-row small{grid-column:1/-1}.analysis .section-head{flex-wrap:wrap}}
 </style>
 <main>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div><div class="auth-actions"><button type="button" id="auth-open">Anmelden</button><span id="auth-status" role="status">Nur lesen</span><button type="button" id="auth-change" hidden>Passwort ändern</button><button type="button" id="auth-logout" hidden>Abmelden</button></div></header>
@@ -77,6 +95,24 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <p class="section-info">Gespeicherte Messwerte sind auch ohne Verbindung zur Heizung abrufbar. Wähle dafür einen aufgezeichneten Tag oder einen passenden Zeitraum.</p>
 <div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><div id="series-live"></div></div></details></div>
 <div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve aus. Sobald echte Messpunkte vorliegen, erscheinen sie hier.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
+<section id="analysis" class="analysis">
+<div class="section-head"><div><p class="eyebrow">SD-Archiv · Auswertung im Browser</p><h2>Heizungsanalyse</h2></div><button type="button" id="analyse-run">Zeitraum analysieren</button></div>
+<p class="section-info" id="analyse-note" role="status">Verwendet den Zeitraum aus „Verlauf &amp; Vergleich“, unabhängig von der Kurvenauswahl.</p>
+<div id="analyse-result" hidden>
+<div class="an-cards" id="analyse-cards"></div>
+<h3>Brennertakte <small>· Freigabesignal</small></h3>
+<div id="analyse-track"></div>
+<div class="an-legend"><span>Freigabe an</span><span>Aus</span><span>Keine Daten</span></div>
+<p class="section-info" id="analyse-cycles"></p>
+<details><summary>Einzelne vollständige Phasen</summary><div id="analyse-list"></div><button type="button" id="analyse-more">Weitere Phasen</button></details>
+<h3>Temperaturen &amp; Spreizung</h3><div class="an-cards" id="analyse-temps"></div>
+<h3>Datenqualität</h3><div id="analyse-quality"></div>
+<details><summary>Wie werden diese Werte berechnet?</summary>
+<p>Starts, Betriebsstunden und Ölverbrauch stammen aus den Zählern der Regelung. Für Tageswerte rechnen wir vollständige Zeiträume auf 24 Stunden um. Bei Zählerabfall, unplausiblen Werten oder fehlender Randabdeckung bleiben die betroffenen Kennzahlen leer.</p>
+<p>Die Freigabe ist kein Flammennachweis. Angezeigt werden die beobachteten Schaltzeitpunkte bei etwa 30 Sekunden Abtastabstand. Nur Phasen zwischen zwei Wechseln zählen für die Mittelwerte. Ein Abstand über zwei Minuten trennt die Aufzeichnung.</p>
+<p>Temperaturen sind Mittel aller gespeicherten Messpunkte. Für die Spreizung vergleichen wir die Stundenmittel von Vorlauf 17B und Heizungsrücklauf (GPIO27) in gemeinsam erfassten Zeitfenstern. Das Ergebnis umfasst auch Pumpenstillstand.</p>
+<p>Die Abdeckung schätzt die Messpunktzahl relativ zum vorgesehenen Intervall je Stunde, maximal 100 %. Sie umfasst auch fehlende Tage. Der größte Abstand bezieht die Ränder der Auswahl mit ein. Fehlende Messwerte werden nicht ergänzt.</p></details>
+</div></section>
 <section><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
 <div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><span id="csv-progress" role="status"></span><details id="io-panel"><summary>SD-Leistung und Warteschlange</summary><p id="io-last"></p><p id="io-info"></p><button id="io-refresh" type="button">Aktualisieren</button></details>
 <h3>Archiv exportieren</h3><div class="export-tools"><label>Format <select id="io-format"><option value="json">JSON mit Einstellungen</option><option value="csv">CSV Messwerte</option></select></label><label>Quelle <select id="io-source"><option value="">Alle</option><option>optolink</option><option>govee</option><option>ds18b20</option><option>calibration</option><option>calibration_event</option><option>system</option><option>monitor</option><option>control_sim</option><option>control_sim_before</option></select></label></div><div class="export-tools"><label for="json-period">Zeitraum</label><select id="json-period"><option value="1">Letzte 24 Stunden</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 365 Tage</option><option value="90">90 Tage</option><option value="180">180 Tage</option><option value="all">Gesamtes Archiv</option><option value="previous">Voriges Kalenderjahr (UTC)</option><option value="custom">Datum von/bis (UTC)</option></select><span id="json-dates" hidden><label>Von <input type="date" id="json-from"></label> <label>Bis einschließlich <input type="date" id="json-through"></label></span><button type="button" id="json-download">Export starten</button><button type="button" id="json-stop" hidden>Abbrechen</button></div><p id="json-status" class="section-info" role="status">Messwerte, Codierstände und beobachtete Einstellungsänderungen</p><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div></section>
@@ -724,7 +760,9 @@ async function loadArchive(){
     }
   }
 }
+let analysisRequest=null;
 function scheduleArchive(){
+  resetAnalysis();
   clearTimeout(archiveTimer);archiveRequest?.abort();archiveRequest=null;lastWindow='';
   if(rangeTotals?.token!==selectionToken())rangeTotals=null;
   totalsLoading=true;totalsError='';renderPeriodTotals();
@@ -2113,5 +2151,162 @@ el('plan-check').onclick=async()=>{
  }catch(e){el('plan-status').textContent=e.message;}
 };
 
+// Analysis engine. All time ranges here are half open, in UTC seconds.
+const analysisFields=[
+ ['0x0842','Brennerfreigabe',30],['0x0802','Kessel',60],['0x0800','Außen',120],
+ ['room_temperature','Raum · Govee',60],['0x080C','Vorlauf 17B',120],['GPIO27','Heizung Rücklauf',60]
+];
+function heatingAnalysis(start,until,blocks,totals){
+ const stats=analysisFields.map(([key,label,interval])=>({key,label,interval,count:0,sum:0,covered:0,largest:0,last:start}));
+ const buckets=new Map(),events=new Map(),segments=[],phases=[];
+ for(const {keys,rows} of blocks)for(const r of rows){
+   const [id,at,count,first,last,mean,min,max,a,b,,,flags,gap,raw]=r;
+   const field=stats.findIndex(x=>x.key===keys[id]);
+   if(field<0||!count||first<start||last>=until||last<first||!Number.isFinite(mean))continue;
+   if(!field&&![a,b,min,max].every(x=>x===0||x===1))continue;
+   const hour=Math.floor(first/3600)*3600;
+   if(!buckets.has(hour))buckets.set(hour,analysisFields.map(()=>[]));
+   buckets.get(hour)[field].push({count,first,last,mean,gap,raw,a,b,flags});
+ }
+ let spread=0,pairs=0;
+ for(const [hour,groups] of [...buckets].sort((a,b)=>a[0]-b[0])){
+   const seconds=Math.min(until,hour+3600)-Math.max(start,hour),means=[],bounds=[];
+   groups.forEach((items,i)=>{
+     if(!items.length)return;
+     // Mixed state hours include change rows in addition to the summary.
+     // Hours with a large gap contain only individual samples.
+     const summary=items.find(r=>!r.raw),st=stats[i];
+     const readings=summary?[summary]:items.sort((a,b)=>a.first-b.first);
+     let count=0,sum=0;
+     for(const r of readings){
+       st.largest=Math.max(st.largest,r.gap,r.first-st.last);
+       st.last=r.last;sum+=r.mean*r.count;count+=r.count;
+     }
+     st.covered+=Math.min(seconds,count*st.interval);
+     st.sum+=sum;st.count+=count;means[i]=sum/count;bounds[i]=[readings[0].first,readings.at(-1).last];
+     if(i===0){
+       const points=new Map();
+       for(const r of items){points.set(r.first,r.a);points.set(r.last,r.b);}
+       for(const [t,value] of points)events.set(t,{value,hour,continuous:!!summary&&summary.gap<=120&&!(summary.flags&1)});
+     }
+   });
+   if(bounds[4]&&bounds[5]&&Math.max(bounds[4][0],bounds[5][0])<=Math.min(bounds[4][1],bounds[5][1])){spread+=means[4]-means[5];pairs++;}
+ }
+ for(const s of stats){
+   s.largest=Math.max(s.largest,until-1-s.last);
+   s.mean=s.count?s.sum/s.count:null;s.coverage=s.covered/(until-start);
+ }
+ let prev=null,begin=null,changes=0;
+ for(const [t,point] of [...events].sort((a,b)=>a[0]-b[0])){
+   if(prev){
+     const linked=t-prev.t<=120||(point.hour===prev.hour&&point.continuous);
+     if(!linked)begin=null;
+     else {
+       const tail=segments.at(-1);
+       if(tail&&tail.to===prev.t&&tail.on===prev.value)tail.to=t;
+       else segments.push({from:prev.t,to:t,on:prev.value});
+       if(point.value!==prev.value){
+         if(point.value)changes++;
+         if(begin!=null)phases.push({from:begin,to:t,on:prev.value,seconds:t-begin});
+         begin=t;
+       }
+     }
+   }
+   prev={...point,t};
+ }
+ const average=on=>{const rows=phases.filter(p=>p.on===on);return rows.length?rows.reduce((n,p)=>n+p.seconds,0)/rows.length:null;};
+ const counter=k=>{const x=totals[k];return x&&!x.incomplete&&!x.flags&&!x.resets&&Number.isFinite(x.value)&&x.value>=0?x.value:null;};
+ return {stats,segments,phases,changes,avgOn:average(1),avgOff:average(0),spread:pairs?spread/pairs:null,pairs,
+   starts:counter('0x088A'),hours:counter('0x08A7'),oil:counter('0x7574')};
+}
+function showAnalysis(a,start,until){
+ const fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('de-DE',{maximumFractionDigits:d}):'—';
+ const val=(n,u,d)=>Number.isFinite(n)?fmt(n,d)+' '+u:'—';
+ const duration=n=>n==null?'—':n<60?val(n,'s',0):n<3600?val(n/60,'min'):val(n/3600,'h',2);
+ const card=(title,value,sub)=>'<article><small>'+title+'</small><b>'+value+'</b><small class="an-sub">'+sub+'</small></article>';
+ const daily=(n,u)=>n!=null&&until-start>=86400?'Ø '+val(n*86400/(until-start),u,2)+' pro 24 h':n==null?'Zähler unvollständig oder auffällig':'Im Zeitraum';
+ el('analyse-cards').innerHTML=card('Brennerstarts',fmt(a.starts,0),daily(a.starts,'Starts'))+
+   card('Betriebszeit · Stufe 1',val(a.hours,'h',2),daily(a.hours,'h'))+card('Öl laut Regelung',val(a.oil,'l',2),daily(a.oil,'l'))+
+   card('Laufzeit je Start',a.starts>0&&a.hours!=null?duration(3600*a.hours/a.starts):'—','Aus den Zählerständen')+
+   card('Ø Freigabe an',duration(a.avgOn),'Vollständige An-Phasen')+card('Ø Pause',duration(a.avgOff),'Vollständige Aus-Phasen');
+ const width=1000/(until-start);
+ const track= a.segments.map(p=>'<rect x="'+((p.from-start)*width)+'" width="'+((p.to-p.from)*width)+'" height="32" fill="'+(p.on?'#ffc688':'#527889')+'"><title>'+stamp(p.from)+' – '+stamp(p.to)+(p.on?' · An':' · Aus')+'</title></rect>').join('');
+ el('analyse-track').innerHTML='<svg role="img" aria-label="Zeitverlauf der Brennerfreigabe" viewBox="0 0 1000 32" height="32" preserveAspectRatio="none">'+track+'</svg><div class="an-sub"><span>'+stamp(start)+'</span><span>'+stamp(until-1)+'</span></div>';
+ const runs=a.phases.filter(p=>p.on);
+ el('analyse-cycles').textContent=a.segments.length?
+   a.changes+' beobachtete Einschaltungen · '+runs.length+' vollständige An-Phasen · davon '+runs.filter(p=>p.seconds<300).length+' unter 5 min. '+
+   (a.starts!=null&&a.starts!==a.changes?'Abweichung zum Startzähler. Freigabe und tatsächlicher Start können sich unterscheiden. ':'')+
+   'Unvollständige Phasen und Messlücken zählen nicht zum Mittel.':'Keine zusammenhängenden Freigabedaten.';
+ const list=el('analyse-list'),more=el('analyse-more');
+ list.textContent=a.phases.length?'':'Keine vollständige Phase erfasst.';
+ const when=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'});
+ let pos=a.phases.length;
+ function page(){
+   for(let i=0;i<20&&pos;i++){
+     const p=a.phases[--pos],row=document.createElement('div');row.className='an-row';
+     row.innerHTML='<b>'+(p.on?'Freigabe an':'Pause')+'</b><span>'+duration(p.seconds)+'</span><small>'+when.format(p.from*1000)+' – '+when.format(p.to*1000)+'</small>';
+     list.append(row);
+   }
+   more.hidden=!pos;
+ }
+ more.onclick=page;page();
+ el('analyse-temps').innerHTML=a.stats.slice(1).map(s=>card('Ø '+s.label,val(s.mean,'°C'),fmt(s.count,0)+' Messungen')).join('')+
+   card('Ø Spreizung',val(a.spread,'K'),a.pairs+' gemeinsame Stundenfenster');
+ el('analyse-quality').innerHTML=a.stats.map(s=>{
+   const pct=Math.floor(s.coverage*100);
+   return '<div class="an-row'+(pct<90||s.largest>3*s.interval+30?' warn':'')+'"><span>'+s.label+'</span><div><b>'+pct+' %</b><progress aria-label="Abdeckung '+s.label+'" max="100" value="'+pct+'"></progress></div><small>'+(s.count?fmt(s.count,0)+' Werte · größter Abstand '+duration(s.largest):'Keine Messwerte')+'</small></div>';
+ }).join('');
+ el('analyse-result').hidden=false;
+}
+function resetAnalysis(){
+ analysisRequest?.abort();analysisRequest=null;
+ el('analyse-result').hidden=true;el('analyse-track').textContent='';el('analyse-list').textContent='';el('analyse-more').onclick=null;
+ el('analyse-run').textContent='Zeitraum analysieren';
+ el('analyse-note').textContent='Verwendet den Zeitraum aus „Verlauf & Vergleich“, unabhängig von der Kurvenauswahl.';
+}
+async function runAnalysis(){
+ if(analysisRequest){resetAnalysis();return;}
+ resetAnalysis();
+ const controller=new AbortController(),token=selectionToken();
+ analysisRequest=controller;el('analyse-run').textContent='Abbrechen';
+ const notify=text=>{if(analysisRequest===controller)el('analyse-note').textContent=text;};
+ try{
+   notify('SD-Tage prüfen …');
+   const days=await archiveDaysList(controller);
+   const windowRange=chartWindow();
+   const recent=rangeTotals?.token===token&&!totalsError&&rangeTotals.end<=windowRange.end&&windowRange.end-rangeTotals.end<=60;
+   const start=recent?rangeTotals.start:!archiveDate.value&&periodSelect.value==='all'&&days.length?days[0]:windowRange.start;
+   const end=Math.min(recent?rangeTotals.end:windowRange.end,Math.floor(Date.now()/1000));
+   const selected=days.filter(day=>day<=end&&day+86400>start);
+   if(end<=start||!selected.length){notify('Keine SD-Daten im gewählten Zeitraum.');return;}
+   const totals=rangeTotals?.token===token&&rangeTotals.start===start&&rangeTotals.end===end&&!totalsError?
+      rangeTotals.values:await periodSummary(days,start,end,controller,notify);
+   const blocks=[];
+   for(const day of selected){
+     notify('Analyse · Tagesabschnitt '+(blocks.length+1)+' von '+selected.length);
+     for(let attempt=0;;attempt++){
+       const m=await readyDay(day,controller,notify);
+       const ids=analysisFields.map(([key])=>m.keys.indexOf(key)).filter(id=>id>=0);
+       if(!ids.length){blocks.push({keys:m.keys,rows:[]});break;}
+       const query='day='+day+'&from='+Math.max(day,start)+'&until='+Math.min(day+86400,end+1)+'&keys='+ids.join(',')+'&coarse=0&version='+m.bytes+'&boot='+m.bootHash;
+       try{
+         const reply=await readView('/api/archive/bins?'+query,controller,'json',true);
+         if(reply.status===202)throw Object.assign(Error('Tagesindex wird aktualisiert'),{status:409});
+         blocks.push({keys:m.keys,rows:reply.data});break;
+       }catch(e){if(e.status!==409||attempt>=2)throw e;metaCache.delete(day);}
+     }
+   }
+   controller.signal.throwIfAborted();
+   if(token!==selectionToken())return;
+   const result=heatingAnalysis(start,end+1,blocks,totals);
+   showAnalysis(result,start,end+1);
+   notify('Ausgewertet · '+fullStamp(start)+' – '+fullStamp(end)+' · Momentaufnahme');
+ }catch(e){
+   if(!controller.signal.aborted)notify('Analyse unvollständig · '+e.message+' · bitte erneut versuchen.');
+ }finally{
+   if(analysisRequest===controller){analysisRequest=null;el('analyse-run').textContent='Neu analysieren';}
+ }
+}
+el('analyse-run').onclick=runAnalysis;
 window.dashboardReady=true;
 </script></html>)HTML";

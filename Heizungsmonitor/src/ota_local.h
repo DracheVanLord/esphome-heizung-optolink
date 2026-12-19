@@ -11,7 +11,7 @@ extern "C" bool verifyRollbackLater(){return true;}
 struct WifiProfile { char ssid[33],pass[65]; };
 WifiProfile localWifi{};
 namespace hmota {
-constexpr char version[]="2.7.7";
+constexpr char version[]="2.8.0";
 #ifdef HM_USB_BOOTSTRAP
 constexpr char target[]="HM-USB-PRIVATE";
 #else

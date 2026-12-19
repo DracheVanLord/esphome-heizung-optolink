@@ -64,6 +64,7 @@ jobs:
           node tests/dashboard_loader.mjs
           node tests/device_fetch.mjs
           node tests/archive_view.mjs
+          node tests/analysis.mjs
           node tests/io_export.mjs
           node tests/ota.mjs
           g++ -std=c++17 -Wall -Wextra -Werror -I src tests/stalled_network.cpp -o /tmp/stalled-network
