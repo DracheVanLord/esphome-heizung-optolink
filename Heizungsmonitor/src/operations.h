@@ -140,7 +140,7 @@ void systemReport() {
     auto add=[&](const String& part){j.append(part.c_str(),part.length());};
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
     const auto freeBytes=ESP.getFreeHeap(), minimum=ESP.getMinFreeHeap(), largest=ESP.getMaxAllocHeap();
-    add(String("{\"version\":\"2.8.1\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason());
+    add(String("{\"version\":\"2.9.0\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason());
     add(",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load());
     add(String(",\"rssi\":")+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel());
     add(String(",\"heap\":")+freeBytes+",\"minHeap\":"+minimum+",\"largestHeapBlock\":"+largest);
@@ -242,7 +242,7 @@ void archiveInventory(){
     const String arg=server.arg("skip");
     const long skip=arg.toInt();
     if(skip<0 || String(skip)!=arg){server.send(400,"text/plain","Position ungueltig");return;}
-    String json="{\"version\":\"2.8.1\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
+    String json="{\"version\":\"2.9.0\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
     {
         LogDirectory dir;
         if(!sdReady || sdMaintenance||!dir.open()){server.send(503,"text/plain","SD nicht bereit");return;}
@@ -250,7 +250,7 @@ void archiveInventory(){
             if(visited>=unsigned(skip)+48){more=true;break;}
             if(visited++<unsigned(skip))continue;
             String n=dir.info.fname;
-            if((n.length()==14 && n.endsWith(".csv") && n[4]=='-' && n[7]=='-') || archiveName(n,"codes-",".json") || archiveName(n,"boot-",".csv") || archiveName(n,"clock-",".json")){
+            if(n=="tank-v1.csv" || (n.length()==14 && n.endsWith(".csv") && n[4]=='-' && n[7]=='-') || archiveName(n,"codes-",".json") || archiveName(n,"boot-",".csv") || archiveName(n,"clock-",".json")){
                 if(emitted++)json+=',';
                 json+="[\""+n+"\","+String((unsigned long)dir.info.fsize)+"]";
             }
@@ -299,7 +299,59 @@ void archivedRoom(){
         left-=n;
     }
 }
+#include "tank_rules.h"
+void tankJournal(){
+    server.sendHeader("Cache-Control","no-store");
+    File file;size_t left=0;
+    {
+        DiskGuard guard;
+        if(!sdReady||sdMaintenance){server.send(503,"text/plain","SD nicht bereit");return;}
+        if(SD.exists(tank::path)){
+            file=SD.open(tank::path,FILE_READ);
+            if(!file){server.send(503,"text/plain","Tankbuch nicht lesbar");return;}
+            left=file.size();
+        }
+    }
+    if(!left){server.send(200,"text/plain","");return;}
+    server.setContentLength(left);server.send(200,"text/plain","");
+    auto client=server.client();uint8_t buf[512];
+    while(left){
+        size_t n;
+        {DiskGuard guard;n=file.read(buf,std::min(left,sizeof buf));}
+        if(!n||n>left||boundedTcpWrite(client,buf,n,httpWriteTimeoutMs)!=n){closeIncompleteClient(client);break;}
+        left-=n;
+    }
+}
+void saveTankEntry(){
+    if(!localPost())return;
+    uint32_t rev,at,kind,a,b,c;
+    auto read=[](const char* key,uint32_t& value){return tank::number(server.arg(key).c_str(),value);};
+    const uint32_t now=time(nullptr);
+    if(now<earliestValidTime){server.send(503,"text/plain","Warte auf die Uhrzeit des ESP");return;}
+    if(!read("rev",rev)||!read("at",at)||!read("kind",kind)||!read("a",a)||!read("b",b)||!read("c",c)||
+       at<946684800||at>now+90||!tank::valid(kind,a,b,c)){
+        server.send(400,"text/plain","Tankdaten oder Zeitpunkt ungültig");return;
+    }
+    char line[100];
+    const int n=snprintf(line,sizeof line,"%u,%u,%u,%u,%u,%u\n",unsigned(now),unsigned(at),unsigned(kind),unsigned(a),unsigned(b),unsigned(c));
+    DiskGuard guard;
+    if(!sdReady||sdMaintenance||sdExporting){server.send(503,"text/plain","SD nicht bereit oder Export aktiv");return;}
+    if(rev&&!SD.exists(tank::path)){server.send(409,"text/plain","Tankbuch geändert. Bitte neu laden.");return;}
+    auto f=SD.open(tank::path,FILE_APPEND);
+    if(!f){server.send(503,"text/plain","Tankbuch nicht beschreibbar");return;}
+    if(f.size()!=rev){f.close();server.send(409,"text/plain","Tankbuch geändert. Bitte neu laden.");return;}
+    const bool ok=f.write(reinterpret_cast<const uint8_t*>(line),n)==size_t(n);
+    f.close();
+    auto verify=SD.open(tank::path,FILE_READ);char check[100];
+    if(!ok||!verify||verify.size()!=rev+n||!verify.seek(rev)||verify.read(reinterpret_cast<uint8_t*>(check),n)!=size_t(n)||memcmp(check,line,n)){
+        server.send(503,"text/plain","Speicherung unbestätigt. Bitte Tankbuch neu laden.");return;
+    }
+    server.send(200,"application/json","{}");
+}
+
 void registerOperations() {
+    server.on("/api/tank",HTTP_GET,tankJournal);
+    server.on("/api/tank",HTTP_POST,saveTankEntry);
     noteEvent(("Start Reset "+String(esp_reset_reason())).c_str(),"reset_reason",esp_reset_reason());
     server.on("/api/system",HTTP_GET,systemReport);
     server.on("/api/calibrate",HTTP_POST,calibration);

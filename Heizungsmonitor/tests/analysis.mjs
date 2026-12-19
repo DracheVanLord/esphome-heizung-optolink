@@ -61,7 +61,7 @@ Object.assign(ctx,{el,document:{createElement:()=>({})},stamp:String,fullStamp:S
   rangeTotals:{start:0,end:3599,token:'day',values:{'0x088A':{value:2}}},totalsError:'',
   readView:async url=>{assert.match(url,/coarse=0/);return {status:200,data:full};}
 });
-vm.runInContext('let analysisRequest=null;'+slice('function resetAnalysis(){','window.dashboardReady=true;'),ctx);
+vm.runInContext('let analysisRequest=null;'+slice('function resetAnalysis(){','// Tank book calculations.'),ctx);
 await ctx.runAnalysis();
 assert.equal(el('analyse-result').hidden,false);
 assert.match(el('analyse-cycles').textContent,/2 beobachtete/);
