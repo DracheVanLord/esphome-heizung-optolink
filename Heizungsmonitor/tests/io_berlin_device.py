@@ -28,7 +28,7 @@ def ready(day):
     raise RuntimeError('Index not ready within test budget')
 def epoch(text):return int(datetime.datetime.fromisoformat(text.replace('Z','+00:00')).timestamp())
 start=epoch('2026-12-01T23:00:00Z');end=start+86400
-system=get('/api/system')[1];assert system['version'] in ('2.6.0','2.6.1','2.6.2','2.6.3','2.6.4','2.6.5','2.6.6','2.6.7','2.7.0','2.7.1','2.7.2','2.7.3','2.7.5','2.7.6','2.7.7','2.8.0','2.8.1','2.9.0')
+system=get('/api/system')[1];assert system['version'] in ('2.6.0','2.6.1','2.6.2','2.6.3','2.6.4','2.6.5','2.6.6','2.6.7','2.7.0','2.7.1','2.7.2','2.7.3','2.7.5','2.7.6','2.7.7','2.8.0','2.8.1','2.9.1')
 results={};daily={};metas={}
 for date in ['2026-12-01','2026-12-02']:
     day=epoch(date+'T00:00:00Z');meta=ready(day);metas[day]=meta

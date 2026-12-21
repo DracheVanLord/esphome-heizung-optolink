@@ -4,6 +4,12 @@
 
 using namespace archive_view;
 int main(){
+    const FinishedIndex finished{86400,500,1000000};
+    assert(finished.usable(86400,500,520,45999999));
+    assert(!finished.usable(86400,500,520,46000000));
+    assert(!finished.usable(86400,500,499,1000001));
+    assert(!finished.usable(172800,500,520,1000001));
+    assert(!finished.usable(86400,480,520,1000001));
     uint32_t epoch=0,uptime=0;
     assert(parseBootAnchor("{\"utc_epoch_s\":1796169600,\"uptime_s\":0}",epoch,uptime));
     assert(epoch==1796169600&&uptime==0);

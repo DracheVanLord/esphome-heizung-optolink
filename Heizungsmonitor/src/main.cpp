@@ -288,7 +288,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.9.0");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.9.1");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();

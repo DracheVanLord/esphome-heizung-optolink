@@ -17,6 +17,7 @@ std::unique_ptr<IndexScratch> scratch;
 std::atomic<bool> initialized{false};
 std::atomic<bool> workerRunning{false};
 uint32_t lastWorkerAttempt=0;
+FinishedIndex finishedIndex; // accessed under DiskGuard
 QueueHandle_t jobs=nullptr;
 std::atomic<uint32_t> activeDay{0},progress{0},target{0},failedDay{0};
 uint32_t queued[4]{};
@@ -301,7 +302,8 @@ bool build(uint32_t day){
     }
     h.sourceBytes=size;h.resumeBytes=complete;h.signature=magic;
     if(!writeAt(cache,0,&h,sizeof h))return false;
-    {DiskGuard guard;cache.flush();cache.close();source.close();}
+    {DiskGuard guard;cache.flush();cache.close();source.close();
+     if(time(nullptr)/daySeconds==day/daySeconds)finishedIndex={day,size,esp_timer_get_time()};}
     return true;
 }
 void worker(void* manifestOnly){
@@ -368,8 +370,10 @@ bool openReady(uint32_t& day,Header& h,File& cache,CacheReader& reader){
         return false;
     }
     uint32_t size=0;
+    FinishedIndex snapshot;
     {
         DiskGuard guard;
+        snapshot=finishedIndex;
         if(!sdReady||sdMaintenance){server.send(503,"text/plain","SD nicht bereit");return false;}
         const auto known=daySizes.find(day);
         const uint32_t now=time(nullptr);
@@ -382,7 +386,8 @@ bool openReady(uint32_t& day,Header& h,File& cache,CacheReader& reader){
         if(activeDay!=day){reader.hold(day);cache=ioOpen(cachePath(day),FILE_READ);}
     }
     if(cache&&readAt(cache,0,&h,sizeof h)&&valid(h,cache,day)&&h.bootHash==bootHash(day)&&
-       (h.sourceBytes==size||(server.hasArg("version")&&server.hasArg("boot")&&h.sourceBytes<size&&
+       (h.sourceBytes==size||snapshot.usable(day,h.sourceBytes,size,esp_timer_get_time())||
+        (server.hasArg("version")&&server.hasArg("boot")&&h.sourceBytes<size&&
         server.arg("version")==String(h.sourceBytes)))){
         if((server.hasArg("version")&&server.arg("version")!=String(h.sourceBytes))||(server.hasArg("boot")&&server.arg("boot")!=String(h.bootHash))){server.send(409,"text/plain","Index geaendert");return false;}
         ++io.hits;return true;

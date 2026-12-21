@@ -8,6 +8,15 @@
 
 namespace archive_view {
 constexpr uint32_t magic=0x48564931, version=1, daySeconds=86400;
+// Appending CSV records must not starve a reader waiting for a finished index.
+struct FinishedIndex {
+    uint32_t day=0,bytes=0;
+    int64_t finishedUs=0;
+    bool usable(uint32_t requested,uint32_t indexed,uint32_t current,int64_t nowUs)const{
+        return day!=0&&requested==day&&indexed==bytes&&indexed<current&&
+               nowUs>=finishedUs&&nowUs-finishedUs<45000000;
+    }
+};
 inline bool parseBootAnchor(const char* json,uint32_t& epoch,uint32_t& uptime){
     auto space=[](char c){return c==' '||c=='\t'||c=='\r'||c=='\n';};
     auto number=[&](const char* key,uint32_t& value){

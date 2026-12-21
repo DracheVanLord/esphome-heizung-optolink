@@ -151,6 +151,12 @@ const readyDay=vm.runInNewContext(slice('async function readyDay(','function mer
 assert.equal(await readyDay(day,new AbortController()),meta);assert.equal(metaReads,0);
 metaContext.inventoryVersions.set(day,{bytes:101,boot:1});
 assert.equal((await readyDay(day,new AbortController())).bytes,101);assert.equal(metaReads,1);
+const currentDay=day+3*86400, selection=new AbortController();
+const snapshot=await readyDay(currentDay,selection);
+assert.equal(await readyDay(currentDay,selection),snapshot);
+assert.equal(metaReads,2);
+await readyDay(currentDay,new AbortController());
+assert.equal(metaReads,3);
 let attempts=0;
 const transientMeta=vm.runInNewContext(slice('async function readyDay(','function mergeCounter(')+'readyDay;',{
   daySeconds:86400,Date,Map,metaCache:new Map(),inventoryVersions:new Map(),DOMException,

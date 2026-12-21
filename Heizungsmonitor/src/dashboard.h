@@ -629,6 +629,9 @@ async function archiveDaysList(controller){
 }
 async function readyDay(day,controller,notify=()=>{}){
   controller.signal.throwIfAborted();
+  // Share the same version across totals and curves within one selection.
+  const snapshots=controller.archiveSnapshots ||= new Map();
+  if(snapshots.has(day))return snapshots.get(day);
   const cached=metaCache.get(day),known=inventoryVersions.get(day);
   if(day+2*daySeconds<=Date.now()/1000&&known&&cached?.bytes===known.bytes&&cached.bootHash===known.boot)return cached;
   const began=Date.now();
@@ -642,7 +645,7 @@ async function readyDay(day,controller,notify=()=>{}){
       reply={status:202,data:{}};
     }
     const {data,status}=reply;
-    if(status!==202){metaCache.set(day,data);if(metaCache.size>1000)metaCache.delete(metaCache.keys().next().value);return data;}
+    if(status!==202){if(day+2*daySeconds>Date.now()/1000)snapshots.set(day,data);metaCache.set(day,data);if(metaCache.size>1000)metaCache.delete(metaCache.keys().next().value);return data;}
     notify(data.bytes?'Historische Daten werden einmalig vorbereitet · '+Math.min(99,Math.floor(data.read/data.bytes*100))+' %':'Historische Daten werden vorbereitet …');
     if(Date.now()-began>180000)throw Error('Aufbereitung dauert zu lange; bitte später erneut versuchen.');
     await new Promise((resolve,reject)=>{
@@ -691,11 +694,13 @@ async function daySummary(day,start,end,controller,notify){
     if(summaryCache.has(key))return summaryCache.get(key);
     try{
       const response=await readView('/api/archive/summary?day='+day+'&from='+from+'&until='+until+'&version='+meta.bytes+'&boot='+meta.bootHash,controller);
-      if(response.status===202)continue;
+      if(response.status===202){controller.archiveSnapshots?.delete(day);
+        if(retry>=3)throw Error('Index wird aktualisiert');
+        continue;}
       controller.signal.throwIfAborted();summaryCache.set(key,response.data);
       if(summaryCache.size>1000)summaryCache.delete(summaryCache.keys().next().value);
       return response.data;
-    }catch(e){if(e.status===409&&retry<3)continue;throw e;}
+    }catch(e){if(e.status===409&&retry<3){controller.archiveSnapshots?.delete(day);continue;}throw e;}
   }
 }
 async function periodSummary(days,start,end,controller,notify){
@@ -795,7 +800,7 @@ async function loadArchive(){
     let loaded=0;
     for(const day of selected){
       let staged;
-      for(let retry=0;;retry++){try{staged=await loadViewDay(day,start,end,controller,notify);break;}catch(e){if(e.status===409&&retry<3)continue;throw e;}}
+      for(let retry=0;;retry++){try{staged=await loadViewDay(day,start,end,controller,notify);break;}catch(e){if(e.status===409&&retry<3){controller.archiveSnapshots?.delete(day);continue;}throw e;}}
       if(controller!==archiveRequest)return;
       if(staged)archive.set(day,staged);
       notify('Kurven · '+(++loaded)+' von '+selected.length+' Tagesabschnitten geladen');if(loaded===1||loaded%16===0)draw();
