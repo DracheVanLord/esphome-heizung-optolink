@@ -1,6 +1,8 @@
 #include <cassert>
 #include "tank_rules.h"
 int main(){
+ assert(tank::valid(7,220,0,0)&&tank::valid(7,0,0,0));
+ assert(!tank::valid(7,10001,0,0)&&!tank::valid(7,220,1,0));
  uint32_t v=0;
  assert(tank::number("4294967295",v)&&v==UINT32_MAX);
  assert(!tank::number("4294967296",v)&&!tank::number("-5",v)&&!tank::number("1,2",v));

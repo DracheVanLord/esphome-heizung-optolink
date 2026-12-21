@@ -22,6 +22,7 @@ inline bool valid(uint32_t type,uint32_t a,uint32_t b,uint32_t c){
         case 4:return a>0&&!b&&!c; // void by journal line number
         case 5:return a<=10000000&&!b&&!c; // direct dL
         case 6:return a<=1000000&&!b&&!c; // reference EUR/L x 10000 (0 unset)
+        case 7:return a<=10000&&!b&&!c; // tank model, hundredths of L/h or 0 for controller
         default:return false;
     }
 }

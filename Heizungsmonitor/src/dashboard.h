@@ -84,6 +84,9 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 #tank-warning,#tank-feedback{color:var(--amber)}
 #tank-warning{border-left:3px solid var(--amber);padding-left:12px}
 .tank-heading{margin-top:20px}.tank-heading h3{margin:0}
+#fuel-compare{overflow:auto}#fuel-compare table{width:100%;font-size:.87rem;font-variant-numeric:tabular-nums;border-collapse:collapse}
+#fuel-compare :is(th,td){padding:9px 5px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+#fuel-compare :is(th,td):first-child{text-align:left}
 #tank-tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:22px}
 #tank-tables table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;font-size:.88rem}
 #tank-tables th,#tank-tables td{text-align:right;border-bottom:1px solid var(--line);padding:9px 3px}
@@ -138,6 +141,12 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 </div></section>
 <section class="analysis" id="tank-panel">
 <div class="section-head"><div><p class="eyebrow">Ölvorrat · Schwimmeranzeige</p><h2>Tank &amp; Heizkosten</h2></div><button id="tank-refresh" type="button">Aktualisieren</button></div>
+<form class="tank-form" id="fuel-form">
+<label>Berechnung für Tank &amp; Kosten<select id="fuel-source"><option value="meter">Ölzähler der Regelung</option><option value="hours">Brennerstunden × Durchsatz</option></select></label>
+<label>Vergleichswert (l/h)<input type="number" id="fuel-rate" min="0.01" max="100" step="0.01" value="2.20" required></label>
+<button id="fuel-save" disabled>Als Tankgrundlage speichern</button>
+</form>
+<p class="section-info" id="fuel-status" role="status"></p><p id="fuel-feedback" role="status"></p>
 <div class="tank-top"><div class="tank-level"><div class="tank-track" aria-hidden="true"><div id="tank-fill"></div><i id="tank-limit"></i></div><div><small id="tank-caption">Nutzbarer Vorrat</small><strong id="tank-litres">—</strong><span id="tank-percent"></span></div></div>
 <div class="an-cards" id="tank-stats"></div></div>
 <p class="section-info" id="tank-note" role="status">Tankbuch wird von der SD-Karte geladen …</p>
@@ -162,6 +171,8 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <p class="section-info">Ablesungen korrigieren den Bestand ab dem gewählten Zeitpunkt. Stornos bleiben in der Historie. Die Schwimmeranzeige bezieht sich auf das Nutzvolumen. 0 % entspricht 0 nutzbaren Litern. Der nicht nutzbare Rest hat keinen Rechenwert. Die Prozentumrechnung setzt eine lineare Volumenskala voraus.</p>
 </details>
 <div class="section-head tank-heading"><h3>Verbrauch &amp; Prognose</h3><button type="button" id="tank-season">Temperatur &amp; Saison einbeziehen</button></div>
+<details><summary>Ölzähler und Brennerstunden vergleichen</summary><div id="fuel-compare"></div>
+<p class="section-info">Die Differenz ist die Schätzung aus Laufzeit minus Ölzähler. Beide Werte können berechnet sein. Eine unabhängige Messung des Durchflusses liegt hier nicht vor.</p></details>
 <div id="tank-tables"></div><p class="section-info" id="tank-model"></p>
 <details><summary>Grundlage der Schätzung</summary><p>Die Berechnung nutzt die Differenzen des Ölzählers der Regelung. Sie ist keine automatische Füllstandsmessung. Abweichungen kannst du mit einer neuen Ablesung korrigieren. Ohne belastbare Zählerdaten bleibt die letzte Ablesung als solche sichtbar.</p>
 <p>Heizkosten sind reine Ölkosten zum angezeigten Rechenpreis. Ohne eigenen Rechenpreis gilt der mengengewichtete Durchschnitt der Lieferungen mit bekanntem Gesamtpreis. Strom und Wartung sind nicht enthalten. Die Lieferkosten stehen separat im Tankbuch. Die Warnschwelle bezieht sich auf den nutzbaren Vorrat.</p>
@@ -1747,14 +1758,15 @@ function tankJournal(text){
  if(!text.endsWith('\n'))throw Error('Tankbuch unvollständig. Bitte SD-Datei prüfen.');
  return text.trimEnd().split('\n').map((line,i)=>{
    const [saved,at,kind,a,b,c]=line.split(',').map(Number);
-   if(!/^\d+(,\d+){5}$/.test(line)||![saved,at,kind,a,b,c].every(x=>Number.isSafeInteger(x)&&x<=4294967295)||kind<1||kind>6||at<946684800||at>saved+90)throw Error('Tankbuch prüfen · Zeile '+(i+1));
-   const e={id:i+1,saved_at_s:saved,effective_at_s:at,type:['','config','gauge','delivery','void','stock','price'][kind]};
+   if(!/^\d+(,\d+){5}$/.test(line)||![saved,at,kind,a,b,c].every(x=>Number.isSafeInteger(x)&&x<=4294967295)||kind<1||kind>7||(kind===7&&(a>10000||b||c))||at<946684800||at>saved+90)throw Error('Tankbuch prüfen · Zeile '+(i+1));
+   const e={id:i+1,saved_at_s:saved,effective_at_s:at,type:['','config','gauge','delivery','void','stock','price','model'][kind]};
    if(kind===1)Object.assign(e,{nominal_l:a,usable_l:b,warning_percent:c/100});
    if(kind===2)Object.assign(e,{percent:a/100,usable_l:b,litres:a*b/10000});
    if(kind===3)Object.assign(e,{litres:a/10,total_eur:b?b/100:null});
    if(kind===4)e.void_id=a;
    if(kind===5)e.litres=a/10;
    if(kind===6)e.eur_per_l=a?a/10000:null;
+   if(kind===7)Object.assign(e,{source:a?'burner_hours':'controller',litres_per_hour:a?a/100:null});
    return e;
  });
 }
@@ -1823,8 +1835,8 @@ async function exportAnalysis(start,end,signal,write,progress,csv=false,source='
     settings:settingsTimeline(codes,start,end),available_daily_files:days.map(([t])=>utcIso(t).slice(0,10))};
   if(!csv&&inventory.has('tank-v1.csv')){
     const journal=await get('/api/tank','text');
-    meta.tank={schema:1,unit:'litres of usable fuel',time:'Unix seconds UTC',currency:'EUR',
-      interpretation:'Events effective before range end, including prior context. Apply void_id exclusions, then sort by effective_at_s and id. Last gauge or stock is the baseline. Add later deliveries and deduct oil counter delta. No unusable residual deduction.',
+    meta.tank={schema:2,unit:'litres of usable fuel',time:'Unix seconds UTC',currency:'EUR',
+      interpretation:'Events effective before range end, including prior context. Apply void_id exclusions, then sort by effective_at_s and id. Last gauge or stock is the baseline. Add later deliveries and deduct oil counter delta. The latest active model at evaluation time applies to the whole calculation, including past periods. Default controller uses 0x7574. burner_hours uses 0x08A7 delta times litres_per_hour. No unusable residual deduction.',
       events:tankJournal(journal).filter(e=>e.effective_at_s<end)};
   }
   meta.source_filter=source||null;
@@ -2407,7 +2419,7 @@ function tankState(entries,asOf){
  for(const d of deliveries)if(d.total_eur!=null){volume+=d.litres;cost+=d.total_eur;}
  const added=active.slice(active.indexOf(reading)+1).reduce((n,e)=>n+(e.type==='delivery'?e.litres:0),0);
  const explicit=active.findLast(e=>e.type==='price')?.eur_per_l;
- return {config,reading,voided,added,price:explicit??(volume?cost/volume:null),explicit};
+ return {config,reading,voided,added,model:active.findLast(e=>e.type==='model')?.litres_per_hour??0,price:explicit??(volume?cost/volume:null),explicit};
 }
 function tankOil(row){
  return row&&row.count>=2&&!row.incomplete&&!row.flags&&!row.resets&&Number.isFinite(row.value)&&row.value>=0?row.value:null;
@@ -2488,11 +2500,11 @@ function tankList(){
  for(const e of [...entries].reverse()){
    const row=document.createElement('div');row.className='an-row';
    const label=document.createElement('b'),info=document.createElement('small');
-   label.textContent='#'+e.id+' · '+({gauge:'Ablesung',stock:'Bestand',delivery:'Lieferung',config:'Einstellungen',price:'Rechenpreis',void:'Storno'})[e.type];
+   label.textContent='#'+e.id+' · '+({gauge:'Ablesung',stock:'Bestand',delivery:'Lieferung',config:'Einstellungen',price:'Rechenpreis',model:'Tankgrundlage',void:'Storno'})[e.type];
    const desc={gauge:tankUnit(e.percent,'%',2)+' ≈ '+tankUnit(e.litres,'l'),stock:tankUnit(e.litres,'l'),
      delivery:tankUnit(e.litres,'l')+' · '+tankEuros(e.total_eur)+(e.total_eur?' · '+tankUnit(e.total_eur/e.litres,'€/l',4):''),
      config:tankUnit(e.nominal_l,'l')+' / '+tankUnit(e.usable_l,'l')+' · Warnung '+tankUnit(e.warning_percent,'%',2),
-     price:e.eur_per_l?tankUnit(e.eur_per_l,'€/l',4):'Aus Lieferungen',void:'Eintrag #'+e.void_id};
+     price:e.eur_per_l?tankUnit(e.eur_per_l,'€/l',4):'Aus Lieferungen',model:e.litres_per_hour?'Brennerstunden × '+tankUnit(e.litres_per_hour,'l/h',2):'Ölzähler der Regelung',void:'Eintrag #'+e.void_id};
    info.textContent=fullStamp(e.effective_at_s)+' · '+desc[e.type];row.append(label,info);
    if(state.voided.has(e.id))label.textContent+=' · storniert';
    else if(e.type!=='void'){
@@ -2506,12 +2518,12 @@ function tankList(){
 async function saveTank(kind,at,a,b=0,c=0){
  if(!tankData||tankBusy)return;
  tankBusy=true;el('tank-save').disabled=true;
- const feedback=el('tank-feedback');feedback.textContent='Speicherung läuft …';
+ const feedback=el(kind===7?'fuel-feedback':'tank-feedback');el('fuel-save').disabled=true;feedback.textContent='Speicherung läuft …';
  try{
    await serviceRequest('tank',{rev:tankData.rev,kind,at,a,b,c});
    feedback.textContent='Eintrag auf SD gespeichert.';await readTank();
  }catch(e){feedback.textContent=e.message+' Vor einem erneuten Versuch bitte aktualisieren.';}
- finally{tankBusy=false;el('tank-save').disabled=!tankData;}
+ finally{tankBusy=false;el('tank-save').disabled=!tankData;if(tankData)fuelStatus();}
 }
 el('tank-kind').onchange=tankInputs;el('tank-a').oninput=tankGaugeHint;
 el('tank-edit').ontoggle=()=>{if(el('tank-edit').open)el('tank-time').value=berlinWall(tankNow());};
@@ -2536,10 +2548,61 @@ function compareGauge(){
   'Grob geschätzt '+tankUnit(delta,'l')+' verbraucht. Ein Prozentpunkt entspricht '+tankUnit(k,'l')+'.'+(m>=0?' Differenz zum Zähler (Schätzung minus Zähler) '+tankUnit(delta-m,'l')+'.':'');
 }
 for(const id of ['start-pct','end-pct','extra','counter'])el('tank-'+id).oninput=compareGauge;
+function fuelAmount(rows,model){
+ const value=tankOil(rows?.[model?'0x08A7':'0x7574']);
+ return value==null?null:value*(model||1);
+}
+function fuelModel(){
+ return el('fuel-source').value==='hours'?Number(el('fuel-rate').value):0;
+}
+function fuelStatus(){
+ const model=fuelModel(),changed=model!==tankData.state.model;
+ const name=model?'Brennerstunden × '+tankUnit(model,'l/h',2):'Ölzähler der Regelung';
+ el('fuel-status').textContent=(changed?'Vorschau · ':'Aktiv · ')+name+
+   ' · Gilt für den gesamten Zeitraum ab Ablesung und die Prognose. Der Originalzähler und die separate Öl-Schätzung bleiben unverändert.'+
+   (!model?' Der Vergleichswert dient nur der Vorschau.':'');
+ el('fuel-save').disabled=!changed||tankBusy;
+}
+function fuelReport(raw,model){
+ const rates=[],past=[];let basis='';
+ for(const [label,rows] of raw.periods){
+   const amount=fuelAmount(rows,model);past.push([label,amount]);
+   if((label==='7 Tage'||label==='30 Tage')&&amount!=null){rates.unshift(amount/parseInt(label));basis=label;}
+ }
+ const key=model?'0x08A7':'0x7574',total=raw.history?.[key];
+ if(!rates.length&&total?.count>=2&&total.last-total.first>=172800&&raw.now-total.last<=(model?90:1830)&&!total.flags&&!total.resets&&Number.isFinite(total.value)&&total.value>=0){
+    rates.push(total.value*(model||1)*86400/(total.last-total.first));basis='verfügbare Historie';
+ }
+ const weather=raw.weather?.filter(h=>h[key]!=null).map(h=>({day:h.day,temp:h.temp,oil:h[key]*(model||1)}));
+ return {now:raw.now,used:raw.empty?0:fuelAmount(raw.since,model),past,rates,basis,weather};
+}
+function fuelComparison(raw){
+ const factor=Number(el('fuel-rate').value);
+ const periods=raw.since?[['Seit Ablesung',raw.since],...raw.periods]:raw.periods;
+ return '<table><thead><tr><th>Zeitraum</th><th>Laufzeit</th><th>Regelung</th><th>Bei '+tankUnit(factor,'l/h',2)+'</th><th>Differenz</th><th>Regelung je h</th></tr></thead><tbody>'+periods.map(([label,rows])=>{
+   const hours=tankOil(rows['0x08A7']),meter=fuelAmount(rows,0),estimate=fuelAmount(rows,factor);
+   const delta=meter==null||estimate==null?null:estimate-meter;
+   return '<tr><td>'+label+'</td><td>'+tankUnit(hours,'h',2)+'</td><td>'+tankUnit(meter,'l',2)+'</td><td>'+tankUnit(estimate,'l',2)+'</td><td>'+tankUnit(delta,'l',2)+'</td><td>'+tankUnit(hours>0&&meter!=null?meter/hours:null,'l/h',2)+'</td></tr>';
+ }).join('')+'</tbody></table>';
+}
+function fuelPreview(){
+ if(!tankData)return;
+ el('fuel-feedback').textContent='';
+ paintTank();
+}
+el('fuel-source').onchange=fuelPreview;el('fuel-rate').oninput=fuelPreview;
+el('fuel-form').onsubmit=e=>{
+ e.preventDefault();if(!tankData||el('fuel-save').disabled)return;
+ saveTank(7,tankNow(),Math.round(fuelModel()*100));
+};
 function paintTank(){
+ if(!el('fuel-rate').checkValidity()){
+   el('fuel-save').disabled=true;el('fuel-status').textContent='Bitte 0,01 bis 100 l/h eingeben. Anzeige noch unverändert.';return;
+ }
  compareGauge();
  const {reading,config,price,added,explicit}=tankData.state;
- const r=tankReport,used=r?.used??null, balance=tankBalance(tankData.state,used);
+ fuelStatus();
+ const r=tankReport?fuelReport(tankReport,fuelModel()):null,used=r?.used??null, balance=tankBalance(tankData.state,used);
  const qty=balance.litres,shown=qty??reading?.litres, pct=shown*100/config.usable_l;
  const est=tankForecast(r?.now||tankNow(),qty,config,r?.rates||[],r?.weather||[]);
  const fmtDate=n=>new Date(((r?.now||tankNow())+n*86400)*1000).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'});
@@ -2556,32 +2619,35 @@ function paintTank(){
  if(!reading)warnings.push('23 % sind ein Schätzwert. Bitte Ablesung und Datum im Tankbuch bestätigen. Bis dahin bleibt der Vorschauwert unverändert.');
  if(balance.invalid)warnings.push('Rechnerischer Bestand über dem Nutzvolumen. Lieferungen und Ablesung prüfen.');
  else if(balance.below)warnings.push('Rechnerisch aufgebraucht. Bitte am Tank kontrollieren.');
- else if(reading&&qty==null)warnings.push('Noch keine vollständige Zählerdifferenz seit der Ablesung. Das kann bis zum nächsten Ölzählerstand dauern.');
+ else if(reading&&qty==null)warnings.push('Noch keine vollständige Zählerdifferenz seit der Ablesung. Die gewählte Datenquelle benötigt vollständige Messwerte an beiden Grenzen.');
  if(est.warning===0)warnings.push('Vorrat an oder unter der Warnschwelle.');
  el('tank-warning').textContent=warnings.join(' ');el('tank-warning').hidden=!warnings.length;
  el('tank-note').textContent=tankUnit(config.nominal_l,'l',0)+' Nennvolumen · '+tankUnit(config.usable_l,'l',0)+' nutzbar'+
   (reading?' · Ablesung '+fullStamp(reading.effective_at_s)+' · danach geliefert '+tankUnit(added,'l')+' · verbraucht '+tankUnit(used,'l',2):' · 0 % = kein nutzbares Heizöl');
  const table=(title,rows)=>'<table><thead><tr><th>'+title+'</th><th>Öl</th><th>Kosten</th></tr></thead><tbody>'+rows.map(([key,v])=>'<tr><td>'+key+'</td><td>'+tankUnit(v,'l',1)+'</td><td>'+tankEuros(tankCost(v,price))+'</td></tr>').join('')+'</tbody></table>';
+ el('fuel-compare').innerHTML=r?fuelComparison(tankReport):'';
  el('tank-tables').innerHTML=r?table('Verbrauch',r.past)+table('Prognose',[7,30,90,365].map(n=>[n+' Tage',est.sum(n)])):'';
  el('tank-model').textContent=!r?'Warte auf SD-Zählerstände …':[
   'Stand '+fullStamp(r.now),r.rates.length?'Basis '+tankUnit(r.rates[0],'l/Tag',2)+' ('+r.basis+')':'Keine belastbare Verbrauchsrate. Mindestens 48 h mit vollständigen Zählerständen erforderlich.',
   Math.round(est.high*300)>Math.round(est.low*300)?'30-Tage-Szenarien '+tankNum(est.low*30)+' bis '+tankUnit(est.high*30,'l'):null,
   r.rates.length&&!est.seasonal?'Konstante Hochrechnung ohne Saisonkorrektur. Lange Zeiträume sind entsprechend unsicher.':null,
   r.weather?'Saisonmodell für '+est.seasonal+' von 365 Tagen. Übrige Tage verwenden die Basisrate. '+(est.floor!=null?'Grundverbrauch an warmen Tagen (ab 16 °C) '+tankUnit(est.floor,'l/Tag',2):'Zu wenige warme Tage für eine Grundlast.') : null,
-  r.compare,'Striche kennzeichnen fehlende oder unvollständige Angaben.'
+  'Striche kennzeichnen fehlende oder unvollständige Angaben.'
  ].filter(Boolean).join(' · ');
 }
 async function readTank(){
- tankController?.abort();tankController=null;tankReport=null;
+ tankController?.abort();tankController=null;tankReport=null;el('fuel-save').disabled=true;
  el('tank-save').disabled=true;
  try{
    const text=await (await serviceRequest('tank')).text();
    const entries=tankJournal(text);
    tankData={rev:text.length,entries,state:tankState(entries,tankNow())};
+   el('fuel-source').value=tankData.state.model?'hours':'meter';
+   el('fuel-rate').value=(tankData.state.model||2.2).toFixed(2);
    tankInputs();tankList();paintTank();el('tank-save').disabled=false;
    if(oilHistory||oilStarted)refreshTank(false);
  }catch(e){
-   tankData=null;el('tank-note').textContent='Tankbuch nicht verfügbar · '+e.message;
+   tankData=null;el('fuel-compare').textContent='';el('fuel-status').textContent='';el('tank-note').textContent='Tankbuch nicht verfügbar · '+e.message;
    for(const name of ['litres','percent','stats','warning','entries','tables','model'])el('tank-'+name).textContent='';
    el('tank-fill').style.height='0%';
  }
@@ -2608,51 +2674,41 @@ async function refreshTank(season){
      if(!memo.has(k))memo.set(k,await periodSummary(days,from,to,controller,notify));
      return memo.get(k);
    }
-   const oil=async(from,to)=>tankOil((await range(from,to))['0x7574']);
-   const reading=tankData.state.reading;
-   const used=reading?(reading.litres===0&&!tankData.state.added?0:await oil(reading.effective_at_s)):null;
-   const past=[],rates=[];
-   let basis='',compare='';
+   const {reading,added}=tankData.state,empty=reading?.litres===0&&!added;
+   const since=reading&&!empty?await range(reading.effective_at_s):null;
+   const periods=[];
    for(const [label,start,end] of [['Heute',today,now],['Gestern',yesterday,today-1],['7 Tage',now-7*86400,now],['30 Tage',now-30*86400,now],['Seit Jahresbeginn',year,now]]){
-     const result=await range(start,end),amount=tankOil(result['0x7574']);past.push([label,amount]);
+     const result=await range(start,end);periods.push([label,result]);
      const meter=result['0x7574'],input=el('tank-counter');
      if(meter?.lastValue>=0&&now-meter.last<=1830&&!meter.flags&&!input.dataset.edited){
        input.value=Number(meter.lastValue.toFixed(2));
        el('tank-stamp').textContent='Zählerstand laut SD vom '+fullStamp(meter.last)+' · nur bei unverändertem Zähler seit Start vergleichbar.';
      }
-     if(label==='7 Tage'||label==='30 Tage'){
-       const n=parseInt(label);
-       if(amount!=null){rates.unshift(amount/n);basis=label;}
-       const hours=tankOil(result['0x08A7']);
-       if(hours!=null&&amount!=null)compare=label+' · '+tankUnit(hours*2.2,'l',2)+' bei 2,2 l/h laut Wartung gegenüber '+tankUnit(amount,'l',2)+' laut Regelung';
-     }
    }
-   if(!rates.length){
-     const first=days[0],total=(await range(first))['0x7574'];
-     if(total&&total.last-total.first>=172800&&now-total.last<=1830&&!total.flags&&!total.resets){
-       rates.push(total.value*86400/(total.last-total.first));basis='verfügbare Historie';
-     }
-   }
+   // Reuse the same archive read for both models when no complete week is available.
+   const hasRate=model=>periods.some(([label,rows])=>(label==='7 Tage'||label==='30 Tage')&&fuelAmount(rows,model)!=null);
+   const history=hasRate(0)&&hasRate(1)?null:await range(days[0]);
    const weather=season?[]:tankReport?.weather;
    if(season){
      const selected=days.filter(day=>day>=now-366*86400&&day+86400<=now);
      for(const [i,day] of selected.entries()){
        notify('Saisonvergleich · '+(i+1)+' von '+selected.length+' SD-Tagen');
        const data=await daySummary(day,day,day+86399,controller,notify);
-       const total=combineCounterSummaries([data],day,day+86399)['0x7574'],amount=tankOil(total);
-       if(amount==null||total.count<36)continue;
+       const totals=combineCounterSummaries([data],day,day+86399),sample={day};
+       for(const key of ['0x7574','0x08A7'])sample[key]=totals[key]?.count>=36?tankOil(totals[key]):null;
+       if(sample['0x7574']==null&&sample['0x08A7']==null)continue;
        const meta=await readyDay(day,controller,notify),id=meta.keys.indexOf('0x0800');
        if(id<0)continue;
        const reply=await readView('/api/archive/bins?day='+day+'&from='+day+'&until='+(day+86400)+'&keys='+id+'&coarse=1&version='+meta.bytes+'&boot='+meta.bootHash,controller,'json',true);
        if(reply.status!==200)throw Error('Tagesindex noch nicht bereit.');
        let count=0,sum=0;
        for(const row of reply.data){count+=row[2];sum+=row[2]*row[5];}
-       if(count>=480)weather.push({day,oil:amount,temp:sum/count});
+       if(count>=480)weather.push({...sample,temp:sum/count});
      }
    }
    controller.signal.throwIfAborted();
    if(controller!==tankController)return;
-   tankReport={now,used,rates,basis,past,weather,compare};tankLast=Date.now();paintTank();
+   tankReport={now,empty,since,periods,history,weather};tankLast=Date.now();paintTank();
  }catch(e){
    if(!controller.signal.aborted)notify('Berechnung unvollständig · '+e.message+' · bitte aktualisieren.');
  }finally{if(controller===tankController){tankController=null;button.textContent='Temperatur & Saison einbeziehen';}}
