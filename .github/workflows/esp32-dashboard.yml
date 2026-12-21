@@ -65,6 +65,7 @@ jobs:
           node tests/device_fetch.mjs
           node tests/archive_view.mjs
           node tests/analysis.mjs
+          node tests/optimisation.mjs
           node tests/recording_ui.mjs
           node tests/tank.mjs
           g++ -std=c++17 -Wall -Wextra -Werror -I src tests/tank_rules.cpp -o /tmp/tank-rules

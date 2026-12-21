@@ -165,6 +165,13 @@ header .auth-actions{flex-basis:auto;gap:8px}header .auth-actions span{font-size
  header .auth-actions{max-width:105px}header .auth-actions span{display:none}
  .health summary{font-size:11px}
 }
+#opt-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px;margin:18px 0}
+.opt-card{--signal:var(--muted);background:var(--card);border-radius:14px;padding:17px;border-top:3px solid var(--signal);display:flex;flex-direction:column;gap:9px}
+.opt-1{--signal:var(--mint)}.opt-2{--signal:var(--amber)}.opt-3{--signal:var(--red)}
+.opt-card small{color:var(--signal);font-weight:750}.opt-card h3{margin:0;font-size:18px}
+.opt-card p,#view-optimierung details p{font-size:14px;line-height:1.55;margin:0 0 6px}
+.opt-card span{margin-top:auto;color:var(--muted);font-size:12px}
+#view-optimierung details p{color:var(--muted);max-width:85ch}
 </style>
 <main>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">Vitotronic · KW2</p><h1>Heizungsmonitor</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div><div class="auth-actions"><button type="button" id="auth-open">Anmelden</button><span id="auth-status" role="status">Nur lesen</span><button type="button" id="auth-change" hidden>Passwort ändern</button><button type="button" id="auth-logout" hidden>Abmelden</button></div></header><nav class="tabs pages" aria-label="Hauptmenü"><button type="button" data-tab="home" aria-controls="view-home" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Übersicht</button><button type="button" data-tab="history" aria-controls="view-history" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18 M6 16l5-6 4 3 6-8"/></svg>Verlauf</button><button type="button" data-tab="tank" aria-controls="view-tank" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13Z M9 15q0 3 3 3"/></svg>Tank</button><button type="button" data-tab="data" aria-controls="view-data" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16v6H4z M4 9v12h16V9 M9 13h6"/></svg>Speicher</button><button type="button" data-tab="system" aria-controls="view-system" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 18h10m4 0h4M10 4v4m5 8v4M3 12h12m4 0h2M17 10v4"/></svg>System</button></nav><div id="logging-alert" role="alert" hidden style="margin-top:16px;border:1px solid var(--red);border-radius:14px;padding:14px;color:var(--red);background:var(--panel)"></div><section class="health"><details id="health-details"><summary><div><h2>Starttest &amp; Gerätestatus</h2><strong id="checks-summary" class="check-pending" role="alert">Starttest wird abgefragt …</strong></div></summary><ul id="checks-list"></ul><p id="checks-updated" class="muted"></p></details></section><div id="view-home" class="view">
@@ -187,7 +194,7 @@ header .auth-actions{flex-basis:auto;gap:8px}header .auth-actions span{font-size
 <section class="tool"><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
 </div>
 </div><div id="view-history" class="view" hidden>
-<nav class="tabs plot" aria-label="Verlauf"><button type="button" data-tab="kurven" aria-controls="view-kurven" aria-pressed="true">Kurven</button><button type="button" data-tab="auswertung" aria-controls="view-auswertung" aria-pressed="false">Analyse</button></nav><section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">15 Minuten</option><option value="1800">30 Minuten</option><option value="3600">1 Stunde</option><option value="7200">2 Stunden</option><option value="10800">3 Stunden</option><option value="21600">6 Stunden</option><option value="36000">10 Stunden</option><option value="43200">12 Stunden</option><option value="86400" selected>24 Stunden</option><option value="172800">48 Stunden</option><option value="259200">3 Tage</option><option value="604800">7 Tage</option><option value="1209600">14 Tage</option><option value="2592000">30 Tage</option><option value="7776000">90 Tage</option><option value="15552000">180 Tage</option><option value="31536000">365 Tage</option><option value="all">Gesamter verfügbarer Zeitraum</option><option value="custom">Benutzerdefiniert</option></select></div></div>
+<nav class="tabs plot" aria-label="Verlauf"><button type="button" data-tab="kurven" aria-controls="view-kurven" aria-pressed="true">Kurven</button><button type="button" data-tab="auswertung" aria-controls="view-auswertung" aria-pressed="false">Analyse</button><button type="button" data-tab="optimierung" aria-controls="view-optimierung" aria-pressed="false">Optimierung</button></nav><section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">15 Minuten</option><option value="1800">30 Minuten</option><option value="3600">1 Stunde</option><option value="7200">2 Stunden</option><option value="10800">3 Stunden</option><option value="21600">6 Stunden</option><option value="36000">10 Stunden</option><option value="43200">12 Stunden</option><option value="86400" selected>24 Stunden</option><option value="172800">48 Stunden</option><option value="259200">3 Tage</option><option value="604800">7 Tage</option><option value="1209600">14 Tage</option><option value="2592000">30 Tage</option><option value="7776000">90 Tage</option><option value="15552000">180 Tage</option><option value="31536000">365 Tage</option><option value="all">Gesamter verfügbarer Zeitraum</option><option value="custom">Benutzerdefiniert</option></select></div></div>
 <div class="grid period-totals" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="card"><small>Brennerstarts im Zeitraum</small><strong id="period-starts">—</strong><div class="daily-mean" id="period-starts-daily" hidden></div><small id="period-starts-note"></small></div><div class="card"><small>Brennerstunden im Zeitraum</small><strong id="period-hours">—</strong><div class="daily-mean" id="period-hours-daily" hidden></div><small id="period-hours-note"></small></div><div class="card"><small>Ölverbrauch im Zeitraum · Regelung</small><strong id="period-oil">—</strong><div class="daily-mean" id="period-oil-daily" hidden></div><small id="period-oil-note"></small></div></div>
 <div id="chart-custom" class="export-tools" hidden><label>Von (Berlin) <input type="datetime-local" id="chart-from"></label><label>Bis (Berlin) <input type="datetime-local" id="chart-until"></label><label>Doppelte Herbststunde <select id="chart-fold"><option value="earlier">Früheres Vorkommen</option><option value="later">Späteres Vorkommen</option></select></label><button id="chart-apply">Zeitraum anzeigen</button></div><div class="export-tools"><label for="archive-date">Einzelnen Tag anzeigen (Berlin)</label><input type="date" id="archive-date"><button type="button" id="archive-live" hidden>Zur Live-Ansicht</button></div><p id="chart-range" class="section-info" role="status"></p><p class="section-info" id="archive-status" role="status"></p><div id="view-kurven" class="view">
 <p class="section-info">Gespeicherte Messwerte sind auch ohne Verbindung zur Heizung abrufbar. Wähle dafür einen aufgezeichneten Tag oder einen passenden Zeitraum.</p>
@@ -213,7 +220,18 @@ header .auth-actions{flex-basis:auto;gap:8px}header .auth-actions span{font-size
 <p>Die Abdeckung schätzt die Messpunktzahl relativ zum vorgesehenen Intervall je Stunde, maximal 100 %. Sie umfasst auch fehlende Tage. Der größte Abstand bezieht die Ränder der Auswahl mit ein. Fehlende Messwerte werden nicht ergänzt.</p></details>
 </div></section>
 </div>
-</div><div id="view-tank" class="view" hidden>
+</div><div id="view-optimierung" class="view" hidden>
+<section class="analysis">
+<div class="section-head"><div><p class="eyebrow">Verlauf · Nur Auswertung</p><h2>Optimierung</h2></div><button id="opt-run" type="button">Empfehlungen berechnen</button></div>
+<p id="opt-note" role="status" class="section-info">Oben den Zeitraum wählen. Für den Witterungsvergleich möglichst 30 Tage mit vollständigen Messwerten verwenden.</p>
+<div id="opt-results" hidden><div id="opt-cards"></div></div>
+<details><summary>So entstehen die Empfehlungen</summary>
+<p>Die Ampel priorisiert Beobachtungen. Grün bedeutet unauffällig im gewählten Zeitraum, Gelb prüfen, Rot vorrangig prüfen, Grau zu wenig Daten. Verlässlichkeit beschreibt die Messbasis, keine sichere Ursache. Alle Grenzen sind Vergleichsregeln dieser Ansicht. Die Heizung wird nicht verändert.</p>
+<p>Als kurz zählen vollständig beobachtete Brennerfreigaben unter 5 Minuten. Ab 25 % wird Gelb, ab 50 % Rot angezeigt. Bei der Ladepumpe zählen beobachtete Starts im Abstand unter einer Stunde. Zapfungen und Zirkulation können den Bedarf erklären.</p>
+<p>Die Heizkurve wird zwischen 08 und 20 Uhr anhand von M2-Pumpenbetrieb, Raumsoll, Raumtemperatur und Vorlauf 17B verglichen. Die kältere und die mildere Hälfte sollen sich im Mittel um mindestens 3 K unterscheiden. Der Raumfühler muss für M2 repräsentativ sein. Das Zeitfenster 22 bis 06 Uhr vergleicht das erste und letzte Stundenmittel in Berliner Zeit. Es belegt keine aktive Nachtabsenkung.</p>
+<p>Für jeden vollständigen UTC-Tag bilden wir den Mittelwert der stündlichen positiven Differenzen zu 16 °C. Frühe und späte Tage im gewählten Zeitraum werden bei mindestens 3 K Heizbedarf und höchstens 10 % Unterschied einmalig gepaart. Das reduziert den Wettereinfluss. Warmwasser, Sonne, Wind und Nutzung bleiben Einflussgrößen. Für die Schätzung gelten mindestens fünf Paare mit einem Mehrverbrauch von mindestens 10 % im Mittel und konsistenter Richtung bei mindestens 80 % der Paare. Nur die verglichenen späteren Tage werden summiert. Keine Hochrechnung aufs Jahr.</p>
+</details></section></div>
+<div id="view-tank" class="view" hidden>
 <section class="analysis" id="tank-panel">
 <div class="section-head"><div><p class="eyebrow">Ölvorrat · Schwimmeranzeige</p><h2>Tank &amp; Heizkosten</h2></div><button id="tank-refresh" type="button">Aktualisieren</button></div><nav class="tabs fuel" aria-label="Tankansicht"><button type="button" data-tab="vorrat" aria-controls="view-vorrat" aria-pressed="true">Prognose</button><button type="button" data-tab="buch" aria-controls="view-buch" aria-pressed="false">Tankbuch</button><button type="button" data-tab="vergleich" aria-controls="view-vergleich" aria-pressed="false">Vergleich</button></nav><div id="view-vorrat" class="view">
 <div class="tank-top"><div class="tank-level"><div class="tank-track" aria-hidden="true"><div id="tank-fill"></div><i id="tank-limit"></i></div><div><small id="tank-caption">Nutzbarer Vorrat</small><strong id="tank-litres">—</strong><span id="tank-percent"></span></div></div>
@@ -2465,18 +2483,146 @@ function showAnalysis(a,start,until){
  }).join('');
  el('analyse-result').hidden=false;
 }
+// Optimisation, read-only. Uses hourly SD summaries and recorded state edges.
+const optKeys=['0x0845','0x3906','0x3306','0x0804'];
+function optSamples(blocks,start,until){
+ const hours=new Map(),edges=new Map();
+ for(const {keys,rows} of blocks)for(const r of rows){
+   const [id,,count,first,last,mean,min,max,a,b,,,flags,gap,raw]=r,key=keys[id];
+   if(!count||first<start||last>=until||first>last||flags||!Number.isFinite(mean))continue;
+   if(key==='0x0845'&&[a,b,min,max].every(x=>x===0||x===1)){
+     const h=Math.floor(first/3600);
+     if(raw||gap<=390){edges.set(first,{v:a,h});edges.set(last,{v:b,h});}
+   }
+   const t=Math.floor(first/3600)*3600;
+   if(raw||t<start||t+3600>until||last-first<2700||gap>(key==='0x3306'?930:390))continue;
+   if(!hours.has(t))hours.set(t,{t});
+   hours.get(t)[key]=mean;
+ }
+ const local=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'});
+ const list=[...hours.values()].sort((a,b)=>a.t-b.t);
+ for(const h of list)h.local=Number(local.format(h.t*1000));
+ const pump=[];
+ let previous=null,lastStart=null;
+ for(const [t,p] of [...edges].sort((a,b)=>a[0]-b[0])){
+   const linked=previous&&(t-previous.t<=390||(p.h===previous.h&&hours.get(p.h*3600)?.['0x0845']!=null));
+   if(!linked)lastStart=null;
+   else if(previous.v===0&&p.v===1){pump.push({t,short:lastStart!=null&&t-lastStart<3600});lastStart=t;}
+   previous={...p,t};
+ }
+ return {list,pump};
+}
+function optPairs(days,mid){
+ const early=days.filter(d=>d.t<mid&&d.demand>=3&&d.oil!=null);
+ const pairs=[];
+ for(const d of days){
+   if(d.t<mid||d.oil==null||!(d.demand>=3))continue;
+   early.sort((a,b)=>Math.abs(a.demand-d.demand)-Math.abs(b.demand-d.demand));
+   if(early.length&&Math.abs(early[0].demand-d.demand)<=.1*d.demand)pairs.push([early.shift(),d]);
+ }
+ return pairs;
+}
+function recommendations(a,blocks,start,until,totalsByDay,model,price){
+ const {list,pump}=optSamples(blocks,start,until);
+ const cards=[],mean=xs=>xs.reduce((s,v)=>s+v,0)/xs.length;
+ const n=(v,d=1)=>v.toLocaleString('de-DE',{maximumFractionDigits:d});
+ const add=(name,level,confidence,fact,action)=>cards.push({name,level,confidence,fact,action});
+ const missing=(name,fact,action)=>add(name,0,'Offen',fact,action);
+ const runs=a.phases.filter(x=>x.on===1),short=runs.filter(x=>x.seconds<300).length,frac=short/runs.length;
+ if(runs.length<5||a.stats[0].coverage<.75)missing('Brennertaktung',runs.length+' vollständige Freigaben. Mindestens fünf und 75 % Abdeckung erforderlich.','Einen längeren Zeitraum mit durchgehenden Brennerdaten wählen.');
+ else add('Brennertaktung',frac>=.5?3:frac>=.25?2:1,runs.length>=20&&a.stats[0].coverage>=.95?'Hoch':'Mittel',
+   short+' von '+runs.length+' Freigaben kürzer als 5 min. Ø '+n(a.avgOn/60)+' min je Freigabe.',
+   frac>=.25?'Kurze Phasen mit der Speicherladung vergleichen. Treten sie im Heizbetrieb auf, Wärmeabnahme und Heizkurve M2 prüfen lassen. Ziel sind längere zusammenhängende Laufzeiten.':'Aktuelle Laufzeiten als Vergleich für die nächste ähnlich kalte Woche nutzen.');
+ const heat=list.filter(h=>h.local>=8&&h.local<20&&h['0x3906']>=.8&&h['0x0845']===0&&
+   ['0x0800','room_temperature','0x3306','0x080C'].every(k=>Number.isFinite(h[k]))).sort((a,b)=>a['0x0800']-b['0x0800']);
+ const part=hs=>({out:mean(hs.map(h=>h['0x0800'])),flow:mean(hs.map(h=>h['0x080C'])),delta:mean(hs.map(h=>h.room_temperature-h['0x3306']))});
+ const cold=part(heat.slice(0,heat.length>>1)),mild=part(heat.slice(heat.length>>1));
+ if(heat.length<12||mild.out-cold.out<3)missing('Heizkurve M2',heat.length+' geeignete Heizstunden. Mindestens zwölf mit unterschiedlicher Witterung erforderlich.','Außen-, Vorlauf-, Govee- und Raumsollwerte bei laufender M2-Pumpe ohne Speicherladung vergleichen.');
+ else{
+   const slope=Math.abs(cold.delta-mild.delta)>=1,offset=Math.abs((cold.delta+mild.delta)/2)>=1;
+   const line=x=>n(x.out)+' °C außen, '+n(x.flow)+' °C Vorlauf, Raum minus Soll '+n(x.delta)+' K';
+   add('Heizkurve M2',slope||offset?2:1,heat.length>=36?'Mittel':'Gering',line(cold)+'. Milderer Zeitraum mit '+line(mild)+'.',
+    slope?'Neigung prüfen. Bei Kälte ist die Raumabweichung '+(cold.delta>mild.delta?'höher':'niedriger')+'. Fühlerplatz und Thermostatstellung zuerst prüfen, damit der Raum bei wechselndem Wetter gleichmäßig warm bleibt.':
+    offset?'Niveau und Raumsoll M2 prüfen. Der Raum liegt über beide Gruppen hinweg eher '+(cold.delta>0?'über':'unter')+' dem Soll. Ziel ist weniger dauerhafte Abweichung.':'Kein deutlicher Hinweis auf eine unpassende Neigung oder ein verschobenes Niveau. Vergleich bei anderer Witterung wiederholen.');
+ }
+ const losses=[];
+ for(let i=0;i<list.length;i++){
+   if(list[i].local!==22)continue;
+   for(let j=i;j<list.length&&j<i+9;j++){
+     if(list[j].t-list[i].t!==(j-i)*3600||!Number.isFinite(list[j].room_temperature))break;
+     if(list[j].local===5){losses.push(list[i].room_temperature-list[j].room_temperature);break;}
+   }
+ }
+ if(!losses.length)missing('Nachtabsenkung','Kein vollständiges Nachtfenster mit Raumwerten.','Zeitraum mit mindestens einer Nacht von 22 bis 06 Uhr wählen.');
+ else{
+   const drop=mean(losses);
+   add('Nachtabsenkung',Math.abs(drop)>=2||drop<-.5?2:1,losses.length>=5?'Mittel':'Gering',
+    losses.length+' Nächte · Raumtemperatur von 22 bis 05 Uhr im Stundenmittel um '+n(Math.abs(drop))+' K '+(drop<0?'gestiegen.':'gesunken.'),
+    drop>=2?'Morgendlichen Komfort mit dem Beginn der Heizzeit und dem reduzierten Raumsoll M2 abgleichen. Ziel ist eine rechtzeitige Erwärmung.':drop<-.5?'Nächtliche Wärmequellen und M2-Zeitprogramm prüfen. Ziel ist weniger unnötiges Aufheizen.':'Bei passendem Morgenkomfort das Zeitprogramm beibehalten. Der Temperaturverlauf allein belegt keine Einsparung.');
+ }
+ const wet=list.filter(h=>Number.isFinite(h['0x0845'])),temps=wet.map(h=>h['0x0804']).filter(Number.isFinite);
+ const fast=pump.filter(p=>p.short).length;
+ if(wet.length<12||wet.length*3600<(until-start)*.7)missing('Warmwasser',wet.length+' vollständige Stunden mit Ladepumpenstatus.','Mindestens zwölf Stunden und 70 % Abdeckung wählen. Die Speichertemperatur allein belegt keine Nachladung.');
+ else add('Warmwasser',fast>=3&&fast>=pump.length*.4?3:fast?2:1,wet.length>=48&&temps.length>=24?'Mittel':'Gering',
+   pump.length+' beobachtete Ladestarts, davon '+fast+' weniger als 60 min nach dem vorherigen Start.'+(temps.length?' Ø Speicher '+n(mean(temps))+' °C.':''),
+   fast?'Ladezeiten mit Zapfungen und Zirkulationszeiten abgleichen. Bei häufigen Starts ohne Entnahme Speicherverluste prüfen lassen. Ziel sind weniger unnötige Nachladungen.':'Keine eng aufeinanderfolgenden Ladestarts beobachtet. Bei geänderten Nutzungszeiten erneut prüfen.');
+ const days=[];
+ for(const [t,rows] of totalsByDay){
+   const weather=list.filter(h=>h.t>=t&&h.t<t+86400&&Number.isFinite(h['0x0800']));
+   if(weather.length!==24)continue;
+   const oil=fuelAmount(rows,model);
+   if(oil!=null)days.push({t,oil,demand:mean(weather.map(h=>Math.max(0,16-h['0x0800'])))});
+ }
+ const pairs=optPairs(days,(start+until)/2);
+ const source=model?'Laufzeit × '+n(model,2)+' l/h':'Regelungszähler';
+ let potential=null;
+ if(pairs.length<3)missing('Ölverbrauch & Witterung',days.length+' vollständige Tage · '+pairs.length+' passende Paare · '+source+'.','Mindestens drei Paare nötig. Einen längeren Zeitraum mit ähnlich kalten Tagen in beiden Hälften auswählen.');
+ else{
+   const before=mean(pairs.map(p=>p[0].oil)),after=mean(pairs.map(p=>p[1].oil)),delta=after-before;
+   const positive=pairs.filter(([x,y])=>y.oil>x.oil).length;
+   if(before<=0)missing('Ölverbrauch & Witterung','Kein positiver Referenzverbrauch.','Zähler und Vergleichszeitraum prüfen.');
+   else{
+     const pct=100*delta/before;
+     add('Ölverbrauch & Witterung',pct>=20?3:pct>=10?2:1,pairs.length>=7?'Mittel':'Gering',
+       pairs.length+' Paare · '+source+' · früher '+n(before,2)+' l/Tag, später '+n(after,2)+' l/Tag ('+(pct>0?'+':'')+n(pct)+' %).',
+       pct>=10?'Zeitprogramme, Raumtemperatur und Warmwassernutzung vor und nach dem Anstieg vergleichen. Ziel ist die Rückkehr zum früheren Verbrauch bei vergleichbarem Komfort.':'Kein deutlicher Mehrverbrauch bei ähnlicher Witterung. Diesen Zeitraum als Vergleich aufbewahren.');
+     if(pairs.length>=5&&positive>=pairs.length*.8&&pct>=10)potential=delta*pairs.length;
+   }
+ }
+ if(potential==null)missing('Einsparpotenzial','Keine belastbare Liter- oder Kostenschätzung.','Mindestens fünf passende Tagespaare und ein wiederkehrender Mehrverbrauch sind erforderlich. Einzelne Auffälligkeiten werden nicht addiert.');
+ else add('Einsparpotenzial',2,'Gering','Szenario · etwa '+n(potential)+' l'+(price>0?' bzw. '+n(potential*price,2)+' € bei '+n(price,4)+' €/l':' · kein Rechenpreis hinterlegt')+' für die '+pairs.length+' späteren Vergleichstage.',
+   'Falls der frühere Verbrauch wieder erreichbar ist. Veränderte Nutzung berücksichtigen und nach einer einzelnen Änderung erneut vergleichen. Keine garantierte Ersparnis.');
+ return cards;
+}
+function showOptimisation(cards){
+ const names=['Daten fehlen','Unauffällig','Prüfen','Vorrangig prüfen'];
+ const root=el('opt-cards');root.replaceChildren();
+ const priority=[2,3,1,0];
+ for(const c of [...cards].sort((a,b)=>priority[a.level]-priority[b.level])){
+   const card=document.createElement('article');card.className='opt-card opt-'+c.level;
+   for(const [tag,text] of [['small',names[c.level]],['h3',c.name],['p',c.fact],['p',c.action],['span','Verlässlichkeit · '+c.confidence]]){
+     const node=document.createElement(tag);node.textContent=text;card.append(node);
+   }
+   root.append(card);
+ }
+ el('opt-results').hidden=false;
+}
 function resetAnalysis(){
  analysisRequest?.abort();analysisRequest=null;
+ el('opt-results').hidden=true;el('opt-run').textContent='Empfehlungen berechnen';
+ el('opt-note').textContent='Zeitraum wählen. Für den Witterungsvergleich sind 30 Tage empfehlenswert.';
  el('analyse-result').hidden=true;el('analyse-track').textContent='';el('analyse-list').textContent='';el('analyse-more').onclick=null;
  el('analyse-run').textContent='Zeitraum analysieren';
  el('analyse-note').textContent='Verwendet den Zeitraum aus „Verlauf & Vergleich“, unabhängig von der Kurvenauswahl.';
 }
-async function runAnalysis(){
- if(analysisRequest){resetAnalysis();return;}
+async function runAnalysis(opt=false){
+ if(analysisRequest&&analysisRequest.optimisation===opt){resetAnalysis();return;}
  resetAnalysis();
  const controller=new AbortController(),token=selectionToken();
- analysisRequest=controller;el('analyse-run').textContent='Abbrechen';
- const notify=text=>{if(analysisRequest===controller)el('analyse-note').textContent=text;};
+ controller.optimisation=opt;analysisRequest=controller;
+ const button=el(opt?'opt-run':'analyse-run'),note=el(opt?'opt-note':'analyse-note');
+ button.textContent='Abbrechen';
+ const notify=text=>{if(analysisRequest===controller)note.textContent=text;};
  try{
    notify('SD-Tage prüfen …');
    const days=await archiveDaysList(controller);
@@ -2488,33 +2634,40 @@ async function runAnalysis(){
    if(end<=start||!selected.length){notify('Keine SD-Daten im gewählten Zeitraum.');return;}
    const totals=rangeTotals?.token===token&&rangeTotals.start===start&&rangeTotals.end===end&&!totalsError?
       rangeTotals.values:await periodSummary(days,start,end,controller,notify);
-   const blocks=[];
+   const blocks=[],daily=new Map();
+   const tank=opt?tankData?.state:null,model=tank?.model??0,price=tank?.price;
    for(const day of selected){
      notify('Analyse · Tagesabschnitt '+(blocks.length+1)+' von '+selected.length);
      for(let attempt=0;;attempt++){
        const m=await readyDay(day,controller,notify);
-       const ids=analysisFields.map(([key])=>m.keys.indexOf(key)).filter(id=>id>=0);
+       const ids=analysisFields.map(([key])=>key).concat(opt?optKeys:[]).map(key=>m.keys.indexOf(key)).filter(id=>id>=0);
        if(!ids.length){blocks.push({keys:m.keys,rows:[]});break;}
        const query='day='+day+'&from='+Math.max(day,start)+'&until='+Math.min(day+86400,end+1)+'&keys='+ids.join(',')+'&coarse=0&version='+m.bytes+'&boot='+m.bootHash;
        try{
          const reply=await readView('/api/archive/bins?'+query,controller,'json',true);
          if(reply.status===202)throw Object.assign(Error('Tagesindex wird aktualisiert'),{status:409});
          blocks.push({keys:m.keys,rows:reply.data});break;
-       }catch(e){if(e.status!==409||attempt>=2)throw e;metaCache.delete(day);}
+       }catch(e){if(e.status!==409||attempt>=2)throw e;metaCache.delete(day);controller.archiveSnapshots?.delete(day);}
+     }
+     if(opt&&day>=start&&day+86400<=end+1){
+       const rows=await daySummary(day,day,day+86399,controller,notify);
+       daily.set(day,combineCounterSummaries([rows],day,day+86399));
      }
    }
    controller.signal.throwIfAborted();
    if(token!==selectionToken())return;
    const result=heatingAnalysis(start,end+1,blocks,totals);
-   showAnalysis(result,start,end+1);
-   notify('Ausgewertet · '+fullStamp(start)+' – '+fullStamp(end)+' · Momentaufnahme');
+   if(opt)showOptimisation(recommendations(result,blocks,start,end+1,daily,model,price));
+   else showAnalysis(result,start,end+1);
+   notify('Ausgewertet · '+fullStamp(start)+' – '+fullStamp(end)+' · Momentaufnahme'+(opt&&!tank?' · Tankbuch nicht geladen, Vergleich über Regelungszähler ohne Preis.':''));
  }catch(e){
    if(!controller.signal.aborted)notify('Analyse unvollständig · '+e.message+' · bitte erneut versuchen.');
  }finally{
-   if(analysisRequest===controller){analysisRequest=null;el('analyse-run').textContent='Neu analysieren';}
+   if(analysisRequest===controller){analysisRequest=null;button.textContent=opt?'Neu berechnen':'Neu analysieren';}
  }
 }
-el('analyse-run').onclick=runAnalysis;
+el('analyse-run').onclick=()=>runAnalysis();
+el('opt-run').onclick=()=>runAnalysis(true);
 // Tank book calculations. No reduction for unusable contents is applied twice.
 function tankState(entries,asOf){
  const all=entries.filter(e=>e.effective_at_s<=asOf);
