@@ -7,7 +7,7 @@ const fields={};
 const el=id=>fields[id]??={value:id==='tank-kind'?'2':'',style:{},dataset:{}};
 el('fuel-rate').checkValidity=()=>true;
 const ctx=vm.createContext({el,berlinWall:()=>'',setTimeout:()=>{},fullStamp:String});
-vm.runInContext(parts('function tankJournal(','async function fileInventory(')+parts('// Tank book calculations.','window.dashboardReady=true;'),ctx);
+vm.runInContext(parts('function tankJournal(','async function fileInventory(')+parts('// Tank book calculations.','initViews(document);'),ctx);
 const now=1797699480;
 const journal=(...rows)=>ctx.tankJournal(rows.map(row=>now+','+now+','+row+'\n').join(''));
 const state=(...rows)=>ctx.tankState(journal(...rows),now);

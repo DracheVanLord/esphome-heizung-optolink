@@ -95,16 +95,80 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 #tank-entries{max-height:300px;overflow:auto}
 #tank-entries button{justify-self:end}
 @container(max-width:700px){.tank-top{grid-template-columns:1fr}}
+
+:root{--bg:#0b1118;--panel:#111c26;--card:#182632;--line:#293b49;--muted:#a6bbc9;--mint:#78e3c2}
+body{background:linear-gradient(165deg,#10262c,transparent 380px),var(--bg)}
+main{max-width:1180px;padding-top:22px}
+header{margin-bottom:20px;gap:14px;flex-wrap:wrap}
+.brand-mark{height:44px;width:44px;border-radius:14px;font-size:26px}
+.brand{gap:12px}h1{font-size:clamp(21px,3vw,30px);letter-spacing:-.04em}
+.eyebrow{letter-spacing:.13em;margin-bottom:3px}
+section,.analysis{background:var(--panel);border:1px solid var(--line);border-radius:18px;margin-top:14px;padding:20px;box-shadow:none}
+.section-head{margin-bottom:16px;flex-wrap:wrap}h2{font-size:20px;letter-spacing:-.025em}
+.card,.an-cards article{background:var(--card);border-radius:14px;border:1px solid #ffffff08;padding:15px;min-width:0}
+.grid,.room-grid{gap:10px}.card strong{font-size:clamp(21px,2.4vw,30px);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.health{margin:12px 0;padding:10px 15px;border-radius:13px;border-left:3px solid var(--mint)}
+.health h2{font-size:13px}.health summary>div{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.health summary{padding:0}.health summary strong{font-size:12px}
+.view{min-width:0}.tabs{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:15px 0 10px}
+.tabs button{color:var(--muted);background:transparent;box-shadow:none;border:1px solid transparent;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;line-height:1.3;font-weight:650;padding:9px 14px;min-height:40px;width:auto;border-radius:10px}
+.tabs button:hover{color:var(--text);background:var(--card)}
+.tabs button[aria-pressed=true]{color:var(--mint);background:#193836;border-color:#28524a}
+.tabs button:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.tabs.pages{position:sticky;top:6px;z-index:15;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:16px;background:#101b25;border:1px solid #334553;padding:5px;box-shadow:0 6px 20px #0003}
+.pages button{font-size:14px;padding:12px 4px;min-width:0}.pages button[aria-pressed=true]{background:var(--mint);color:#08251f;border-color:transparent}
+.pages svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.toolbox{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px}
+.toolbox>div{min-width:0}.tabs.tools{flex-direction:column;align-items:stretch}
+.tools button{justify-content:flex-start}.tool>details>summary,.direct>summary{pointer-events:none;cursor:default;font-size:17px;font-weight:700;flex-wrap:wrap}
+.tool>details>summary:before,.direct>summary:before{display:none}
+#view-vergleich .direct+.direct,#fuel-form{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+#view-data .export-tools{flex-wrap:wrap}#view-data .sd-diagnostics{margin-top:20px}
+#view-history .period-totals{gap:10px}
+@media(max-width:740px){
+ main{padding:14px 10px 32px}header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ .connection{grid-row:2;grid-column:1/-1;text-align:left;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+ .connection p{margin:0}.auth-actions{max-width:132px;justify-content:flex-end;gap:5px}.auth-actions button{font-size:11px;padding:7px}
+ .brand-mark{display:none}.brand h1{font-size:19px}.eyebrow{font-size:9px}
+ .tabs.pages{gap:2px;padding:3px;top:3px;border-radius:13px;margin:10px 0}
+ .pages button{flex-direction:column;gap:5px;font-size:clamp(10px,2.8vw,12px);padding:8px 0;letter-spacing:-.01em}
+ .tabs:not(.pages) button{padding:8px 10px;font-size:12px}
+ .toolbox{display:block}.tabs.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .health summary>div{gap:2px 9px}.health h2{display:none}.health summary:after{font-size:11px}
+ section,.analysis{padding:14px 12px;border-radius:14px}
+ .grid .card{padding:12px 10px}.card small{overflow-wrap:anywhere}.card strong{font-size:20px}
+ .section-head{gap:10px}.tank-form label{min-width:0}#fuel-form button{white-space:normal}
+}
+body{background-repeat:no-repeat;min-height:100vh}
+header .auth-actions{flex-basis:auto;gap:8px}header .auth-actions span{font-size:12px}
+#view-werte .card>small:first-child{min-height:0}
+#view-werte .card strong{margin:4px 0;white-space:nowrap;font-size:clamp(20px,2.2vw,28px)}
+#view-werte .card{padding:12px 14px}
+#view-werte .section-head{margin-bottom:10px}
+#view-werte .section-info{margin-top:7px;font-size:12px}
+#view-werte section{padding:16px}
+#view-werte .eyebrow{display:none}
+#view-werte .room-grid .card strong{font-size:clamp(20px,2.5vw,30px)}
+#view-werte #oil-basis{line-height:1.35;display:block;margin-top:3px}
+@media(min-width:950px){
+ header{display:grid;grid-template-columns:1fr minmax(210px,340px) auto;margin-bottom:12px}
+ header .auth-actions{max-width:310px}
+ .tabs.live{margin:10px 0}
+ .health{margin:10px 0}
+}
+@media(max-width:580px){
+ #view-werte .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #view-werte .card{padding:10px 8px}#view-werte section{padding:12px 9px}
+ #view-werte .room-grid .card:first-child{grid-column:1/-1}
+ #view-werte .grid .card strong{font-size:clamp(16px,4.6vw,22px)}
+ #view-werte .grid .card small{font-size:11px}
+ header .auth-actions{max-width:105px}header .auth-actions span{display:none}
+ .health summary{font-size:11px}
+}
 </style>
 <main>
-<header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">ESP32 · Privat &amp; lokal</p><h1>Heizung im Blick</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div><div class="auth-actions"><button type="button" id="auth-open">Anmelden</button><span id="auth-status" role="status">Nur lesen</span><button type="button" id="auth-change" hidden>Passwort ändern</button><button type="button" id="auth-logout" hidden>Abmelden</button></div></header>
-<div id="logging-alert" role="alert" hidden style="margin-top:16px;border:1px solid var(--red);border-radius:14px;padding:14px;color:var(--red);background:var(--panel)"></div>
-<section class="health"><details id="health-details"><summary><div><h2>Starttest &amp; Gerätestatus</h2><strong id="checks-summary" class="check-pending" role="alert">Starttest wird abgefragt …</strong></div></summary><ul id="checks-list"></ul><p id="checks-updated" class="muted"></p></details></section>
-<section><div class="section-head"><div><p class="eyebrow">Dein Raum</p><h2>Raumklima</h2></div><span class="badge">GOVEE H5179 · LIVE</span></div><div class="grid room-grid">
-<div class="card"><small>Raumtemperatur</small><strong id="room-temp" class="is-empty">—</strong></div>
-<div class="card"><small>Luftfeuchtigkeit</small><strong id="room-humidity" class="is-empty">—</strong></div>
-<div class="card"><small>Batteriestand</small><strong id="room-battery" class="is-empty">—</strong></div>
-</div><p class="section-info" id="room-status" role="status">Warte auf Bluetooth-Daten …</p></section>
+<header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">Vitotronic · KW2</p><h1>Heizungsmonitor</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div><div class="auth-actions"><button type="button" id="auth-open">Anmelden</button><span id="auth-status" role="status">Nur lesen</span><button type="button" id="auth-change" hidden>Passwort ändern</button><button type="button" id="auth-logout" hidden>Abmelden</button></div></header><nav class="tabs pages" aria-label="Hauptmenü"><button type="button" data-tab="home" aria-controls="view-home" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Übersicht</button><button type="button" data-tab="history" aria-controls="view-history" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18 M6 16l5-6 4 3 6-8"/></svg>Verlauf</button><button type="button" data-tab="tank" aria-controls="view-tank" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13Z M9 15q0 3 3 3"/></svg>Tank</button><button type="button" data-tab="data" aria-controls="view-data" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16v6H4z M4 9v12h16V9 M9 13h6"/></svg>Speicher</button><button type="button" data-tab="system" aria-controls="view-system" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 18h10m4 0h4M10 4v4m5 8v4M3 12h12m4 0h2M17 10v4"/></svg>System</button></nav><div id="logging-alert" role="alert" hidden style="margin-top:16px;border:1px solid var(--red);border-radius:14px;padding:14px;color:var(--red);background:var(--panel)"></div><section class="health"><details id="health-details"><summary><div><h2>Starttest &amp; Gerätestatus</h2><strong id="checks-summary" class="check-pending" role="alert">Starttest wird abgefragt …</strong></div></summary><ul id="checks-list"></ul><p id="checks-updated" class="muted"></p></details></section><div id="view-home" class="view">
+<nav class="tabs live" aria-label="Übersicht"><button type="button" data-tab="werte" aria-controls="view-werte" aria-pressed="true">Live-Werte</button><button type="button" data-tab="punkte" aria-controls="view-punkte" aria-pressed="false">Alle Messwerte</button></nav><div id="view-werte" class="view">
 <section><div class="section-head"><div><p class="eyebrow">Anlage &amp; Fühler</p><h2>Heizung</h2></div><span class="badge">LIVE · HARDWARE</span></div><div class="grid">
 <div class="card"><small>Vorlauftemperatur</small><strong class="flow" id="flow">—</strong></div>
 <div class="card"><small>Warmwasser Zirkulationsrücklauf</small><strong class="ret" id="returnTemp">—</strong></div>
@@ -114,13 +178,22 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <div class="card"><small>Brennerstarts gesamt</small><strong id="starts">—</strong></div>
 <div class="card"><small>Brennerstunden gesamt</small><strong id="runtime">—</strong></div>
 <div class="card"><small>Öl geschätzt seit Erfassungsbeginn</small><strong id="oil">—</strong><small id="oil-basis" class="section-info">SD-Grundlage wird ermittelt …</small></div>
-</div><p id="hardware-status" class="section-info" role="status">Optolink und Temperaturfühler werden geprüft …</p></section>
-<section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">15 Minuten</option><option value="1800">30 Minuten</option><option value="3600">1 Stunde</option><option value="7200">2 Stunden</option><option value="10800">3 Stunden</option><option value="21600">6 Stunden</option><option value="36000">10 Stunden</option><option value="43200">12 Stunden</option><option value="86400" selected>24 Stunden</option><option value="172800">48 Stunden</option><option value="259200">3 Tage</option><option value="604800">7 Tage</option><option value="1209600">14 Tage</option><option value="2592000">30 Tage</option><option value="7776000">90 Tage</option><option value="15552000">180 Tage</option><option value="31536000">365 Tage</option><option value="all">Gesamter verfügbarer Zeitraum</option><option value="custom">Benutzerdefiniert</option></select></div></div>
+</div><p id="hardware-status" class="section-info" role="status">Optolink und Temperaturfühler werden geprüft …</p></section><section><div class="section-head"><div><p class="eyebrow">Dein Raum</p><h2>Raumklima</h2></div><span class="badge">GOVEE H5179 · LIVE</span></div><div class="grid room-grid">
+<div class="card"><small>Raumtemperatur</small><strong id="room-temp" class="is-empty">—</strong></div>
+<div class="card"><small>Luftfeuchtigkeit</small><strong id="room-humidity" class="is-empty">—</strong></div>
+<div class="card"><small>Batteriestand</small><strong id="room-battery" class="is-empty">—</strong></div>
+</div><p class="section-info" id="room-status" role="status">Warte auf Bluetooth-Daten …</p></section>
+</div><div id="view-punkte" class="view" hidden>
+<section class="tool"><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
+</div>
+</div><div id="view-history" class="view" hidden>
+<nav class="tabs plot" aria-label="Verlauf"><button type="button" data-tab="kurven" aria-controls="view-kurven" aria-pressed="true">Kurven</button><button type="button" data-tab="auswertung" aria-controls="view-auswertung" aria-pressed="false">Analyse</button></nav><section class="chart-panel"><div class="section-head"><div><p class="eyebrow">Messwerte verstehen</p><h2>Verlauf &amp; Vergleich</h2></div><div class="period-control"><label for="period-select">Zeitraum</label><select id="period-select"><option value="900">15 Minuten</option><option value="1800">30 Minuten</option><option value="3600">1 Stunde</option><option value="7200">2 Stunden</option><option value="10800">3 Stunden</option><option value="21600">6 Stunden</option><option value="36000">10 Stunden</option><option value="43200">12 Stunden</option><option value="86400" selected>24 Stunden</option><option value="172800">48 Stunden</option><option value="259200">3 Tage</option><option value="604800">7 Tage</option><option value="1209600">14 Tage</option><option value="2592000">30 Tage</option><option value="7776000">90 Tage</option><option value="15552000">180 Tage</option><option value="31536000">365 Tage</option><option value="all">Gesamter verfügbarer Zeitraum</option><option value="custom">Benutzerdefiniert</option></select></div></div>
 <div class="grid period-totals" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="card"><small>Brennerstarts im Zeitraum</small><strong id="period-starts">—</strong><div class="daily-mean" id="period-starts-daily" hidden></div><small id="period-starts-note"></small></div><div class="card"><small>Brennerstunden im Zeitraum</small><strong id="period-hours">—</strong><div class="daily-mean" id="period-hours-daily" hidden></div><small id="period-hours-note"></small></div><div class="card"><small>Ölverbrauch im Zeitraum · Regelung</small><strong id="period-oil">—</strong><div class="daily-mean" id="period-oil-daily" hidden></div><small id="period-oil-note"></small></div></div>
-<div id="chart-custom" class="export-tools" hidden><label>Von (Berlin) <input type="datetime-local" id="chart-from"></label><label>Bis (Berlin) <input type="datetime-local" id="chart-until"></label><label>Doppelte Herbststunde <select id="chart-fold"><option value="earlier">Früheres Vorkommen</option><option value="later">Späteres Vorkommen</option></select></label><button id="chart-apply">Zeitraum anzeigen</button></div><div class="export-tools"><label for="archive-date">Einzelnen Tag anzeigen (Berlin)</label><input type="date" id="archive-date"><button type="button" id="archive-live" hidden>Zur Live-Ansicht</button></div><p id="chart-range" class="section-info" role="status"></p><p class="section-info" id="archive-status" role="status"></p>
+<div id="chart-custom" class="export-tools" hidden><label>Von (Berlin) <input type="datetime-local" id="chart-from"></label><label>Bis (Berlin) <input type="datetime-local" id="chart-until"></label><label>Doppelte Herbststunde <select id="chart-fold"><option value="earlier">Früheres Vorkommen</option><option value="later">Späteres Vorkommen</option></select></label><button id="chart-apply">Zeitraum anzeigen</button></div><div class="export-tools"><label for="archive-date">Einzelnen Tag anzeigen (Berlin)</label><input type="date" id="archive-date"><button type="button" id="archive-live" hidden>Zur Live-Ansicht</button></div><p id="chart-range" class="section-info" role="status"></p><p class="section-info" id="archive-status" role="status"></p><div id="view-kurven" class="view">
 <p class="section-info">Gespeicherte Messwerte sind auch ohne Verbindung zur Heizung abrufbar. Wähle dafür einen aufgezeichneten Tag oder einen passenden Zeitraum.</p>
 <div class="chart-tools"><details id="series-picker"><summary>Kurven auswählen <span id="series-count"></span></summary><div id="series"><div id="series-live"></div></div></details></div>
-<div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve aus. Sobald echte Messpunkte vorliegen, erscheinen sie hier.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p></section>
+<div style="overflow-x:auto"><div id="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Messpunkt wählen per Maus, Tippen oder Pfeiltasten"></canvas><div id="chart-guide" hidden></div><div id="chart-tip" role="status" hidden></div><div id="chart-empty" class="empty-chart" hidden><div><b>Noch keine Kurve zu sehen</b><p>Wähle eine Kurve aus. Sobald echte Messpunkte vorliegen, erscheinen sie hier.</p></div></div></div></div><ul id="chart-legend"></ul><small id="chartHint"></small><p id="room-storage" class="muted"></p>
+</div></section><div id="view-auswertung" class="view" hidden>
 <section id="analysis" class="analysis">
 <div class="section-head"><div><p class="eyebrow">SD-Archiv · Auswertung im Browser</p><h2>Heizungsanalyse</h2></div><button type="button" id="analyse-run">Zeitraum analysieren</button></div>
 <p class="section-info" id="analyse-note" role="status">Verwendet den Zeitraum aus „Verlauf &amp; Vergleich“, unabhängig von der Kurvenauswahl.</p>
@@ -139,26 +212,24 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <p>Temperaturen sind Mittel aller gespeicherten Messpunkte. Für die Spreizung vergleichen wir die Stundenmittel von Vorlauf 17B und Heizungsrücklauf (GPIO27) in gemeinsam erfassten Zeitfenstern. Das Ergebnis umfasst auch Pumpenstillstand.</p>
 <p>Die Abdeckung schätzt die Messpunktzahl relativ zum vorgesehenen Intervall je Stunde, maximal 100 %. Sie umfasst auch fehlende Tage. Der größte Abstand bezieht die Ränder der Auswahl mit ein. Fehlende Messwerte werden nicht ergänzt.</p></details>
 </div></section>
+</div>
+</div><div id="view-tank" class="view" hidden>
 <section class="analysis" id="tank-panel">
-<div class="section-head"><div><p class="eyebrow">Ölvorrat · Schwimmeranzeige</p><h2>Tank &amp; Heizkosten</h2></div><button id="tank-refresh" type="button">Aktualisieren</button></div>
-<form class="tank-form" id="fuel-form">
+<div class="section-head"><div><p class="eyebrow">Ölvorrat · Schwimmeranzeige</p><h2>Tank &amp; Heizkosten</h2></div><button id="tank-refresh" type="button">Aktualisieren</button></div><nav class="tabs fuel" aria-label="Tankansicht"><button type="button" data-tab="vorrat" aria-controls="view-vorrat" aria-pressed="true">Prognose</button><button type="button" data-tab="buch" aria-controls="view-buch" aria-pressed="false">Tankbuch</button><button type="button" data-tab="vergleich" aria-controls="view-vergleich" aria-pressed="false">Vergleich</button></nav><div id="view-vorrat" class="view">
+<div class="tank-top"><div class="tank-level"><div class="tank-track" aria-hidden="true"><div id="tank-fill"></div><i id="tank-limit"></i></div><div><small id="tank-caption">Nutzbarer Vorrat</small><strong id="tank-litres">—</strong><span id="tank-percent"></span></div></div>
+<div class="an-cards" id="tank-stats"></div></div>
+<p class="section-info" id="tank-note" role="status">Tankbuch wird von der SD-Karte geladen …</p>
+<p id="tank-warning" role="alert" hidden></p><form class="tank-form" id="fuel-form">
 <label>Berechnung für Tank &amp; Kosten<select id="fuel-source"><option value="meter">Ölzähler der Regelung</option><option value="hours">Brennerstunden × Durchsatz</option></select></label>
 <label>Vergleichswert (l/h)<input type="number" id="fuel-rate" min="0.01" max="100" step="0.01" value="2.20" required></label>
 <button id="fuel-save" disabled>Als Tankgrundlage speichern</button>
 </form>
-<p class="section-info" id="fuel-status" role="status"></p><p id="fuel-feedback" role="status"></p>
-<div class="tank-top"><div class="tank-level"><div class="tank-track" aria-hidden="true"><div id="tank-fill"></div><i id="tank-limit"></i></div><div><small id="tank-caption">Nutzbarer Vorrat</small><strong id="tank-litres">—</strong><span id="tank-percent"></span></div></div>
-<div class="an-cards" id="tank-stats"></div></div>
-<p class="section-info" id="tank-note" role="status">Tankbuch wird von der SD-Karte geladen …</p>
-<p id="tank-warning" role="alert" hidden></p>
-<details><summary>Schwimmer mit Ölzähler vergleichen</summary>
-<p>Grobe Ablesungen seit Zählerstand 0. Für den Vergleich beide Zeigerstände und alle Lieferungen im selben Zeitraum eintragen. Nur zum Rechnen, ohne Änderung am Tankbuch.</p>
-<div class="tank-form"><label>Bei Zählerstart (%)<input type="number" id="tank-start-pct" value="30" min="0" max="100" step="0.1"></label>
-<label>Zum Vergleich (%)<input type="number" id="tank-end-pct" value="23" min="0" max="100" step="0.1"></label>
-<label>Nachgefüllt (l)<input type="number" id="tank-extra" value="0" min="0" step="0.1"></label>
-<label>Ölzähler (l)<input type="number" id="tank-counter" placeholder="Stand eintragen" min="0" step="any"></label></div>
-<p id="tank-check" role="status"></p><small id="tank-stamp"></small></details>
-<details id="tank-edit"><summary>Tankbuch · Ablesung, Lieferung und Einstellungen</summary>
+<p class="section-info" id="fuel-status" role="status"></p><p id="fuel-feedback" role="status"></p><div class="section-head tank-heading"><h3>Verbrauch &amp; Prognose</h3><button type="button" id="tank-season">Temperatur &amp; Saison einbeziehen</button></div><div id="tank-tables"></div><p class="section-info" id="tank-model"></p>
+<details><summary>Grundlage der Schätzung</summary><p>Die Berechnung nutzt den ausgewählten Zähler und bei Brennerstunden den angegebenen Durchsatz. Sie ist keine automatische Füllstandsmessung. Abweichungen kannst du mit einer neuen Ablesung korrigieren. Ohne belastbare Zählerdaten bleibt die letzte Ablesung als solche sichtbar.</p>
+<p>Heizkosten sind reine Ölkosten zum angezeigten Rechenpreis. Ohne eigenen Rechenpreis gilt der mengengewichtete Durchschnitt der Lieferungen mit bekanntem Gesamtpreis. Strom und Wartung sind nicht enthalten. Die Lieferkosten stehen separat im Tankbuch. Die Warnschwelle bezieht sich auf den nutzbaren Vorrat.</p>
+<p>Die Standardprognose schreibt die letzten 30 oder 7 Tage fort. Bei kürzerer Historie werden mindestens 48 Stunden benötigt. Die Spanne vergleicht Verbrauchsszenarien und ist kein garantierter Liefertermin. Das optionale Saisonmodell verwendet ausschließlich vor Ort gemessene Temperaturen und Verbräuche.</p></details>
+</div><div id="view-buch" class="view" hidden>
+<details class="direct" id="tank-edit"><summary>Tankbuch · Ablesung, Lieferung und Einstellungen</summary>
 <form id="tank-form" class="tank-form">
 <label>Eintrag<select id="tank-kind"><option value="2">Schwimmer ablesen</option><option value="5">Bestand in Litern</option><option value="3">Lieferung</option><option value="1">Tankgröße &amp; Warnschwelle</option><option value="6">Rechenpreis ändern</option></select></label>
 <label>Zeitpunkt · Berlin<input type="datetime-local" required id="tank-time"></label>
@@ -170,38 +241,48 @@ details>summary{flex-wrap:wrap;overflow-wrap:anywhere}details>summary::before{fl
 <div id="tank-entries"></div>
 <p class="section-info">Ablesungen korrigieren den Bestand ab dem gewählten Zeitpunkt. Stornos bleiben in der Historie. Die Schwimmeranzeige bezieht sich auf das Nutzvolumen. 0 % entspricht 0 nutzbaren Litern. Der nicht nutzbare Rest hat keinen Rechenwert. Die Prozentumrechnung setzt eine lineare Volumenskala voraus.</p>
 </details>
-<div class="section-head tank-heading"><h3>Verbrauch &amp; Prognose</h3><button type="button" id="tank-season">Temperatur &amp; Saison einbeziehen</button></div>
-<details><summary>Ölzähler und Brennerstunden vergleichen</summary><div id="fuel-compare"></div>
-<p class="section-info">Die Differenz ist die Schätzung aus Laufzeit minus Ölzähler. Beide Werte können berechnet sein. Eine unabhängige Messung des Durchflusses liegt hier nicht vor.</p></details>
-<div id="tank-tables"></div><p class="section-info" id="tank-model"></p>
-<details><summary>Grundlage der Schätzung</summary><p>Die Berechnung nutzt die Differenzen des Ölzählers der Regelung. Sie ist keine automatische Füllstandsmessung. Abweichungen kannst du mit einer neuen Ablesung korrigieren. Ohne belastbare Zählerdaten bleibt die letzte Ablesung als solche sichtbar.</p>
-<p>Heizkosten sind reine Ölkosten zum angezeigten Rechenpreis. Ohne eigenen Rechenpreis gilt der mengengewichtete Durchschnitt der Lieferungen mit bekanntem Gesamtpreis. Strom und Wartung sind nicht enthalten. Die Lieferkosten stehen separat im Tankbuch. Die Warnschwelle bezieht sich auf den nutzbaren Vorrat.</p>
-<p>Die Standardprognose schreibt die letzten 30 oder 7 Tage fort. Bei kürzerer Historie werden mindestens 48 Stunden benötigt. Die Spanne vergleicht Verbrauchsszenarien und ist kein garantierter Liefertermin. Das optionale Saisonmodell verwendet ausschließlich vor Ort gemessene Temperaturen und Verbräuche.</p></details>
-</section>
-<section><details id="hardware-details"><summary>Alle Hardware-Datenpunkte <span class="muted">· Optolink &amp; DS18B20</span></summary><p class="section-caption">Aktuelle Werte, Adressen und Empfangsstatus deiner Anlage.</p><div id="hardware-points" class="grid"></div></details></section>
-<div class="bottom-grid"><section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><span id="csv-progress" role="status"></span><details id="io-panel"><summary>SD-Leistung und Warteschlange</summary><p id="io-last"></p><p id="io-info"></p><button id="io-refresh" type="button">Aktualisieren</button></details>
+</div><div id="view-vergleich" class="view" hidden>
+<details class="direct"><summary>Ölzähler und Brennerstunden vergleichen</summary><div id="fuel-compare"></div>
+<p class="section-info">Die Differenz ist die Schätzung aus Laufzeit minus Ölzähler. Beide Werte können berechnet sein. Eine unabhängige Messung des Durchflusses liegt hier nicht vor.</p></details><details class="direct"><summary>Schwimmer mit Ölzähler vergleichen</summary>
+<p>Grobe Ablesungen seit Zählerstand 0. Für den Vergleich beide Zeigerstände und alle Lieferungen im selben Zeitraum eintragen. Nur zum Rechnen, ohne Änderung am Tankbuch.</p>
+<div class="tank-form"><label>Bei Zählerstart (%)<input type="number" id="tank-start-pct" value="30" min="0" max="100" step="0.1"></label>
+<label>Zum Vergleich (%)<input type="number" id="tank-end-pct" value="23" min="0" max="100" step="0.1"></label>
+<label>Nachgefüllt (l)<input type="number" id="tank-extra" value="0" min="0" step="0.1"></label>
+<label>Ölzähler (l)<input type="number" id="tank-counter" placeholder="Stand eintragen" min="0" step="any"></label></div>
+<p id="tank-check" role="status"></p><small id="tank-stamp"></small></details>
+</div></section>
+</div><div id="view-data" class="view" hidden>
+<section><div class="section-head"><div><p class="eyebrow">Deine Daten</p><h2>Speicher &amp; Export</h2></div></div><p id="sd-status" class="storage-status">SD-Status wird geprüft …</p><div class="export-tools"><label for="export-date">CSV herunterladen · UTC-Tag</label><input type="date" id="export-date"><a id="export-link" class="button-link" hidden>Herunterladen ↓</a></div><span id="csv-progress" role="status"></span><details id="io-panel"><summary>SD-Leistung und Warteschlange</summary><p id="io-last"></p><p id="io-info"></p><button id="io-refresh" type="button">Aktualisieren</button></details>
 <h3>Archiv exportieren</h3><div class="export-tools"><label>Format <select id="io-format"><option value="json">JSON mit Einstellungen</option><option value="csv">CSV Messwerte</option></select></label><label>Quelle <select id="io-source"><option value="">Alle</option><option>optolink</option><option>govee</option><option>ds18b20</option><option>calibration</option><option>calibration_event</option><option>system</option><option>monitor</option><option>control_sim</option><option>control_sim_before</option></select></label></div><div class="export-tools"><label for="json-period">Zeitraum</label><select id="json-period"><option value="1">Letzte 24 Stunden</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option><option value="365">Letzte 365 Tage</option><option value="90">90 Tage</option><option value="180">180 Tage</option><option value="all">Gesamtes Archiv</option><option value="previous">Voriges Kalenderjahr (UTC)</option><option value="custom">Datum von/bis (UTC)</option></select><span id="json-dates" hidden><label>Von <input type="date" id="json-from"></label> <label>Bis einschließlich <input type="date" id="json-through"></label></span><button type="button" id="json-download">Export starten</button><button type="button" id="json-stop" hidden>Abbrechen</button></div><p id="json-status" class="section-info" role="status">Messwerte, Codierstände und beobachtete Einstellungsänderungen</p><div class="sd-diagnostics"><button type="button" id="probe-sd">SD-Karte prüfen</button><p id="probe-status" class="section-info" role="status">Prüft Kartenkennung und vorhandene Sektoren ohne Formatierung.</p><ul id="probe-results"></ul></div></section>
-<section><div class="section-head"><div><p class="eyebrow">Konfiguration</p><h2>Öl-Schätzung</h2></div></div><form id="settings"><label for="rate">Durchsatz bei laufendem Brenner (l/h)</label><input id="rate" type="number" min="0.01" max="100" step="0.01" required value="2.20"><button>Speichern</button><button type="button" id="tank-rate">2,2 l/h eintragen</button></form><p id="saved" class="muted" role="status">Geschätzter Verbrauch aus Brennerlaufzeit und eingestelltem Durchsatz.</p><small>Aufgezeichnete Brennerlaufzeit × Durchsatz. Der Verbrauch ist eine Schätzung. Ein geänderter Durchsatz berechnet den erfassten Zeitraum neu.</small></section></div>
-<footer><span>Heizungsmonitor · ESP32</span><span>Lokal im WLAN · Messwerte bleiben bei dir</span></footer>
-<section><details id="ota-panel"><summary>Firmware über WLAN aktualisieren</summary>
+</div><div id="view-system" class="view" hidden>
+<div class="toolbox"><nav class="tabs tools" aria-label="Einstellungen"><button type="button" data-tab="diagnose" aria-controls="view-diagnose" aria-pressed="true">Diagnose</button><button type="button" data-tab="update" aria-controls="view-update" aria-pressed="false">WLAN-Update</button><button type="button" data-tab="oel" aria-controls="view-oel" aria-pressed="false">Öl-Schätzung</button><button type="button" data-tab="zeiten" aria-controls="view-zeiten" aria-pressed="false">Zeitprogramme</button><button type="button" data-tab="steuerung" aria-controls="view-steuerung" aria-pressed="false">Steuerung</button><button type="button" data-tab="codes" aria-controls="view-codes" aria-pressed="false">Codierung 2</button><button type="button" data-tab="experte" aria-controls="view-experte" aria-pressed="false">Entwürfe</button><button type="button" data-tab="wartung" aria-controls="view-wartung" aria-pressed="false">Wartung</button></nav><div><div id="view-diagnose" class="view" hidden>
+<section class="tool"><details id="service-panel"><summary>Systemdiagnose und Fühlerkalibrierung</summary>
+<p id="system-health" class="section-info"></p><a id="boot-export" hidden>Messungen vor der Uhrzeitsynchronisation herunterladen</a><div id="system-writes"></div><div id="calibration"></div><p id="service-result" role="status"></p><ul id="system-events"></ul></details></section>
+</div><div id="view-update" class="view" hidden>
+<section class="tool"><details id="ota-panel"><summary>Firmware über WLAN aktualisieren</summary>
 <p id="ota-state" class="section-info" role="status">Status beim Öffnen prüfen</p>
 <p>Wähle die auf deinem Windows-PC signierte .hmota-Datei. Beim Neustart pausiert die Aufzeichnung kurz. Lass diese Seite geöffnet und den ESP am Strom.</p>
 <div class="actions"><input id="ota-file" type="file" accept=".hmota" aria-label="Signierte Firmware"><button type="button" id="ota-install">Update installieren</button></div>
 <progress id="ota-progress" style="width:100%;accent-color:var(--mint)" max="100" value="0" hidden></progress>
 </details></section>
-<section><details id="service-panel"><summary>Systemdiagnose und Fühlerkalibrierung</summary>
-<p id="system-health" class="section-info"></p><a id="boot-export" hidden>Messungen vor der Uhrzeitsynchronisation herunterladen</a><div id="system-writes"></div><div id="calibration"></div><p id="service-result" role="status"></p><ul id="system-events"></ul></details></section>
-<section><details id="code-panel"><summary>Codierungsebene 2 <span id="code-device" class="category-count">KW2</span></summary>
+</div><div id="view-oel" class="view" hidden>
+<section><div class="section-head"><div><p class="eyebrow">Konfiguration</p><h2>Öl-Schätzung</h2></div></div><form id="settings"><label for="rate">Durchsatz bei laufendem Brenner (l/h)</label><input id="rate" type="number" min="0.01" max="100" step="0.01" required value="2.20"><button>Speichern</button><button type="button" id="tank-rate">2,2 l/h eintragen</button></form><p id="saved" class="muted" role="status">Geschätzter Verbrauch aus Brennerlaufzeit und eingestelltem Durchsatz.</p><small>Aufgezeichnete Brennerlaufzeit × Durchsatz. Der Verbrauch ist eine Schätzung. Ein geänderter Durchsatz berechnet den erfassten Zeitraum neu.</small></section>
+</div><div id="view-zeiten" class="view" hidden>
+<section class="tool"><details id="schedule-panel"><summary>Zeitprogramme <span class="category-count">Gerätewerte & lokale Entwürfe</span></summary><p>Vier Zeitphasen je Tag, in 10-Minuten-Schritten. Zeiten gelten nach der Uhr der Vitotronic. Über Mitternacht laufende Phasen auf zwei Tage aufteilen.</p><div class="actions" role="tablist" aria-label="Zeitprogramme"><button id="plan-heating" type="button" role="tab" aria-selected="true">Heizung</button><button id="plan-water" type="button" role="tab" aria-selected="false">Warmwasser</button><button id="plan-circ" type="button" role="tab" aria-selected="false">Zirkulation</button></div><label id="plan-circuit-label">Heizkreis <select id="plan-circuit"><option value="1">M2</option></select></label><p id="plan-note" class="section-info"></p><div class="actions"><button id="plan-read" type="button">Wochenpläne neu auslesen</button><button id="plan-check" type="button">Entwürfe prüfen</button><button id="plan-discard" type="button">Änderungen verwerfen</button><button id="plan-apply" type="button" disabled title="Bestätigter Schreibtest an der Anlage fehlt">Änderungen übernehmen · gesperrt</button></div><p id="plan-status" role="status"></p><div id="plan-week"></div><div id="plan-editor" class="card" hidden></div></details></section>
+</div><div id="view-steuerung" class="view" hidden>
+<section class="tool"><details id="control-panel"><summary>Heizungssteuerung <span class="category-count">SIMULATION · Übertragung gesperrt</span></summary><p>Aktuelle Werte stammen aus der Regelung. Betriebsprogramm und tatsächlicher Brenner-/Pumpenstatus sind unterschiedliche Informationen. Entwürfe ändern keine Heizungseinstellung. Die Zuordnung der Heizkreise und Betriebsprogramm-Rohwerte muss vor Schreibtests bestätigt werden. Abschaltbetrieb bedeutet kein elektrisches Ausschalten. Schutzfunktionen bleiben Aufgabe der Vitotronic.</p><label><input type="checkbox" id="control-mode"> Simulationsmodus für die Eingabe aktivieren</label><div id="control-fields" class="grid"></div><p id="control-result" role="status"></p><button disabled type="button" title="Hardwaretests und ausdrückliche Freigabe fehlen">An Heizung übertragen · gesperrt</button></details></section>
+</div><div id="view-codes" class="view" hidden>
+<section class="tool"><details id="code-panel"><summary>Codierungsebene 2 <span id="code-device" class="category-count">KW2</span></summary>
 <p class="section-caption">Ausgelesene Werte und gespeicherte Codierstände. Abweichungen zu Werkvorgaben sind Hinweise auf eine andere Einstellung und kein Fehler.</p><div class="code-tools"><input id="code-search" type="search" placeholder="Adresse oder Funktion suchen" aria-label="Codierungen durchsuchen"><select id="code-category" aria-label="Codierkategorie"><option value="">Alle Kategorien</option><option>Anlagenkonfiguration</option><option>Kessel und Brenner</option><option>Warmwasser</option><option>Zirkulation</option><option>Heizkreis und Mischer</option><option>Pumpen und Sparfunktionen</option><option>Kommunikation und Regelung</option><option>Sonstige</option></select><label><input id="code-diff" type="checkbox"> Nur Werkabweichungen</label></div><p id="code-counts" class="section-info"></p><progress id="code-progress" max="133" value="0" aria-label="Abfragefortschritt" hidden></progress><div class="export-tools"><label for="code-source">Codierstand anzeigen</label><select id="code-source"><option value="">Letzte Geräteabfrage</option></select></div>
 <button id="code-read">Aktuelle Codierungen lesen</button> <button id="code-export">JSON herunterladen</button> <button id="code-save">Stand auf SD sichern</button>
 <p id="code-state" role="status"></p><div style="overflow:auto"><table><thead><tr><th>Code / Adresse</th><th>Bedeutung</th><th>Werk · Anleitung¹</th><th>Referenz</th><th>Gelesen</th><th>Vergleich</th><th>Zeit</th></tr></thead><tbody id="code-body"></tbody></table></div>
 <p class="section-info">¹ KW2-Serviceanleitung 9/2002. Abweichende Geräte-, Kessel- oder Zubehörvarianten können andere Vorgaben haben. „Unbekannt“ bedeutet nicht eindeutig belegt. Referenz: manuell dokumentierter Stand vom 26.11.2026. Zum Öffnen der Optionen eine Adresse anklicken.</p></details></section>
-<dialog id="code-dialog" aria-labelledby="code-detail-title"><button id="code-detail-close" type="button">Schließen</button><div id="code-detail"></div></dialog>
-<section><details id="control-panel"><summary>Heizungssteuerung <span class="category-count">SIMULATION · Übertragung gesperrt</span></summary><p>Aktuelle Werte stammen aus der Regelung. Betriebsprogramm und tatsächlicher Brenner-/Pumpenstatus sind unterschiedliche Informationen. Entwürfe ändern keine Heizungseinstellung. Die Zuordnung der Heizkreise und Betriebsprogramm-Rohwerte muss vor Schreibtests bestätigt werden. Abschaltbetrieb bedeutet kein elektrisches Ausschalten. Schutzfunktionen bleiben Aufgabe der Vitotronic.</p><label><input type="checkbox" id="control-mode"> Simulationsmodus für die Eingabe aktivieren</label><div id="control-fields" class="grid"></div><p id="control-result" role="status"></p><button disabled type="button" title="Hardwaretests und ausdrückliche Freigabe fehlen">An Heizung übertragen · gesperrt</button></details></section>
-<section><details id="schedule-panel"><summary>Zeitprogramme <span class="category-count">Gerätewerte & lokale Entwürfe</span></summary><p>Vier Zeitphasen je Tag, in 10-Minuten-Schritten. Zeiten gelten nach der Uhr der Vitotronic. Über Mitternacht laufende Phasen auf zwei Tage aufteilen.</p><div class="actions" role="tablist" aria-label="Zeitprogramme"><button id="plan-heating" type="button" role="tab" aria-selected="true">Heizung</button><button id="plan-water" type="button" role="tab" aria-selected="false">Warmwasser</button><button id="plan-circ" type="button" role="tab" aria-selected="false">Zirkulation</button></div><label id="plan-circuit-label">Heizkreis <select id="plan-circuit"><option value="1">M2</option></select></label><p id="plan-note" class="section-info"></p><div class="actions"><button id="plan-read" type="button">Wochenpläne neu auslesen</button><button id="plan-check" type="button">Entwürfe prüfen</button><button id="plan-discard" type="button">Änderungen verwerfen</button><button id="plan-apply" type="button" disabled title="Bestätigter Schreibtest an der Anlage fehlt">Änderungen übernehmen · gesperrt</button></div><p id="plan-status" role="status"></p><div id="plan-week"></div><div id="plan-editor" class="card" hidden></div></details></section>
-<section><details id="expert-panel"><summary>Expertenmodus · Codierentwürfe <span class="category-count">SIMULATION · alle Schreibzugriffe gesperrt</span></summary><p>Nur die dokumentierte Codierung 73 ist für eine Entwurfsprüfung vorbereitet. Sicherheitsfunktionen, Anlagenbegrenzungen und unbekannte Codierungen bleiben gesperrt.</p><label><input type="checkbox" id="expert-mode"> Expertenprüfung für diese Sitzung aktivieren</label><div class="card" id="expert-card"><small>73 / 0x6773 · Zirkulationsintervalle</small><p id="expert-current"></p><label>Neuer Rohwert <input type="number" id="expert-value" min="0" max="7" step="1" placeholder="0 bis 7"></label><div class="code-tools"><button type="button" id="expert-preview" disabled>Expertenentwurf prüfen</button><button type="button" id="expert-discard">Verwerfen</button></div><ul id="expert-options"></ul></div><p id="expert-result" role="status"></p><button disabled type="button">Codierung übertragen · gesperrt</button></details></section>
-<section><details id="maintenance-panel"><summary>Wartung</summary><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><p>Alle gespeicherten Messdaten auf der Karte werden gelöscht.</p><label>Zur Bestätigung FORMATIEREN eingeben <input id="format-word" autocomplete="off"></label><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></details></section></main>
-<dialog id="auth-dialog" aria-labelledby="auth-title"><form id="auth-form" class="form-stack"><h2 id="auth-title">Anmelden</h2><p id="auth-info">Administrationspasswort für Einstellungen. Messwerte bleiben ohne Anmeldung sichtbar.</p><label>Passwort<input id="auth-password" type="password" autocomplete="current-password" required maxlength="128"></label><label id="auth-next-label" hidden>Neues Passwort<input id="auth-next" type="password" autocomplete="new-password" minlength="12" maxlength="128"></label><label><input id="auth-show" type="checkbox"> Passwort anzeigen</label><p id="auth-message" role="status" aria-live="polite"></p><div class="actions"><button id="auth-submit" type="submit">Anmelden</button><button id="auth-close" type="button">Schließen</button><button id="auth-forgot" type="button">Passwort vergessen?</button></div></form></dialog>
+</div><div id="view-experte" class="view" hidden>
+<section class="tool"><details id="expert-panel"><summary>Expertenmodus · Codierentwürfe <span class="category-count">SIMULATION · alle Schreibzugriffe gesperrt</span></summary><p>Nur die dokumentierte Codierung 73 ist für eine Entwurfsprüfung vorbereitet. Sicherheitsfunktionen, Anlagenbegrenzungen und unbekannte Codierungen bleiben gesperrt.</p><label><input type="checkbox" id="expert-mode"> Expertenprüfung für diese Sitzung aktivieren</label><div class="card" id="expert-card"><small>73 / 0x6773 · Zirkulationsintervalle</small><p id="expert-current"></p><label>Neuer Rohwert <input type="number" id="expert-value" min="0" max="7" step="1" placeholder="0 bis 7"></label><div class="code-tools"><button type="button" id="expert-preview" disabled>Expertenentwurf prüfen</button><button type="button" id="expert-discard">Verwerfen</button></div><ul id="expert-options"></ul></div><p id="expert-result" role="status"></p><button disabled type="button">Codierung übertragen · gesperrt</button></details></section>
+</div><div id="view-wartung" class="view" hidden>
+<section class="tool"><details id="maintenance-panel"><summary>Wartung</summary><div class="danger-zone"><h3>SD-Karte neu einrichten</h3><p>Die Formatierung löscht alle Dateien auf der eingelegten Karte. Es folgen zwei Bestätigungen. Große SDXC-Karten werden mit FAT32 eingerichtet.</p><p>Alle gespeicherten Messdaten auf der Karte werden gelöscht.</p><label>Zur Bestätigung FORMATIEREN eingeben <input id="format-word" autocomplete="off"></label><button type="button" id="format-sd" class="danger">SD-Karte formatieren …</button><p id="format-status" class="format-status" role="status" aria-live="polite"></p></div></details></section>
+</div></div></div>
+</div><footer><span>Heizungsmonitor · ESP32</span><span>Lokal im WLAN · Messwerte bleiben bei dir</span></footer></main><dialog id="code-dialog" aria-labelledby="code-detail-title"><button id="code-detail-close" type="button">Schließen</button><div id="code-detail"></div></dialog><dialog id="auth-dialog" aria-labelledby="auth-title"><form id="auth-form" class="form-stack"><h2 id="auth-title">Anmelden</h2><p id="auth-info">Administrationspasswort für Einstellungen. Messwerte bleiben ohne Anmeldung sichtbar.</p><label>Passwort<input id="auth-password" type="password" autocomplete="current-password" required maxlength="128"></label><label id="auth-next-label" hidden>Neues Passwort<input id="auth-next" type="password" autocomplete="new-password" minlength="12" maxlength="128"></label><label><input id="auth-show" type="checkbox"> Passwort anzeigen</label><p id="auth-message" role="status" aria-live="polite"></p><div class="actions"><button id="auth-submit" type="submit">Anmelden</button><button id="auth-close" type="button">Schließen</button><button id="auth-forgot" type="button">Passwort vergessen?</button></div></form></dialog>
 <script>
 'use strict';
 // One HTTP transfer at a time, including the body. Concurrent startup/status
@@ -342,16 +423,42 @@ function restoreDisclosure(details,id,initial=false){
  try{const v=localStorage.getItem('panel:'+details.id);details.open=v===null?initial:v==='true';}catch{details.open=initial;}
  details.addEventListener('toggle',()=>{try{localStorage.setItem('panel:'+details.id,String(details.open));}catch{};if(details.open)requestAnimationFrame(()=>{if(typeof draw==='function')draw();});});
 }
-document.querySelectorAll('main>section,.bottom-grid>section').forEach((section,index)=>{
- if(section.querySelector(':scope>details'))return;
- const title=section.querySelector('h2');if(!title)return;
- const details=document.createElement('details'),summary=document.createElement('summary');
- summary.textContent=title.textContent;title.remove();
- while(section.firstChild)details.append(section.firstChild);
- details.prepend(summary);section.append(details);
- restoreDisclosure(details,'section-'+index,section.classList.contains('chart-panel') || summary.textContent.includes('Raum') || summary.textContent.includes('Heizung'));
+document.querySelectorAll('details[id]').forEach(d=>{
+ if(!d.matches('.tool>details,.direct,#health-details,#series-picker'))restoreDisclosure(d,d.id,false);
 });
-document.querySelectorAll('details[id]').forEach(d=>{if(!d.id.startsWith('section-'))restoreDisclosure(d,d.id,false);});
+function initViews(root){
+ const groups=Array.from(root.querySelectorAll('nav.tabs'));
+ function select(group,key,save){
+   const buttons=Array.from(group.querySelectorAll('button[data-tab]'));
+   const selected=buttons.find(b=>b.dataset.tab===key)||buttons[0];
+   for(const button of buttons){
+     const active=button===selected;
+     button.setAttribute('aria-pressed',String(active));
+     root.getElementById(button.getAttribute('aria-controls')).hidden=!active;
+   }
+   if(save)try{localStorage.setItem('kw2.view.'+group.classList[1],selected.dataset.tab);}catch{}
+ }
+ for(const summary of root.querySelectorAll('.tool>details>summary,.direct>summary')){
+   summary.tabIndex=-1;summary.addEventListener('click',e=>e.preventDefault());
+ }
+ function sync(){
+   for(const details of root.querySelectorAll('.tool>details,.direct')){
+     const visible=!details.closest('[hidden]');
+     if(details.open!==visible)details.open=visible;
+   }
+   if(!root.getElementById('view-history').hidden&&!root.getElementById('view-kurven').hidden)requestAnimationFrame(()=>draw());
+ }
+ for(const group of groups){
+   let last='';
+   try{last=localStorage.getItem('kw2.view.'+group.classList[1]);}catch{}
+   select(group,last,false);
+   for(const button of group.querySelectorAll('button[data-tab]'))button.onclick=()=>{
+     select(group,button.dataset.tab,true);sync();
+     if(group.classList.contains('pages'))window.scrollTo(0,0);
+   };
+ }
+ sync();
+}
 
 const fmt = (value, digits) => value.toLocaleString('de-DE', {
   minimumFractionDigits: digits, maximumFractionDigits: digits
@@ -1005,6 +1112,7 @@ function displayTrace(item,raw,resolution){
 }
 function draw() {
   renderPeriodTotals();
+  if(el('view-history')?.hidden||el('view-kurven')?.hidden)return;
   if(el('chart-range')){const w=chartWindow();el('chart-range').textContent='Berlin · '+(typeof fullStamp==='function'?fullStamp(w.start):stamp(w.start))+' bis '+(typeof fullStamp==='function'?fullStamp(w.end):stamp(w.end))+(periodSelect.value==='custom'?' · fester Ausschnitt':'');}
   const selected = series.filter(item => item.input.checked);
   el('series-count').textContent = selected.length + ' ausgewählt';
@@ -1520,7 +1628,7 @@ async function refreshDiagnostics() {
   }
 }
 
-for (const id of ['health-details', 'hardware-details']) {
+for (const id of ['health-details']) {
   try { el(id).open = localStorage.getItem('heizungsmonitor.' + id) === 'true'; } catch {}
   el(id).addEventListener('toggle', () => { try { localStorage.setItem('heizungsmonitor.' + id, el(id).open); } catch {} });
 }
@@ -2721,5 +2829,6 @@ el('tank-season').onclick=()=>{
 el('tank-refresh').onclick=()=>{if(!tankBusy)readTank();};
 tankInputs();
 setTimeout(readTank,2500);
+initViews(document);
 window.dashboardReady=true;
 </script></html>)HTML";
