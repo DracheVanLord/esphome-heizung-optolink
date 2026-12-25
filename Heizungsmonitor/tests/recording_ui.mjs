@@ -19,3 +19,16 @@ assert.match(el('logging-alert').textContent,/Govee Temperatur/);
 status('ok');
 assert.equal(el('logging-alert').hidden,true);
 console.log('Recording UI: future and invalid data skipped, warning shown and cleared');
+
+let expire;
+const chip=vm.runInNewContext(slice('let chipExpiry;','async function showSystem(')+'renderChip;',
+ {el,clearTimeout(){},setTimeout(fn,ms){assert.equal(ms,22000);expire=fn;}});
+chip([37.5,0,45]);
+assert.match(el('chip-now').textContent,/37,5.*°C/);
+assert.match(el('chip-range').textContent,/0,0.*45,0/);
+expire();assert.equal(el('chip-now').textContent,'—');
+for(const v of [undefined,[null,22,44],[NaN,null,null]]){
+ chip(v);assert.equal(el('chip-now').textContent,'—');
+}
+chip([41,30,44]);assert.match(el('chip-now').textContent,/41,0/);
+console.log('Chip display, missing readings, expiry and recovery passed');

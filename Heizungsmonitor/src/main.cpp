@@ -24,6 +24,8 @@
 #include "sd_format.h"
 #include "sd_probe.h"
 #include "diagnostics.h"
+#include "chip_temperature.h"
+static ChipTemperature chipTemperature;
 #include "realtime.h"
 
 BoundedWebServer server(80);
@@ -288,7 +290,7 @@ void sendRoom() {
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.11.0");
+    Serial.println("\nHeizungsmonitor | Hardware-Firmware 2.11.1");
     Serial.printf("Neustartgrund (ESP-IDF): %u\n", unsigned(esp_reset_reason()));
     roomFilesLock=xSemaphoreCreateMutex();
     readingsLock=xSemaphoreCreateMutex();
@@ -407,6 +409,7 @@ void setup() {
 }
 
 void loop() {
+    chipTemperature.tick(millis(),[]{return temperatureRead();});
     authTick();
     hmota::tick();
     tickStationAnnouncement();

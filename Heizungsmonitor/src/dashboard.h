@@ -172,6 +172,10 @@ header .auth-actions{flex-basis:auto;gap:8px}header .auth-actions span{font-size
 .opt-card p,#view-optimierung details p{font-size:14px;line-height:1.55;margin:0 0 6px}
 .opt-card span{margin-top:auto;color:var(--muted);font-size:12px}
 #view-optimierung details p{color:var(--muted);max-width:85ch}
+.chip-card{display:flex;align-items:center;gap:12px 26px;flex-wrap:wrap;margin:12px 0}
+.chip-card>div:last-child{flex:1 1 270px}.chip-card small{color:var(--muted)}
+#chip-now{color:var(--mint);white-space:nowrap;font-variant-numeric:tabular-nums;margin:4px 0}
+#chip-range{font-size:14px;font-weight:600}
 </style>
 <main>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true">♨</div><div><p class="eyebrow">Vitotronic · KW2</p><h1>Heizungsmonitor</h1></div></div><div class="connection"><span class="badge offline" id="connection-badge">VERBINDE …</span><p id="status" role="status">Verbinde mit dem ESP32 …</p></div><div class="auth-actions"><button type="button" id="auth-open">Anmelden</button><span id="auth-status" role="status">Nur lesen</span><button type="button" id="auth-change" hidden>Passwort ändern</button><button type="button" id="auth-logout" hidden>Abmelden</button></div></header><nav class="tabs pages" aria-label="Hauptmenü"><button type="button" data-tab="home" aria-controls="view-home" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Übersicht</button><button type="button" data-tab="history" aria-controls="view-history" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18 M6 16l5-6 4 3 6-8"/></svg>Verlauf</button><button type="button" data-tab="tank" aria-controls="view-tank" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13Z M9 15q0 3 3 3"/></svg>Tank</button><button type="button" data-tab="data" aria-controls="view-data" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16v6H4z M4 9v12h16V9 M9 13h6"/></svg>Speicher</button><button type="button" data-tab="system" aria-controls="view-system" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 18h10m4 0h4M10 4v4m5 8v4M3 12h12m4 0h2M17 10v4"/></svg>System</button></nav><div id="logging-alert" role="alert" hidden style="margin-top:16px;border:1px solid var(--red);border-radius:14px;padding:14px;color:var(--red);background:var(--panel)"></div><section class="health"><details id="health-details"><summary><div><h2>Starttest &amp; Gerätestatus</h2><strong id="checks-summary" class="check-pending" role="alert">Starttest wird abgefragt …</strong></div></summary><ul id="checks-list"></ul><p id="checks-updated" class="muted"></p></details></section><div id="view-home" class="view">
@@ -275,6 +279,10 @@ header .auth-actions{flex-basis:auto;gap:8px}header .auth-actions span{font-size
 </div><div id="view-system" class="view" hidden>
 <div class="toolbox"><nav class="tabs tools" aria-label="Einstellungen"><button type="button" data-tab="diagnose" aria-controls="view-diagnose" aria-pressed="true">Diagnose</button><button type="button" data-tab="update" aria-controls="view-update" aria-pressed="false">WLAN-Update</button><button type="button" data-tab="oel" aria-controls="view-oel" aria-pressed="false">Öl-Schätzung</button><button type="button" data-tab="zeiten" aria-controls="view-zeiten" aria-pressed="false">Zeitprogramme</button><button type="button" data-tab="steuerung" aria-controls="view-steuerung" aria-pressed="false">Steuerung</button><button type="button" data-tab="codes" aria-controls="view-codes" aria-pressed="false">Codierung 2</button><button type="button" data-tab="experte" aria-controls="view-experte" aria-pressed="false">Entwürfe</button><button type="button" data-tab="wartung" aria-controls="view-wartung" aria-pressed="false">Wartung</button></nav><div><div id="view-diagnose" class="view" hidden>
 <section class="tool"><details id="service-panel"><summary>Systemdiagnose und Fühlerkalibrierung</summary>
+<div class="card chip-card">
+<div><small>ESP32 · Chiptemperatur</small><strong id="chip-now">—</strong><small id="chip-state">Warte auf Daten …</small></div>
+<div><b id="chip-range">Minimum und Maximum seit Start</b><p class="section-info">Interner Richtwert · Messung alle 5 Sekunden. Die Chiptemperatur hängt auch von WLAN und Rechenlast ab und ist keine Raumtemperatur.</p></div>
+</div>
 <p id="system-health" class="section-info"></p><a id="boot-export" hidden>Messungen vor der Uhrzeitsynchronisation herunterladen</a><div id="system-writes"></div><div id="calibration"></div><p id="service-result" role="status"></p><ul id="system-events"></ul></details></section>
 </div><div id="view-update" class="view" hidden>
 <section class="tool"><details id="ota-panel"><summary>Firmware über WLAN aktualisieren</summary>
@@ -1666,6 +1674,7 @@ function connectRealtime() {
       el('connection-badge').className = 'badge';
       if (packet.type === 'diagnostics') renderDiagnostics(packet.data);
       if (packet.type === 'live') {
+        renderChip(packet.chipTempC);
         renderStatus(packet); renderRoom(packet.room);
         const point = packet.room.point;
         if (point?.[0] && point[0]<=Date.now()/1000+120 && (!roomRows.length || point[0] > roomRows.at(-1)[0])) {
@@ -2059,10 +2068,25 @@ async function serviceRequest(path,body){
   if(!r.ok)throw new Error((await r.text()).slice(0,140)||String(r.status));
   return r;
 }
+let chipExpiry;
+function renderChip(values){
+ const [now,low,high]=Array.isArray(values)?values:[];
+ const show=v=>Number.isFinite(v)?v.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' °C':'—';
+ el('chip-now').textContent=show(now);
+ el('chip-range').textContent='Seit Start · Min. '+show(low)+' · Max. '+show(high);
+ el('chip-state').textContent=Number.isFinite(now)?'Aktuell':'Messwert nicht verfügbar';
+ clearTimeout(chipExpiry);
+ chipExpiry=setTimeout(()=>{
+   el('chip-now').textContent='—';
+   el('chip-state').textContent='Keine aktuellen Daten';
+   el('chip-range').textContent='Warte auf Verbindung …';
+ },22000);
+}
 async function showSystem(){
  if(!el('service-panel').open)return;
  try{
  const d=await (await serviceRequest('system')).json();
+ renderChip(d.chipTempC);
  el('system-health').textContent=`Firmware ${d.version} · Start ${serviceTime(d.bootUtc)} · Laufzeit ${d.up} s · Neustartgrund ${(["unbekannt","Einschalten","extern","Software","Panic","Interrupt-Watchdog","Task-Watchdog","Watchdog","Tiefschlaf","Unterspannung","SDIO"][d.reset]??d.reset)} · Starts ${d.boots} · WLAN ${d.wifi===3?'verbunden':'getrennt'} (${d.rssi} dBm), ${d.disconnects} Abbrüche · Heap ${d.heap} B (Minimum ${d.minHeap}, größter Block ${d.largestHeapBlock}) · SD ${d.sd?'bereit':'fehlt'} · frei / gesamt ${d.freeMiB??'–'} / ${d.totalMiB??'–'} MiB · Uhr ${d.clock?'synchronisiert':'wartet'} · Erfassung vor ${d.collectorAgeMs} ms, SD-Task vor ${d.writerAgeMs} ms · Warteschlange ${d.queue} · Optolink ${d.kwOk} Antworten, ${d.kwErrors} Fehler, zuletzt ${serviceTime(d.lastKW)} · Govee zuletzt ${serviceTime(d.lastGovee)}`;
  el('boot-export').href='/api/export?boot='+d.boots;el('boot-export').hidden=!d.sd;
  el('system-writes').replaceChildren(...d.writes.map(([ok,fail,lost,last],i)=>{const p=document.createElement('p');p.textContent=`${['Govee','Rohrfühler','Optolink','System'][i]} · ${ok} Zeilen geschrieben, ${fail} Schreibfehler, ${lost} abgewiesene Einreihungen · zuletzt ${serviceTime(last)}`;return p;}));

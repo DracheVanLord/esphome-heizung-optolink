@@ -140,10 +140,11 @@ void systemReport() {
     auto add=[&](const String& part){j.append(part.c_str(),part.length());};
     const uint32_t now=time(nullptr); const auto up=(uint32_t)(esp_timer_get_time()/1000000);
     const auto freeBytes=ESP.getFreeHeap(), minimum=ESP.getMinFreeHeap(), largest=ESP.getMaxAllocHeap();
-    add(String("{\"version\":\"2.11.0\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason());
+    add(String("{\"version\":\"2.11.1\",\"boots\":")+bootCount+",\"up\":"+up+",\"reset\":"+esp_reset_reason());
     add(",\"bootUtc\":"+nullable(now>=earliestValidTime?now-up:0)+",\"wifi\":"+WiFi.status()+",\"disconnects\":"+wifiLosses.load());
     add(String(",\"rssi\":")+WiFi.RSSI()+",\"wifiBssid\":\""+WiFi.BSSIDstr()+"\",\"wifiChannel\":"+WiFi.channel());
     add(String(",\"heap\":")+freeBytes+",\"minHeap\":"+minimum+",\"largestHeapBlock\":"+largest);
+    chipTemperature.append(j);
     j+=sdReady?",\"sd\":true":",\"sd\":false";
     j+=now>=earliestValidTime?",\"clock\":true":",\"clock\":false";
     add(String(",\"collectorAgeMs\":")+(millis()-collectorBeat.load())+
@@ -242,7 +243,7 @@ void archiveInventory(){
     const String arg=server.arg("skip");
     const long skip=arg.toInt();
     if(skip<0 || String(skip)!=arg){server.send(400,"text/plain","Position ungueltig");return;}
-    String json="{\"version\":\"2.11.0\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
+    String json="{\"version\":\"2.11.1\",\"files\":[";bool more=false;unsigned visited=0, emitted=0;
     {
         LogDirectory dir;
         if(!sdReady || sdMaintenance||!dir.open()){server.send(503,"text/plain","SD nicht bereit");return;}

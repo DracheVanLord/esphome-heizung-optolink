@@ -57,7 +57,7 @@ void tickRealtime(GoveeReceiver& receiver, bool flashReady, uint32_t roomTime, i
     uint32_t fingerprint = uint32_t(room.received) ^ heating.responses ^ heating.timeouts ^ heating.syncs;
     auto mix = [&fingerprint](uint32_t v) { fingerprint = (fingerprint * 16777619U) ^ v; };
     mix(sdReady); mix(sdErrors); mix(sdMaintenance); mix(probe1.readAttempts); mix(probe2.readAttempts);
-    mix(hardwareSequence); mix(roomTime);
+    mix(hardwareSequence); mix(roomTime); mix(chipTemperature.lastMs);
     mix(probe1.valid); mix(probe2.valid);
     for (const auto& metric : heatingMetrics) { mix(metric.receivedAt); mix(metric.fresh(now)); }
     if (realtimeSnapshot || fingerprint != realtimeFingerprint || now - realtimeSentAt >= 5000) {
@@ -108,7 +108,9 @@ void tickRealtime(GoveeReceiver& receiver, bool flashReady, uint32_t roomTime, i
             snprintf(part, sizeof(part), "%s[%lu,%u,%.4f]", i ? "," : "", (unsigned long)point.timestamp, unsigned(point.metric), point.value);
             packet += part;
         }
-        packet += "]}}";
+        packet += "]}";
+        chipTemperature.append(packet);
+        packet += "}";
         if(!packet.length())return;
         realtime.broadcastTXT(packet.c_str(),packet.length());
         realtimeSequence = hardwareSequence;
