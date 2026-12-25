@@ -78,9 +78,49 @@ Diagnostic checkSdCard() {
     return {name, "ok", "Testdatei beim Start geschrieben und Inhalt erfolgreich zurückgelesen."};
 }
 
+Diagnostic checkRecording(GoveeReceiver& receiver){
+    constexpr auto name="SD-Aufzeichnung";
+    if(!expectSdCard)return {name,"skipped","SD-Aufzeichnung abgewählt."};
+    if(sdMaintenance)return {name,"pending","Wartung läuft. Aufzeichnung pausiert."};
+    if(!sdReady)return {name,"error","Keine SD-Karte verfügbar. Livewerte werden nicht auf SD gesichert."};
+    static recording::Observer observers[channelCount]{};
+    const uint32_t now=millis();
+    unsigned active=0,problems=0,waiting=0;
+    String missing;
+    auto check=[&](size_t id,const char* label,uint32_t received,bool live,uint32_t interval){
+        const auto written=recordingAck[id].load();
+        const bool newer=!written || int32_t(received-written)>0;
+        const bool late=observers[id].delayed(now,live,written,interval);
+        if(!live)return;
+        ++active;
+        if(!written)++waiting;
+        if(late&&newer){
+            if(problems<3){if(problems)missing+=", ";missing+=label;}
+            ++problems;
+        }
+    };
+    const auto room=receiver.latest();
+    const bool live=room.received && esp_timer_get_time()-room.received<90000000LL;
+    for(unsigned i=0;i<3;++i)
+        check(roomChannel+i,i==0?"Govee Temperatur":i==1?"Govee Feuchte":"Govee Batterie",
+              uint32_t(room.received/1000),live,60000);
+    check(heatingMetricCount,temperatureName1,probe1.receivedAt,probe1.valid,60000);
+    check(heatingMetricCount+1,temperatureName2,probe2.receivedAt,probe2.valid,60000);
+    for(size_t i=0;i<heatingMetricCount;++i){
+        const auto& m=heatingMetrics[i];
+        if(!unusedA1(m.address))check(i,m.name,m.receivedAt,m.fresh(now),m.interval);
+    }
+    if(problems){
+        if(problems>3)missing+=" und "+String(problems-3)+" weitere";
+        return {name,"error","Livewerte ohne rechtzeitige SD-Schreibbestätigung für "+missing+"."};
+    }
+    if(!active||waiting)return {name,"pending","Warte auf erste Messungen und SD-Schreibbestätigungen."};
+    return {name,"ok",String(active)+" aktive Messreihen mit SD-Schreibbestätigung."};
+}
+
 bool startupFinished = false;
 
-String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
+BoundedText diagnosticsJson(GoveeReceiver& receiver, bool flashReady, bool envelope=false) {
     const bool clockReady = time(nullptr) >= 1704067200;
     const Diagnostic checks[] = {
         checkProbe(probe1, temperatureName1, expectProbe1),
@@ -88,30 +128,31 @@ String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
         checkOptolink(),
         checkGovee(receiver),
         checkSdCard(),
+        checkRecording(receiver),
         {"Uhrzeit für die Aufzeichnung", clockReady ? "ok" : millis() < 90000 ? "pending" : "error",
          clockReady ? "Gültige Uhrzeit vorhanden." : "Warte auf NTP. Neue Zeitstempel können noch nicht sicher gespeichert werden."},
-        {"Govee-Verlauf im internen Flash", flashReady ? "ok" : "error",
-         flashReady ? "Dateisystem eingebunden." : "Dateisystem nicht verfügbar. Der Raumverlauf kann nicht dauerhaft gesichert werden."},
+        {"Govee-Verlauf im internen Flash", (!flashReady||roomFlashFailed) ? "error" : "ok",
+         !flashReady ? "Dateisystem nicht verfügbar." : roomFlashFailed ? "Letzter Schreibversuch im internen Flash fehlgeschlagen." :
+         roomHistoryFiltered ? "Unplausible Altwerte übersprungen. Die Originaldaten bleiben erhalten." : "Dateisystem eingebunden."},
         {"Arbeitsspeicher", ESP.getFreeHeap() < 10000 ? "error" : ESP.getFreeHeap() < 18000 ? "warning" : "ok",
          String(ESP.getFreeHeap()) + " Bytes frei."}
     };
     unsigned errors = 0, warnings = 0, pending = 0;
-    String json;
-    if (!json.reserve(3500)) {
-        return "";
-    }
-    json = "{\"checks\":[";
+    BoundedText json(dashboardJsonBuffer,sizeof dashboardJsonBuffer);
+    json = envelope?"{\"type\":\"diagnostics\",\"data\":{\"checks\":[":"{\"checks\":[";
+    bool first=true;
     for (const auto& check : checks) {
         errors += strcmp(check.state, "error") == 0;
         warnings += strcmp(check.state, "warning") == 0;
         pending += strcmp(check.state, "pending") == 0;
-        if (json.length() > 11) json += ",";
+        if (!first) json += ",";
+        first=false;
         json += "{\"name\":\"";
         json += check.name;
         json += "\",\"state\":\"";
         json += check.state;
         json += "\",\"message\":\"";
-        json += check.message;
+        json += check.message.c_str();
         json += "\"}";
     }
     if (!pending) startupFinished = true;
@@ -119,11 +160,12 @@ String diagnosticsJson(GoveeReceiver& receiver, bool flashReady) {
     snprintf(tail, sizeof(tail), "],\"errors\":%u,\"warnings\":%u,\"pending\":%u,\"startupComplete\":%s}",
              errors, warnings, pending, startupFinished ? "true" : "false");
     json += tail;
+    if(envelope)json+='}';
     return json;
 }
 
 void sendDiagnostics(WebServer& web, GoveeReceiver& receiver, bool flashReady) {
-    const String json = diagnosticsJson(receiver, flashReady);
+    const auto json = diagnosticsJson(receiver, flashReady);
     if (!json.length()) {
         web.send(503, "text/plain", "Zu wenig Speicher fuer den Geraetestatus.");
         return;

@@ -25,8 +25,13 @@ public:
         return initialized.load();
     }
 
-    void tick() {
+    void tick(bool pause=false) {
         const uint32_t now=millis();
+        if(pause && scan){
+            if(scan->isScanning())scan->stop();
+            hasAttempted=false;
+            return;
+        }
         if (!scan || (hasAttempted && now-lastAttempt<5000)) return;
         const bool active=scan->isScanning();
         const bool silent=now-lastPacketAt.load()>45000 && now-lastAttempt>45000;

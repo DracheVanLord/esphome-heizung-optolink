@@ -174,7 +174,7 @@ const docs=JSON.parse(readFileSync(new URL('../data/coding_docs.json',import.met
 const catalog=vm.runInNewContext(script.slice(script.indexOf('const catalog='),script.indexOf('const serviceTime='))+'catalog;');
 const coding=vm.runInNewContext(script.slice(script.indexOf('function codeInfo('),script.indexOf('function renderCodes('))+'({codeInfo,factoryValue,codingRows,codingCategory});',{catalog,codingDocs:docs});
 const rows={profile:'V200KW2',values:catalog.map(()=>[1,123]),supported:catalog.map((_,i)=>i%2===0)};
-assert.ok(coding.codingRows(rows).every(x=>x.i%2===0));
+assert.ok(coding.codingRows(rows).every(x=>x.i%2===0 && !x.row[1].startsWith('0x27')));
 assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x37C6')),75);
 assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x7790')),128);
 assert.equal(coding.factoryValue(catalog.find(r=>r[1]==='0x7700')),null);
@@ -194,7 +194,7 @@ const previewSource=script.slice(script.indexOf('async function previewControl('
 async function previewScenario(expert,answers,key='fixture-owner-key'){
  const nodes=new Map(),requests=[],prompts=[];
  const el=id=>{if(!nodes.has(id))nodes.set(id,{value:key,checked:true,textContent:''});return nodes.get(id);};
- const preview=vm.runInNewContext(previewSource+'previewControl;',{el,URLSearchParams,AbortSignal,confirm(text){prompts.push(text);return answers.shift();},fetch:async(url,options)=>{requests.push({url,options});return {ok:true,json:async()=>({simulated:true,transmitted:false})};}});
+ const preview=vm.runInNewContext(previewSource+'previewControl;',{el,URLSearchParams,AbortSignal,authState:{authenticated:!!key},authHeaders:()=>({'X-CSRF-Token':'fixture-csrf'}),openAuth(){},confirm(text){prompts.push(text);return answers.shift();},deviceFetch:async(url,options)=>{requests.push({url,options});return {ok:true,json:async()=>({simulated:true,transmitted:false})};}});
  await preview({expert,key:expert?'circ_interval':'normal_m2',name:'Fixture',value:19,unit:'°C'},{value:'20',checkValidity:()=>true});
  return {nodes,requests,prompts};
 }
@@ -204,3 +204,16 @@ simulated=await previewScenario(true,[true,true]);assert.equal(simulated.request
 assert.equal(simulated.requests[0].options.body.get('expert_confirmation'),'EXPERTE');
 simulated=await previewScenario(false,[true],'');assert.equal(simulated.requests.length,0);
 console.log('Normal/expert simulation confirmations and no real apply request passed');
+
+const plans=vm.runInNewContext(script.slice(script.indexOf('function decodePlan('),script.indexOf('const clockPlan='))+'({decodePlan,encodePlan});');
+assert.equal(plans.encodePlan([[330,480],[900,1290]]),'2b4078abffffffff');
+assert.equal(plans.encodePlan([[0,1440]]),'00c0ffffffffffff');
+assert.equal(plans.encodePlan([]),'ffffffffffffffff');
+assert.equal(plans.decodePlan('ff00ffffffffffff'),null);
+assert.equal(plans.decodePlan('c1c2ffffffffffff'),null);
+assert.equal(JSON.stringify(plans.decodePlan(plans.encodePlan([[0,1440]]))),JSON.stringify([[0,1440]]));
+assert.throws(()=>plans.encodePlan([[330,600],[590,700]]));
+assert.throws(()=>plans.encodePlan([[331,600]]));
+assert.throws(()=>plans.encodePlan([[1300,10]]));
+assert.equal(plans.decodePlan(null),null);
+console.log('Weekly plans: 10 minute codec, midnight, unknown, overlap and invalid minutes passed');

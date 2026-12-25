@@ -5,3 +5,6 @@
 /include/coding_docs_generated.h
 /include/room_import.local.h
 /room-backup.local.json
+
+/include/ota_public.local.h
+*.hmota
